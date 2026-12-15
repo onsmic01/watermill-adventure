@@ -158,7 +158,7 @@ func draw_pose(dir:int,cycle:float,motion:float,dt:=0.,sprint:=false,walking:=fa
 	if is_busy(): flip_h=locked_flip
 	var blink:=0 if blink_in>.18 else (2 if blink_in<.142 and blink_in>.046 else 1)
 	art.west=flip_h
-	var frame:=hash([facing_now,flip_h,art.model,int(clock*24.),int(cycle*10.),snappedf(motion,.05),snappedf(run,.05),state,int(ratio()*23.),blink,stowed,art.hit,art.hair_color,art.cloth_color,art.finery])
+	var frame:=hash([facing_now,flip_h,art.model,int(clock*24.),int(cycle*10.),snappedf(motion,.05),snappedf(run,.05),state,art.swing_frame(ratio()) if state in COMBO else int(ratio()*23.),blink,stowed,art.hit,art.hair_color,art.cloth_color,art.finery])
 	if frame==last_pose: return
 	last_pose=frame
 	art.paint(facing_now,clock,cycle,motion,run,state,ratio(),blink)
