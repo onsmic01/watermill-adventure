@@ -60,6 +60,7 @@ static var cache:Dictionary={}
 var boots:=false
 var model:=0
 var west:=false
+var elbow_projection:=1.
 var body_only:=false # For isolated body renders and silhouette checks.
 var layers:Array=[]
 
@@ -134,29 +135,43 @@ func stroke(a:Vector2,b:Vector2,key:String,width:int):
 		box(p+Vector2(inset,0),width-2*inset,width,key)
 		box(p+Vector2(0,inset),width,width-2*inset,key)
 
-# Shoulder and wrist share one continuous elbow chain, even when the hand crosses the chest.
+# Measure width perpendicular to each bone, even at 45 degrees.
+# Paint the outline first so the elbow never has a doubled seam.
+func arm_band(a:Vector2,b:Vector2,r:float,edge:String,core:String):
+	var lo:Vector2i=Vector2i((a.min(b)-Vector2.ONE*r).floor())
+	var hi:Vector2i=Vector2i((a.max(b)+Vector2.ONE*r).ceil())
+	var delta:=b-a
+	var inv:=1./maxf(.001,delta.length_squared())
+	var outside:Color=ink[edge]
+	var inside:Color=ink[core]
+	for y in range(lo.y,hi.y+1):
+		for x in range(lo.x,hi.x+1):
+			var v:=Vector2(x,y)-a
+			var dist:float=(v-delta*clampf(v.dot(delta)*inv,0.,1.)).length_squared()
+			if dist<=r*r:
+				img.set_pixel(x+origin.x,y+origin.y,outside if dist>(r-.92)*(r-.92) else inside)
+
 func limb(chain:Rig.Chain,far:bool):
 	var shoulder:=chain.root
-	var elbow:=chain.joint
+	var elbow:=chain.root.lerp(chain.tip,.52).lerp(chain.joint,elbow_projection)
 	var hand:=chain.tip
-	var cuff:=shoulder.lerp(elbow,.76)
-	stroke(shoulder,elbow,"edge",6)
-	stroke(elbow,hand,"edge",6)
-	stroke(shoulder,cuff,"edge",8)
-	stroke(shoulder,elbow,"blush",4)
-	stroke(elbow,hand,"blush",4)
-	if not far: stroke(elbow,hand,"skin",3)
-	stroke(shoulder,cuff,"hem",6)
-	stroke(shoulder,cuff,"linen",4)
-	stroke(shoulder.lerp(elbow,.58),cuff,"hem",5)
-	stroke(shoulder.lerp(elbow,.58),cuff,"linen",3)
-	stamp(hand-Vector2(3,3),["..yyy.",".ypppy","yppspy","yppppy",".yppy.","..yy.."] if far else ["..yyy.",".ysssy","yssspy","yssspy",".yppy.","..yy.."])
+	var cuff:=shoulder.lerp(elbow,.57)
+	var skin:="blush" if far else "skin"
+	var radius:=2.16 if model==0 else 2.35
+	arm_band(shoulder,elbow,radius,"edge",skin)
+	arm_band(elbow,hand,radius,"edge",skin)
+	arm_band(elbow,hand,radius-.96,skin,skin)
+	arm_band(shoulder,cuff,2.85 if model==0 else 3.05,"edge","linen")
+	var axis:=(elbow-shoulder).normalized()
+	var rim:=cuff+axis*1.38
+	line(rim-axis.orthogonal()*1.5,rim+axis.orthogonal()*1.5,"hem")
+	stamp(hand-Vector2(2,2),[".yyy.","ypppy","ypspy","ypppy",".yyy."] if far else [".yyy.","ysssy","ysspy","ysspy",".ypy."])
 
 func stride_leg(i:int,side:float,depth:float):
 	var far:=i==1
 	var leg:Rig.Chain=rig.legs[i]
 	var socket:=leg.root
-	var knee:=leg.joint
+	var knee:=leg.root.lerp(leg.tip,.51).lerp(leg.joint,.18+.82*side)
 	var ankle:=leg.tip
 	var foot:=ankle+Vector2(0,Rig.BOOT)
 	stroke(socket,knee,"seam",8)
@@ -206,13 +221,14 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 		ink["t"]=Color("a3f1da").lerp(Color("efb8fa"),k)
 	var side:=sin(direction*PI/4.)
 	var depth:=cos(direction*PI/4.)
-	var sway:=sin(cycle)
+	elbow_projection=.42+.58*side
+	var sway:=sin(cycle-.38)
 	var inhale:=sin(clock*2.75)
 	var attack:=act in ["slash","return","finish"]
 	var breath:=0. if attack else inhale*(1.-motion)
-	var weight:=motion*cos(2.*cycle-1.34)
-	var bob:=weight*(.42+run*.23)+motion*.12+breath*.36
-	var lean:=motion*(.33+run*1.21)*side
+	var weight:=motion*cos(2.*cycle-1.46)
+	var bob:=weight*(.32+run*.31)+motion*(.28-run*.28)+breath*.36
+	var lean:=motion*(.28+run*.63)*side
 	var wind:float=breeze*1.8+drift-side*(1.3+motion*(2.8+run*2.1))
 	var flutter:float=sin(clock*2.4)+.62*sin(clock*4.3)+motion*1.7*sin(cycle*2.-.8)
 	var hip:=Vector2(-depth*sway*.66*motion,-14.55+bob+recovery_bob)
@@ -369,8 +385,7 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 		"cast":
 			armed=false
 			arm_front=true
-			grip=grip.lerp(Vector2(-8,3),strength)
-			free=free.lerp(Vector2(11,0),strength)
+			spine.x+=side*.68*strength
 			neck_offset.y-=strength
 			hip.y-=strength
 			wind-=strength*2.4
@@ -403,8 +418,11 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 	var hand:=pos+Vector2([-11,-12,-3,13,12][direction],-18 if model else -17)
 	var other:=pos+Vector2([11,11,6,-10,-12][direction],-18 if model else -17)
 	if moving:
-		var swing_phase:=cos(cycle+.33)*(1. if rear else -1.)
+		var swing_phase:=-cos(cycle-.18)*(1. if direction<3 else -1.)
 		var outer:=1. if rear else -1.
+		var twist:=side*motion*swing_phase*(.55+.35*run)*(1.-sweep_weight)
+		rs.x+=twist
+		ls.x-=twist
 		hand=hand.lerp(rs+rig.running_arm(side,depth,swing_phase,run,outer),motion)
 		other=other.lerp(ls+rig.running_arm(side,depth,-swing_phase,run,-outer),motion)
 		blade+=motion*(.13*swing_phase+.24)
@@ -415,19 +433,20 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 		var wind_up:=facing_angle-sweep_sign*(.98 if act=="finish" else .73)
 		var aim_arm:=wind_up+sweep_sign*sweep_progress*(2.18 if act=="finish" else 1.64)
 		var direction_arm:=lerp_angle(start_angle,aim_arm,sweep_weight)
-		var radius:=lerpf((hand-rs).length(),8.8+2.55*turn,sweep_weight)
+		var radius:=lerpf((hand-rs).length(),9.85+1.50*turn,sweep_weight)
 		hand=rs+Vector2.from_angle(direction_arm)*radius
-		var counter:=Vector2(-side*6.8+depth*3.8,8.-2.5*turn)
+		var counter:=Vector2(-side*5.4+depth*3.2,9.6-1.2*turn)
 		other=other.lerp(ls+counter,sweep_weight)
 	elif active:
-		var mix_pose:=strength if act=="cast" else 1.
-		hand=hand.lerp(pos+grip*2.-Vector2(0,29),mix_pose)
-		other=other.lerp(pos+free*2.-Vector2(0,29),mix_pose)
+		if act!="cast":
+			hand=pos+grip*2.-Vector2(0,29)
+			other=pos+free*2.-Vector2(0,29)
 		if act=="cast":
 			var aim:=Vector2(side,depth)
 			if direction==4: aim=Vector2(-.68,-.74)
+			if direction==2: aim=Vector2(.99,-.12)
 			other=other.lerp(ls+Vector2(2.*depth,0)+aim*11.,strength)
-			var brace:=Vector2(.68,-.74) if direction==4 else aim
+			var brace:=Vector2(.68,-.74) if direction==4 else (Vector2(.24,.94) if direction==2 else aim)
 			hand=hand.lerp(rs+Vector2(-4.*depth,3.)+brace*8.,strength)
 	if assembled:
 		rig.sword_arm.reach(rs,hand,-1. if rear else 1.)
