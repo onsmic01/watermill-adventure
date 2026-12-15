@@ -226,8 +226,8 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 	var inhale:=sin(clock*2.75)
 	var attack:=act in ["slash","return","finish"]
 	var breath:=0. if attack else inhale*(1.-motion)
-	var weight:=motion*cos(2.*cycle-1.46)
-	var bob:=weight*(.32+run*.31)+motion*(.28-run*.28)+breath*.36
+	var weight:=motion*cos(2.*cycle-lerpf(2.62,1.58,run))
+	var bob:=weight*(.46+run*.37)+motion*(.53-run*.52)+breath*.36
 	var lean:=motion*(.28+run*.63)*side
 	var wind:float=breeze*1.8+drift-side*(1.3+motion*(2.8+run*2.1))
 	var flutter:float=sin(clock*2.4)+.62*sin(clock*4.3)+motion*1.7*sin(cycle*2.-.8)
@@ -363,20 +363,23 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 		"slash","return","finish":
 			var sign_attack:=-1. if act=="return" else 1.
 			if direction>=3 and act!="finish": sign_attack*=-1.
-			var swing_t:=smoothstep(.17,.61,u)
-			var power:=smoothstep(0.,.18,u)*(1.-smoothstep(.63,1.,u))
+			# Passing the aim line coincides with the damage event at 38%.
+			var swing_t:=Rig.Timing.ease_at((u-.16)/.44,.49,.51)
+			var power:=Rig.Timing.ease_at(u/.16,.30,.62)*(1.-Rig.Timing.ease_at((u-.60)/.40,.42,.60))
 			var hit_phase:=sin(PI*swing_t)*power
-			var sweep:=lerpf(-1.5,1.42,swing_t)
-			if act=="finish": sweep=lerpf(-2.32,2.60,swing_t)
+			var sweep:=lerpf(-1.46,1.46,swing_t)
+			if act=="finish": sweep=lerpf(-2.35,2.35,swing_t)
 			var rotation:=facing_angle+sign_attack*sweep*(.80 if direction==2 and act!="finish" else 1.)
 			blade=lerp_angle(blade,rotation,power)
 			# Load the rear leg, bring the shoulder through, then return to guard.
 			# The feet stay at their standing anchors for the entire combo.
 			var load_back:=(1.-smoothstep(.06,.50,swing_t))*power
 			hip.y+=(.20*load_back+.42*hit_phase+.14*power*swing_t)*(.38+.62*side)
-			spine.x+=side*(1.58*hit_phase-.73*load_back)
+			var follow:=sin(PI*clampf((u-.38)/.47,0.,1.))
+			spine.x+=side*(1.38*hit_phase-.91*load_back+.78*follow)
+			neck_offset.y+=.34*load_back-.27*hit_phase
 			spine.x+=depth*sign_attack*(swing_t-.5)*power*1.28
-			turn=hit_phase
+			turn=hit_phase+.28*follow
 			sweep_weight=power
 			sweep_sign=sign_attack
 			sweep_progress=swing_t
@@ -418,14 +421,14 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 	var hand:=pos+Vector2([-11,-12,-3,13,12][direction],-18 if model else -17)
 	var other:=pos+Vector2([11,11,6,-10,-12][direction],-18 if model else -17)
 	if moving:
-		var swing_phase:=-cos(cycle-.18)*(1. if direction<3 else -1.)
+		var swing_phase:=-cos(cycle+lerpf(-.08,.38,run))*(1. if direction<3 else -1.)
 		var outer:=1. if rear else -1.
 		var twist:=side*motion*swing_phase*(.55+.35*run)*(1.-sweep_weight)
 		rs.x+=twist
 		ls.x-=twist
 		hand=hand.lerp(rs+rig.running_arm(side,depth,swing_phase,run,outer),motion)
 		other=other.lerp(ls+rig.running_arm(side,depth,-swing_phase,run,-outer),motion)
-		blade+=motion*(.13*swing_phase+.24)
+		blade+=motion*(.13*swing_phase+.24)*(1.-sweep_weight)
 	if attack:
 		# Rotate a bent arm, open the elbow at impact, and fold it again on recovery.
 		# Use a continuous arc instead of interpolating through the shoulder.
@@ -433,9 +436,9 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 		var wind_up:=facing_angle-sweep_sign*(.98 if act=="finish" else .73)
 		var aim_arm:=wind_up+sweep_sign*sweep_progress*(2.18 if act=="finish" else 1.64)
 		var direction_arm:=lerp_angle(start_angle,aim_arm,sweep_weight)
-		var radius:=lerpf((hand-rs).length(),9.85+1.50*turn,sweep_weight)
+		var radius:=lerpf((hand-rs).length(),9.1+2.25*minf(turn,1.),sweep_weight)
 		hand=rs+Vector2.from_angle(direction_arm)*radius
-		var counter:=Vector2(-side*5.4+depth*3.2,9.6-1.2*turn)
+		var counter:=Vector2(side*(1.8-7.3*turn)+depth*3.2,9.4-1.9*turn)
 		other=other.lerp(ls+counter,sweep_weight)
 	elif active:
 		if act!="cast":
@@ -454,12 +457,12 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 		hand=rig.sword_arm.tip
 		other=rig.free_arm.tip
 	# The visible trail starts at the actual tip, not at an independent reach.
-	if attack and not body_only and u>.21 and u<.72:
+	if attack and not body_only and u>.20 and u<.59:
 		var tip:=hand+Vector2.from_angle(blade)*28.
-		var intensity:=1.-smoothstep(.5,.72,u)
+		var intensity:=smoothstep(.20,.34,u)*(1.-smoothstep(.42,.59,u))
 		for j in 16:
 			var part:=j/15.
-			var p:=rs+(tip-rs).rotated(-sweep_sign*part*minf(1.36,sweep_progress*3.))*(1.-part*.10)
+			var p:=rs+(tip-rs).rotated(-sweep_sign*part*intensity*minf(1.36,sweep_progress*3.))*(1.-part*.10)
 			box(p,2,2,"G" if part>.54 or intensity<.35 else "F")
 			if part<.45: dot(p,"W")
 	var left:=other*.5

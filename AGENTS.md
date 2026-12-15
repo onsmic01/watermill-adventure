@@ -6,7 +6,7 @@
 
 新克隆先按流程设置仓库级 pre-push 检查。阅读 README.md 和本次具体需求，检查 git status，保留已有改动。工程入口为 game/project.godot，使用 Godot 4.8 标准版和 GDScript。默认面向 Windows x64。
 
-## 当前基线 v0.8.1
+## 当前基线 v0.8.2
 
 单机原型可运行。固定河谷地图、水车村、北林矿井、三座星碑、两种角色、八向外观、战斗、饰品、遗物、天赋、公会、快速旅行和本地存档已经接通。阅读代码确认具体边界。尚无完整大陆、大城市或联机。技术选型.md 中的未来方案仅供参考。
 
@@ -23,7 +23,7 @@
 |---|---|
 | 输入、场景调度、HUD | village.gd、vitals.gd |
 | 地图、碰撞、星碑、矿井 | terrain.gd、ground.gd、atlas.gd、beacons.gd、mine.gd |
-| 动作、绘制与外观 | traveler.gd、traveler_rig.gd、traveler_art.gd、wardrobe.gd |
+| 动作、绘制与外观 | traveler.gd、traveler_rig.gd、motion_curve.gd、traveler_art.gd、wardrobe.gd |
 | 战斗、怪物、特效 | battle.gd、creature.gd、flourishes.gd |
 | 遗物、公会、天赋 | relics.gd、talents.gd |
 | 存档 | journal.gd 的 collect、valid、load_latest 以及 village.gd 的 restart |
