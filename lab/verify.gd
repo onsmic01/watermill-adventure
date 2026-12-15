@@ -1,0 +1,137 @@
+extends RefCounted
+var fails := 0
+var frames := 0
+var swaps := []
+var costs := []
+var jump := 0.0
+var doll
+var sprite
+
+func check(ok: bool, message: String):
+	if not ok:
+		fails += 1
+		if fails <= 10:
+			print("FAIL ",message," ",doll.last_tracks)
+
+func measure():
+	frames += 1
+	costs.append(doll.pose_us)
+	var mirrored = doll.view in [1,2,3]
+	var slots := []
+	for entry in sprite.get_draw_items():
+		slots.append(entry.slot)
+		check(entry.type=="region","non-region")
+	var bow = doll.parts.off=="bow"
+	check(slots.has("slot_string")==bow,"string")
+	check(slots.has("slot_cape")==(doll.parts.cape=="ruby"),"cape")
+	check(slots.has("slot_weapon_main")==not bow,"main")
+	check(slots.has("slot_weapon_off")==(doll.parts.off!="none"),"off")
+	check(slots.has("slot_effect")==(doll.action=="cast" and doll.tick in [3,4,5,6]),"wand tip")
+	check(sprite.get_skin()==("forest" if doll.parts.coat=="forest" else "default"),"skin")
+	if doll.view in [3,4,5] and not bow:
+		check(slots.find("slot_weapon_main")<slots.find("slot_hair_front"),"rear")
+	for name in ["body","head","leg_a","leg_b"]:
+		var tr = sprite.get_bone_transform(name)
+		check(tr.x.is_equal_approx(Vector2.LEFT if mirrored else Vector2.RIGHT) and tr.y.is_equal_approx(Vector2.DOWN),"fixed "+name)
+		check(tr.origin.is_equal_approx(tr.origin.round()) and absf(tr.origin.y)<=2 and absf(tr.origin.x)<=2,"offset")
+		if name.begins_with("leg") and doll.gait=="idle":
+			check(tr.origin==Vector2.ZERO,"foot drift")
+	for hand in ["main","off"]:
+		var whole = "slot_arm_front" if hand=="main" else "slot_arm_back"
+		check(slots.has(whole)!=bow,"whole arm")
+		for part in ["upper","fore","palm"]:
+			check(slots.has("slot_"+part+"_"+hand)==bow,"split arm")
+		var a = sprite.get_bone_transform("shoulder_"+hand).origin
+		var b = sprite.get_bone_transform("fore_"+hand).origin
+		var c = sprite.get_bone_transform("palm_"+hand).origin
+		var tr = doll.get_grip_transform(hand)
+		check(c.is_equal_approx(tr.origin) and c.is_equal_approx(c.round()),"grip")
+		check(absf(a.distance_to(b)-6)<=0.71 and absf(b.distance_to(c)-5.5)<=0.71,"length")
+		check(is_equal_approx(absf(tr.determinant()),1.0),"scale")
+		if hand=="main":
+			check((a.x<0)==(doll.view in [0,1,6,7]),"hand")
+			check(sprite.get_bone_transform("tip").origin.distance_to(c+tr.x*21)<.001,"tip")
+
+func run(scene):
+	doll = scene.doll
+	sprite = doll.sprite
+	check(sprite.is_loaded() and not sprite.playing,"load")
+	check(FileAccess.file_exists("res://smoke.obonb"),"binary fixture")
+	check(not doll.equip_part("main","missing"),"unknown item")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = scene.STAGE.get_center()
+	scene._input(click)
+	check(doll.action=="slash","left click")
+	var key := InputEventKey.new()
+	key.pressed = true
+	for code in [KEY_SPACE,KEY_PERIOD,KEY_TAB,KEY_B]:
+		key.keycode = code
+		scene._input(key)
+	check(scene.paused and scene.slow and scene.debug and doll.tick==1,"step controls")
+	doll.stop_action()
+	scene.command("pause")
+	scene.command("slow")
+	scene.command("debug")
+	for code in [KEY_2,KEY_3,KEY_4,KEY_1]:
+		key.keycode = code
+		scene._input(key)
+		check(scene.mode==code-KEY_1,"prototype key")
+	check(sprite.get_texture_sampling_filter("prop_sword_right")==1,"nearest")
+	scene.face(2)
+	scene.attack()
+	doll.advance(.14)
+	var grip = doll.get_grip_transform()
+	doll.set_dye("hair","lilac")
+	doll.set_dye("coat","forest")
+	check(doll.tick==1 and doll.action=="slash" and doll.get_grip_transform().is_equal_approx(grip),"interrupted")
+	scene.attack()
+	doll.advance(.21)
+	check(doll.action=="return","chain")
+	scene.attack()
+	doll.advance(.35)
+	check(doll.action=="finish","finish")
+	doll.advance(.5)
+	check(doll.action=="","recover")
+	for m in 2:
+		doll.set_body_type(m)
+		for hair in ["natural","lilac"]:
+			doll.equip_part("hair",hair)
+			for coat in ["linen","forest"]:
+				doll.equip_part("coat",coat)
+				swaps.append(doll.equip_us)
+				for cape in ["none","ruby"]:
+					doll.equip_part("cape",cape)
+					for mode in 4:
+						scene.select_mode(mode)
+						for v in 8:
+							scene.face(v)
+							check(doll.view==v,"direction")
+							for gait in ["idle","walk","run"]:
+								doll.stop_action()
+								doll.play_action(gait)
+								for k in 8:
+									doll.advance(.1 if gait=="walk" else .2 if gait=="idle" else 1.0/12)
+									measure()
+								for attack in [["slash","return","finish"],["draw"],["cast"],["slash","return","finish"]][mode]:
+									doll.play_action(attack)
+									var prev = doll.get_grip_transform().origin
+									for k in doll.COUNTS[attack]:
+										measure()
+										var pt = doll.get_grip_transform().origin
+										jump = maxf(jump,prev.distance_to(pt))
+										prev = pt
+										doll.advance(doll.DURATIONS[attack]/doll.COUNTS[attack])
+									check(doll.action=="","duration")
+							for hand in ["main","off"]:
+								doll.set_part_visible(hand,false)
+								for entry in sprite.get_draw_items():
+									check(entry.slot!="slot_weapon_"+hand and (hand!="off" or entry.slot!="slot_string"),"hidden")
+								doll.set_part_visible(hand,true)
+	check(jump<=16,"jump")
+	costs.sort()
+	swaps.sort()
+	print("LAB_TEST ",fails==0," errors=",fails," outfits=512 frames=",frames," max_step=",jump,
+		" load_us=",doll.load_us," coat_us_med=",swaps[swaps.size()/2]," pose_us_med=",costs[costs.size()/2]," p95=",costs[int(costs.size()*.95)])
+	scene.get_tree().quit(int(fails>0))

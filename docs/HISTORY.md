@@ -94,3 +94,35 @@
 - 验证：交接页 9 个相对链接均可定位。现有游戏 qa/check.ps1 -WithGut 退出码 0，GUT 7/7、BLADE_PARITY 400 true、WEAPON_TEST true、WATERMILL_TEST true。未进行新插件运行测试。
 - 未完成与风险：OpenBone 只读预查完成，尚未安装或制作新场景。官方绑定未直接提供单槽换图，先验证多轨、状态机、换色、镜像和绘制顺序兼容性。
 - 下一步：先读 OPENBONE.md，另开独立分支做阶段 1。依次完成阶段 2–4 后交负责人验收，保留现有主游戏与武器工坊。
+
+## 2026-12-15 · 未发布 · 阶段 1 插件验证
+
+- 分支与基线：feat/openbone-lab，origin/main d130de8。
+- 本次变更：独立 lab 工程双像素吸附，qa/setup-bone.ps1 安装校验后的官方 0.4.20 Win64 插件，色块场景与生成器验证多轨。未改游戏。
+- 验证：Godot 4.8，Node 24.22.3。首次请求 EOF 后 curl 下载哈希一致。CLI 原生依赖安装结束后 validate OK。--path lab --export-release Windows 和导出程序均退出 0。ClassDB、load、default Skin、状态机 move=true、镜像 -1、蓝绿双轨逆序及 nearest=1 正常，截图 qa/local/smoke.png。
+- 未完成与风险：play 与状态机分开验证，尚无人物。
+- 下一步：生成原图分层及动作。
+
+## 2026-12-15 · 未发布 · 阶段 2 分层与原型
+
+- 分支与基线：feat/openbone-lab，origin/main d130de8。
+- 本次变更：qa/bake_bone.cjs 读取原 parts 图集，生成 5 向男女、两套配色、两种臂模式、四类演示和装备扫描。保留原八向图作对照。
+- 验证：修正 CLI 首次预览发现的 Y 轴方向问题。openbone validate lab/traveler.obone OK，render 检查正侧背与斜向、gif 生成 draw_left。
+- 未完成与风险：装备仅演示外观，尚无控制器实测。
+- 下一步：逐帧检查多轨切换。
+
+## 2026-12-15 · 未发布 · 阶段 3 控制器
+
+- 分支与基线：feat/openbone-lab，origin/main d130de8。
+- 本次变更：CharacterPaperDoll.gd 提供朝向、动作、装备、显隐、染色、模板和握点接口。独立计时，单 Skin 加多轨。
+- 验证：实测原生混合产生 -10.945 等小数握点，改用单姿势轨并推进到混合结束。逐次推进 0.09 秒和中途换装，握点恢复整像素，收势角度正确。
+- 未完成与风险：需全组合、图形与按键检查。
+- 下一步：完成独立交互场景及回归。
+
+## 2026-12-15 · 未发布 · 阶段 4 试装间、组合回归和 Win64 独立包
+
+- 分支与基线：feat/openbone-lab，origin/main d130de8。
+- 本次变更：双击人物试装间.cmd。lab/lab.tscn 提供八向走跑、四原型、连击、男女与换色、披风、主副手显隐、原图对照、慢放、逐帧、缩放和骨架槽序。修复侧视肩位、男腿片残留手部、剑盾副手姿势和施法跳帧。补充 docs/OPENBONE.md、实机图与 qa/check-bone.ps1。没有改 game、存档或版本标签。
+- 验证：Godot 4.8 + 官方 0.4.20。qa/check-bone.ps1 -Capture -Export 退出 0，源工程与导出包 .obone 和 .obonb SMOKE_TEST、LAB_TEST 均 true。544 图、1792 条手臂内部路径、512 组八向搭配的 28416 采样，动作内主手最大相邻位移 14.87 px。一次源工程无窗口加载 67.86 ms，换衣中位 63 μs，姿势更新中位 41 μs。图形 96 次采样平均 2.47 ms，32 次程序触发至绘制完成中位 1.88 ms。qa/check.ps1 -WithGut 和 pose_check.gd 均退出 0。GUT 7/7，武器 400，WEAPON_TEST、WATERMILL_TEST true，5376 轮廓、6000 关节、180 挥刀无失败。
+- 未完成与风险：双吸附与单吸附在旋转姿势有像素差，默认双开。耗时仅本机，不含硬件输入或屏幕延迟。原型着重动作，无战斗判定，背向时长发会遮住远手和部分装备。未做玩家视觉验收。
+- 下一步：请负责人检查 docs/preview、独立包和 qa/local/actions.gif；确认后另开联调分支。回退点 d130de8，主游戏仍为 v0.8.5。
