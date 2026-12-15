@@ -4,7 +4,7 @@
 
 [游戏目标与进度表](docs/GAME.md) · [接力日志](docs/HISTORY.md) · [分支、验收及回退](docs/WORKFLOW.md) · [AI 工作约定](AGENTS.md)
 
-每个任务单独开分支。每次改完在接力日志末尾追加记录，更新进度表，测试通过后再经 PR 合并。当前可回退版本为 [v0.8.0](https://github.com/onsmic01/watermill-adventure/tree/v0.8.0)。
+每个任务单独开分支。每次改完在接力日志末尾追加记录，更新进度表，测试通过后再经 PR 合并。当前可回退版本为 [v0.8.1](https://github.com/onsmic01/watermill-adventure/tree/v0.8.1)。
 
 ## 从源码开始
 
@@ -12,7 +12,7 @@
 
 ## 试玩操作
 
-单人可玩原型 v0.8.1。启动 build/Watermill-0.8.1/Watermill.exe 或解压同版本 ZIP。按 WASD 行走，Shift 奔跑，空格闪避，右键点地面移动。按 F 挥手、X 坐下、T 切换天气、Z 收剑，左键点空地挥剑，Q 释放冰晶。左键点击订单、建筑门口和路牌可自动靠近，按 G 就近交互。滚轮缩放，Esc 暂停。按 B 打开行囊，点女或男切换人物，点左右箭头查看八个朝向。再按 V 查看正面、侧面、背面和半速三连击。F5 手动保存，4.5 秒内按两次 F9 确认读档。退出前请先保存。
+单人可玩原型 v0.8.2。启动 build/Watermill-0.8.2/Watermill.exe 或解压同版本 ZIP。按 WASD 行走，Shift 奔跑，空格闪避，右键点地面移动。按 F 挥手、X 坐下、T 切换天气、Z 收剑，左键点空地挥剑，Q 释放冰晶。左键点击订单、建筑门口和路牌可自动靠近，按 G 就近交互。滚轮缩放，Esc 暂停。按 B 打开行囊，点女或男切换人物，点左右箭头查看八个朝向。再按 V 查看正面、侧面、背面和半速三连击。F5 手动保存，4.5 秒内按两次 F9 确认读档。退出前请先保存。
 
 交齐三张订单可领风车徽章和 12 枚金币，桥西南的货车出售三件饰品。最多佩戴两件，点眼睛只切换外观。当前可免费换发色和衣色。沿村路往西可以挑战史莱姆。
 
@@ -106,3 +106,11 @@ pwsh -File qa/check.ps1 -WithGut -Godot $g
 首次从 [GUT 9.6.1](https://github.com/bitwes/Gut/tree/v9.6.1) 下载源码并校验 SHA256，后续复用 qa/local/gut.zip。MIT 许可随插件保留在 addons/gut/LICENSE.md。仅在 qa/local/progress 中加载插件、当前遗物和天赋脚本、配置及测试，使用独立的 WatermillProgressQA 用户目录。不会打包到游戏。原有不带 -WithGut 的命令仍可单跑场景回归。
 
 参考 [GameDev Skills 的 Godot 无界面测试指南](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/blob/b673603e9cbb12c02bf8efe8f21881bbfeeae2e5/skills/godot/godot-gdscript-headless-testing/SKILL.md) 的导入、超时、错误扫描与故障验证方法。无需安装全局技能。若失败先查 qa/local/gut-import.log 与 gut-tests.log。每个用例用独立的顶层 func test_ 函数，脚本会核对执行数。切换框架版本时重新核验来源、哈希与结果格式。
+
+## v0.8.2 踏步与回锋
+
+按住 A 或 D，用 Shift 切换走跑，Z 对比持剑与收剑。站定和移动时分别连续点击空地，观察蓄力、挥击和收刀。保留原伤害判定、移动速度、外观图层与存档。
+
+动作曲线使用 [gre/bezier-easing](https://github.com/gre/bezier-easing/tree/7f221d9cc4f0cce9b07916f569dcd8c2ba5116a9) 的代数求解器，移植到 GDScript 并固定纵向控制点。分发时保留 [MIT 许可](game/bezier-easing-LICENSE.txt)。参考 [Godot Animation](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/blob/b673603e9cbb12c02bf8efe8f21881bbfeeae2e5/skills/godot/godot-animation/SKILL.md) 检查状态过渡。项目继续用距离驱动的分层骨架。
+
+运行 `& $g --headless --path game --script ../qa/pose_check.gd -- new --preview`，再执行 `pwsh -File qa/encode-motion.ps1 -Folder qa/v0.8.2 -OutputName movement.gif -Delay 5`。STRIDE_TEST 在侧视五档走跑混合下检查支撑中段水平偏移、躯干最低点与挥击曲线对称性。

@@ -41,7 +41,7 @@ func _init():
 			draw_cell(grid,col,row)
 	grid.resize(grid.get_width()*3/2,grid.get_height()*3/2,Image.INTERPOLATE_NEAREST)
 	grid.save_png(DIR+label+".png")
-	quit(1 if verify()+verify_width()>0 else 0)
+	quit(1 if verify()+verify_width()+verify_stride()>0 else 0)
 
 # Sweep a single straight arm through a full circle, measuring the silhouette
 # outside the elbow and hand along the bone normal.
@@ -77,7 +77,7 @@ func preview():
 		var u:=0.
 		var motion:=smoothstep(.24,.42,t)*(1.-smoothstep(2.78,2.96,t))
 		var speed:=smoothstep(1.44,1.62,t)
-		var cycle:=TAU*(1.67*t+.51*maxf(t-1.53,0.))
+		var cycle:=TAU*(154./78.*t+(260./102.-154./78.)*maxf(t-1.53,0.))
 		for move in [["slash",3.1,.42],["return",3.55,.42],["finish",4.,.57],["cast",4.92,.86]]:
 			if t>=move[1] and t<move[1]+move[2]:
 				action=move[0]
@@ -143,3 +143,23 @@ func verify():
 	for key in examples: print(key,examples[key])
 	print("BONE_TEST samples=",tested*8," max_error_px=",worst," planted_frames=",planted," max_foot_drift_px=",drift)
 	return failed+int(worst>.0001 or drift>.0001 or planted!=1152)
+
+func verify_stride()->int:
+	var failed:=0
+	var worst:=0.
+	var lowest:=0.
+	for speed in [0.,.25,.5,.75,1.]:
+		var mid:=a.rig.contact_time(speed)*.5
+		var stride:=a.rig.stride_length(speed)
+		for i in 101:
+			var phase:=i/100.
+			var eased:=a.rig.Timing.ease_at(phase,.49,.51)
+			if not is_finite(eased) or absf(eased+a.rig.Timing.ease_at(1.-phase,.49,.51)-1.)>.00001:
+				failed+=1
+			a.paint(2,0.,phase*TAU,1.,speed,"",0.,0)
+			lowest=maxf(lowest,a.neck.y)
+			if absf(phase-mid)<.04:
+				var travel:float=(phase-mid)*stride
+				worst=maxf(worst,absf(travel+(a.rig.legs[0].tip.x+2.4)*1.25))
+	print("STRIDE_TEST mid_contact_slip_px=",worst," max_body_drop_px=",lowest," curve_errors=",failed)
+	return failed+int(worst>.5 or lowest>4.)
