@@ -1,8 +1,9 @@
-param([string]$Godot = 'godot')
+param([string]$Godot = 'godot', [switch]$WithGut)
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path -Parent $PSScriptRoot)
 try {
     $engine = (Get-Command $Godot -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+    if ($WithGut) { & "$PSScriptRoot/check-progress.ps1" -Godot $engine }
     $outDir = New-Item -ItemType Directory -Force -Path 'qa/local'
     $log = Join-Path $outDir.FullName 'test.log'
     & $engine --headless --path game --import

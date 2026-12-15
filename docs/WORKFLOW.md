@@ -43,7 +43,7 @@ git add docs/HISTORY.md
 git diff --cached --stat
 git diff --cached --check
 pwsh -File qa/check-handoff.ps1
-pwsh -File qa/check.ps1 -Godot ./tools/Godot_v4.8-stable_win64_console.exe
+pwsh -File qa/check.ps1 -WithGut -Godot ./tools/Godot_v4.8-stable_win64_console.exe
 ```
 
 - 记录检查比较任务分支与 origin/main 的共同祖先。它检查有无追加与字段完整性，不能证明内容真实。远端分支引用必须已获取。准备合并前重新获取主线，若已变化先在任务分支整合并复测。
