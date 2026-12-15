@@ -4,6 +4,7 @@ var frames := 0
 var swaps := []
 var costs := []
 var jump := 0.0
+var direction_tests := 0
 var doll
 var sprite
 
@@ -30,6 +31,18 @@ func measure():
 	check(sprite.get_skin()==("forest" if doll.parts.coat=="forest" else "default"),"skin")
 	if doll.view in [3,4,5] and not bow:
 		check(slots.find("slot_weapon_main")<slots.find("slot_hair_front"),"rear")
+	if doll.parts.off=="shield":
+		check(slots.find("slot_weapon_off")>slots.find("slot_arm_back"),"shield cover")
+		check(slots.find("slot_weapon_main")<slots.find("slot_arm_front"),"hand over hilt")
+		if doll.view in [2,6]:
+			check((slots.find("slot_weapon_off")>slots.find("slot_outfit"))==(doll.view==6),"shield depth")
+	if bow or (doll.action=="cast" and doll.tick==5):
+		var aim = Vector2.DOWN.rotated(-doll.view*PI/4)
+		var actual = doll.get_grip_transform("off" if bow else "main").x
+		check(aim.is_equal_approx(actual),"aim after mirror")
+		if bow and doll.action=="draw" and doll.tick<=4:
+			var line = doll.get_grip_transform("off").origin-sprite.get_bone_transform("nock").origin
+			check(line.dot(aim)>0 and absf(line.cross(aim))<.001,"nock")
 	for name in ["body","head","leg_a","leg_b"]:
 		var tr = sprite.get_bone_transform(name)
 		check(tr.x.is_equal_approx(Vector2.LEFT if mirrored else Vector2.RIGHT) and tr.y.is_equal_approx(Vector2.DOWN),"fixed "+name)
@@ -48,6 +61,14 @@ func measure():
 		check(c.is_equal_approx(tr.origin) and c.is_equal_approx(c.round()),"grip")
 		check(absf(a.distance_to(b)-6)<=0.71 and absf(b.distance_to(c)-5.5)<=0.71,"length")
 		check(is_equal_approx(absf(tr.determinant()),1.0),"scale")
+		if doll.view==0 and doll.action=="" and doll.gait=="idle" and not bow and (hand=="main" or doll.parts.off!="shield"):
+			check(absf(c.x-a.x)<=1 and c.y-a.y>=10,"rest")
+		if hand=="main" and doll.view in [1,2,3,5,6,7] and not bow:
+			var facing = 1 if mirrored else -1
+			check((b-a).cross(c-b)*facing<0,"elbow")
+			if doll.action!="" or doll.gait=="idle":
+				check((c.x-b.x)*facing>0,"forearm")
+			direction_tests+=1
 		if hand=="main":
 			check((a.x<0)==(doll.view in [0,1,6,7]),"hand")
 			check(sprite.get_bone_transform("tip").origin.distance_to(c+tr.x*21)<.001,"tip")
@@ -118,6 +139,7 @@ func run(scene):
 									doll.play_action(attack)
 									var prev = doll.get_grip_transform().origin
 									for k in doll.COUNTS[attack]:
+										check(doll.tick==k,"skipped exposure")
 										measure()
 										var pt = doll.get_grip_transform().origin
 										jump = maxf(jump,prev.distance_to(pt))
@@ -129,9 +151,10 @@ func run(scene):
 								for entry in sprite.get_draw_items():
 									check(entry.slot!="slot_weapon_"+hand and (hand!="off" or entry.slot!="slot_string"),"hidden")
 								doll.set_part_visible(hand,true)
-	check(jump<=16,"jump")
+	check(jump<=14 and direction_tests>0,"jump or missing coverage")
 	costs.sort()
 	swaps.sort()
+	print("DIRECTION_TEST samples=",direction_tests)
 	print("LAB_TEST ",fails==0," errors=",fails," outfits=512 frames=",frames," max_step=",jump,
 		" load_us=",doll.load_us," coat_us_med=",swaps[swaps.size()/2]," pose_us_med=",costs[costs.size()/2]," p95=",costs[int(costs.size()*.95)])
 	scene.get_tree().quit(int(fails>0))

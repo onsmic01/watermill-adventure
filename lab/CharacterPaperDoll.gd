@@ -152,9 +152,9 @@ func apply_pose():
 	tick = 0 if arms in ["idle","aim","hold"] else step
 	if action != "":
 		arms = action
-		tick = clampi(int(elapsed*COUNTS[action]/DURATIONS[action]),0,COUNTS[action]-1)
+		tick = clampi(int(elapsed*COUNTS[action]/DURATIONS[action]+0.000001),0,COUNTS[action]-1)
 	var tracks := [
-		"view_%d_%d" % [view,int(shield)],
+		"view_%d_%d" % [view,2 if bow else int(shield)],
 		"base_%d_%d" % [body,d],
 		"hair_%d_%d_%d" % [body,int(item("hair")=="lilac"),d] if item("hair")!="none" else "no_hair",
 		"coat_%d_%d_%d" % [body,int(skin=="forest"),d] if coat!="none" else "no_coat",
@@ -162,7 +162,7 @@ func apply_pose():
 		"main_"+item("main"), "off_"+item("off"),
 		"step_%d_%s_%d" % [view,gait,step],
 		"pose_%s_%d_%d" % [arms,view,tick],
-		"block_%d"%view if shield else "unmask",
+		"block_%d"%view if shield and action in CHAIN else "unmask",
 		"mask_bow" if bow and not shown.off else "mask_wand" if not shown.main else "unmask"]
 	if tracks == last_tracks and last_tick == tick and last_skin == skin:
 		return
