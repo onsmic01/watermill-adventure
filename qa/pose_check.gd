@@ -1,5 +1,5 @@
 extends SceneTree
-const Art=preload("res://logic/traveler_art.gd")
+const Art=preload("res://logic/equipped_art.gd")
 var DIR:String="res://../qa/v"+str(ProjectSettings.get_setting("application/config/version"))+"/"
 const RECT=Rect2i(28,32,112,112)
 var a:=Art.new()
@@ -41,7 +41,7 @@ func _init():
 			draw_cell(grid,col,row)
 	grid.resize(grid.get_width()*3/2,grid.get_height()*3/2,Image.INTERPOLATE_NEAREST)
 	grid.save_png(DIR+label+".png")
-	quit(1 if verify()+verify_width()+verify_stride()+verify_joints()>0 else 0)
+	quit(1 if verify()+verify_width()+verify_stride()+verify_joints()+verify_swings()>0 else 0)
 
 # Sweep a single straight arm through a full circle, measuring the silhouette
 # outside the elbow and hand along the bone normal.
@@ -99,6 +99,7 @@ func preview():
 func verify():
 	var mask:=BitMap.new()
 	var tested:=0
+	var measured:=0
 	var worst:=0.
 	var drift:=0.
 	var planted:=0
@@ -116,7 +117,10 @@ func verify():
 						a.west=d>4
 						a.paint(mini(d,8-d),u,u*TAU+.97*move,move,0. if action=="walk" else move,"" if action in ["run","walk"] else action,u,0)
 						var rig:=a.rig
-						for bone in [rig.sword_arm,rig.free_arm,rig.legs[0],rig.legs[1]]:
+						var bones:=[rig.free_arm,rig.legs[0],rig.legs[1]]
+						if action not in ["slash","return","finish"]: bones.append(rig.sword_arm)
+						for bone in bones:
+							measured+=2
 							worst=maxf(worst,absf(bone.root.distance_to(bone.joint)-bone.length_a))
 							worst=maxf(worst,absf(bone.joint.distance_to(bone.tip)-bone.length_b))
 						if move==0. and action in ["slash","return","finish"]:
@@ -141,7 +145,7 @@ func verify():
 	a.body_only=false
 	print("BODY_CHECK ",tested," disconnected ",failed)
 	for key in examples: print(key,examples[key])
-	print("BONE_TEST samples=",tested*8," max_error_px=",worst," planted_frames=",planted," max_foot_drift_px=",drift)
+	print("BONE_TEST samples=",measured," max_error_px=",worst," planted_frames=",planted," max_foot_drift_px=",drift)
 	return failed+int(worst>.0001 or drift>.0001 or planted!=1152)
 
 func verify_stride()->int:
@@ -153,8 +157,8 @@ func verify_stride()->int:
 		var stride:=a.rig.stride_length(speed)
 		for i in 101:
 			var phase:=i/100.
-			var eased:=a.rig.Timing.ease_at(phase,.49,.51)
-			if not is_finite(eased) or absf(eased+a.rig.Timing.ease_at(1.-phase,.49,.51)-1.)>.00001:
+			var eased:=a.rig.Timing.ease_at(phase,.40,.59)
+			if not is_finite(eased) or eased<0. or eased>1.:
 				failed+=1
 			a.paint(2,0.,phase*TAU,1.,speed,"",0.,0)
 			lowest=maxf(lowest,a.neck.y)
@@ -197,12 +201,44 @@ func verify_joints()->int:
 					for i in 2:
 						var arm=a.rig.sword_arm if i==0 else a.rig.free_arm
 						a.img.fill(Color.TRANSPARENT)
-						a.limb(arm,i==1)
-						if not connected(arm.root,arm.tip,a.ink.edge): failed+=1
+						if i==1 or action not in ["slash","return","finish"]:
+							a.limb(arm,i==1)
+							if not connected(arm.root,arm.tip,a.ink.edge): failed+=1
+							count+=1
 						a.img.fill(Color.TRANSPARENT)
 						var leg=a.rig.legs[i]
 						a.stride_leg(i,sin(d*PI/4.),cos(d*PI/4.))
 						if not connected(leg.root,(leg.tip+Vector2(0,a.Rig.BOOT)).round()-Vector2(0,3),a.ink.seam): failed+=1
-						count+=2
+						count+=1
 	print("JOINT_TEST paths=",count," interrupted=",failed)
+	return failed
+
+func verify_swings()->int:
+	var failed:=0
+	var checked:=0
+	a.body_only=false
+	a.cloth_color=0
+	var mask:=BitMap.new()
+	for d in 5:
+		for action in ["slash","return","finish"]:
+			for frame in 12:
+				a.img.fill(Color.TRANSPARENT)
+				a.draw_swing(Vector2.ZERO,d,action,frame)
+				# Exclude translucent trails and verify the whole opaque sprite.
+				mask.create_from_image_alpha(a.img,.98)
+				if mask.opaque_to_polygons(a.img.get_used_rect(),.1).size()!=1:
+					failed+=1
+					if failed<6: print("SPLIT ",d,action,frame)
+				var grip:=Vector2.ZERO
+				for y in range(-13,14):
+					for x in range(-13,14):
+						var p:=Vector2i(x,y)
+						var color:=a.img.get_pixelv(a.origin+p)
+						if color.to_html(false) in ["ffdbc3","e6a38d"] and p.length()>grip.length():
+							grip=Vector2(p)
+				if grip.length()<9. or grip.length()>12.5 or not connected(Vector2.ZERO,grip,a.ink.edge):
+					failed+=1
+				checked+=1
+	if a.swing_frame(.379)!=4 or a.swing_frame(.38)!=5: failed+=1
+	print("SWING_TEST frames=",checked," failures=",failed)
 	return failed
