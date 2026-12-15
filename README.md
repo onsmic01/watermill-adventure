@@ -12,6 +12,8 @@
 
 用 Godot 4.8 标准版导入 `game/project.godot`，等待资源导入完成后按 F5 运行。仓库包含游戏源码、运行素材、配置表与测试工具。引擎、历史包、试玩 EXE 和本地存档不随源码分发。AI 接手请先读 [AGENTS.md](AGENTS.md)。
 
+[溪光系列外观样稿](docs/preview/creek.png) 仅作 [独立工坊美术检查](docs/WEAPONS.md)，未加入游戏或试装间。
+
 ## 旅人试装间（独立验收）
 
 双击 [人物试装间.cmd](人物试装间.cmd)。优先打开 `build/BoneLab-R2/BoneLab.exe`，请保留同目录 DLL。旧版仍在 `build/BoneLab`，启动脚本不再自动选择它。新克隆需在 tools 下准备 Godot 4.8 标准版，首次启动用 PowerShell 7 下载并校验官方 OpenBone 0.4.20。详见[准备、重烘焙和验证](docs/OPENBONE.md)。

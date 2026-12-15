@@ -40,6 +40,7 @@
 - [控制器](../lab/CharacterPaperDoll.gd) 用 GDScript 管理时间。官方多轨可独立换装。原生 play 切换后仅推进 1 ms 曾得到混合握点 -10.945，故交互版按 8–12 FPS 选定常量姿势，关闭自动播放，手动 advance(1.0) 结束插件过渡。它不会推进游戏时间。三段计时保留 0.345、0.348、0.49 秒，只有视觉和连击队列。CLI 的完整示例片段按 10 FPS，供离线查图。
 - [构建器](../qa/bake_bone.cjs) 从原 parts.png 拆分五向男女，根骨单次镜像，侧身切换肩位和遮挡。共用素体和握点，普通动作整臂，弓箭用同一像素轮廓分成肩、肘和掌片，弦是离散切片。披风、弓、杖、盾和演示剑只在 lab 中，正式冰蓝剑仍归原工坊。发色和衣装轨独立，forest Skin 覆盖袖色。服装下方的底色与被头发遮住的头部为补绘。
 - 主副手按 1–4 选择单剑、左手持弓右手拉弦、魔杖、剑盾。分别可显隐，切换原型时重设手持物。点击八向缩略图转身，B 查看主手金色和副手绿色骨架以及当前从后到前的槽序。先按住方向与 Shift，再暂停并逐帧可看跑动；暂停时点击出招并逐帧检查遮挡。双吸附为默认，可切换仅变换吸附作对照。缩放 2–6 倍。
+- 人物修复由 [PR #11](https://github.com/onsmic01/watermill-adventure/pull/11) 合并到 `4bdb23f`。后续 [溪光系列样稿](WEAPONS.md) 单独放在 art/creek，未进入 lab/props，R2 继续展示原四套动作和道具。不提前联调。
 - 同握法新增装备放在 lab/props，文件名如 sword_amber_right.png。类别可用 sword、wand、bow、shield，ID 用小写字母数字，朝右、64×64、中心 (32,32) 必须有像素。重烘焙后可用 equip_part("main","amber") 调用。内置检查器枚举本次四种原型，扩展物品需补 UI 和用例。变更握法、弓梢尺寸或杖端位置要另配动作或定位点。
 - 导出用 Godot 4.8 Windows x64 模板。新包为 build/BoneLab-R2/BoneLab.exe，与同目录 DLL 和许可一起分发。旧目录 build/BoneLab 保留。测试报告与 lab.png、inspect.png、single.png、transparent.png、eight-large.png、actions.gif 在 qa/local 下。负载数字取本机实测，绘制完成信号不包含鼠标硬件、显示扫描和系统输入排队。
 
