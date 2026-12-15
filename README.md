@@ -4,7 +4,7 @@
 
 [游戏目标与进度表](docs/GAME.md) · [接力日志](docs/HISTORY.md) · [分支、验收及回退](docs/WORKFLOW.md) · [AI 工作约定](AGENTS.md)
 
-每个任务单独开分支。每次改完在接力日志末尾追加记录，更新进度表，测试通过后再经 PR 合并。当前可回退版本为 [v0.8.1](https://github.com/onsmic01/watermill-adventure/tree/v0.8.1)。
+每个任务单独开分支。每次改完在接力日志末尾追加记录，更新进度表，测试通过后再经 PR 合并。当前可回退版本为 [v0.8.2](https://github.com/onsmic01/watermill-adventure/tree/v0.8.2)。
 
 ## 从源码开始
 
@@ -12,7 +12,7 @@
 
 ## 试玩操作
 
-单人可玩原型 v0.8.2。启动 build/Watermill-0.8.2/Watermill.exe 或解压同版本 ZIP。按 WASD 行走，Shift 奔跑，空格闪避，右键点地面移动。按 F 挥手、X 坐下、T 切换天气、Z 收剑，左键点空地挥剑，Q 释放冰晶。左键点击订单、建筑门口和路牌可自动靠近，按 G 就近交互。滚轮缩放，Esc 暂停。按 B 打开行囊，点女或男切换人物，点左右箭头查看八个朝向。再按 V 查看正面、侧面、背面和半速三连击。F5 手动保存，4.5 秒内按两次 F9 确认读档。退出前请先保存。
+单人可玩原型 v0.8.3。启动 build/Watermill-0.8.3/Watermill.exe 或解压同版本 ZIP。按 WASD 行走，Shift 奔跑，空格闪避，右键点地面移动。按 F 挥手、X 坐下、T 切换天气、Z 收剑，左键点空地挥剑，Q 释放冰晶。左键点击订单、建筑门口和路牌可自动靠近，按 G 就近交互。滚轮缩放，Esc 暂停。按 B 打开行囊，点女或男切换人物，点左右箭头查看八个朝向。再按 V 查看正面、侧面、背面和半速三连击。F5 手动保存，4.5 秒内按两次 F9 确认读档。退出前请先保存。
 
 交齐三张订单可领风车徽章和 12 枚金币，桥西南的货车出售三件饰品。最多佩戴两件，点眼睛只切换外观。当前可免费换发色和衣色。沿村路往西可以挑战史莱姆。
 
@@ -114,3 +114,9 @@ pwsh -File qa/check.ps1 -WithGut -Godot $g
 动作曲线使用 [gre/bezier-easing](https://github.com/gre/bezier-easing/tree/7f221d9cc4f0cce9b07916f569dcd8c2ba5116a9) 的代数求解器，移植到 GDScript 并固定纵向控制点。分发时保留 [MIT 许可](game/bezier-easing-LICENSE.txt)。参考 [Godot Animation](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/blob/b673603e9cbb12c02bf8efe8f21881bbfeeae2e5/skills/godot/godot-animation/SKILL.md) 检查状态过渡。项目继续用距离驱动的分层骨架。
 
 运行 `& $g --headless --path game --script ../qa/pose_check.gd -- new --preview`，再执行 `pwsh -File qa/encode-motion.ps1 -Folder qa/v0.8.2 -OutputName movement.gif -Delay 5`。STRIDE_TEST 在侧视五档走跑混合下检查支撑中段水平偏移、躯干最低点与挥击曲线对称性。
+
+## v0.8.3 四肢衔接
+
+收剑和持剑跑步时，腕部与前臂共用外轮廓。裤腿覆盖靴口上沿，鞋跟对齐脚踝。按 Z 切换持剑，Shift 跑步，点击空地挥击，Q 施法。
+
+运行 qa/pose_check.gd 时检查 JOINT_TEST。逐条隔离四肢，排除透明和深色描边，验证从肩到掌心、从胯到靴内存在上下左右相连的像素。覆盖男女五个基础方向及七类动作。镜像和合成遮挡另由八向轮廓及实机检查覆盖。使用上节预览命令时文件夹换成 qa/v0.8.3。

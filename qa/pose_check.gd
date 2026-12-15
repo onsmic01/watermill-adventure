@@ -41,7 +41,7 @@ func _init():
 			draw_cell(grid,col,row)
 	grid.resize(grid.get_width()*3/2,grid.get_height()*3/2,Image.INTERPOLATE_NEAREST)
 	grid.save_png(DIR+label+".png")
-	quit(1 if verify()+verify_width()+verify_stride()>0 else 0)
+	quit(1 if verify()+verify_width()+verify_stride()+verify_joints()>0 else 0)
 
 # Sweep a single straight arm through a full circle, measuring the silhouette
 # outside the elbow and hand along the bone normal.
@@ -163,3 +163,46 @@ func verify_stride()->int:
 				worst=maxf(worst,absf(travel+(a.rig.legs[0].tip.x+2.4)*1.25))
 	print("STRIDE_TEST mid_contact_slip_px=",worst," max_body_drop_px=",lowest," curve_errors=",failed)
 	return failed+int(worst>.5 or lowest>4.)
+
+# Trace only the interior. A ring of dark outline pixels counts as a cut
+# even when the alpha silhouette is one piece or the torso hides the gap.
+func connected(root:Vector2,tip:Vector2,edge:Color)->bool:
+	var start:=a.origin+Vector2i(root.round())
+	var end:=a.origin+Vector2i(tip.round())
+	var todo:Array[Vector2i]=[start]
+	var seen:={start:true}
+	while not todo.is_empty():
+		var p:Vector2i=todo.pop_back()
+		var color:=a.img.get_pixelv(p)
+		if color.a<.99 or color.to_rgba32() in [edge.to_rgba32(),a.ink.y.to_rgba32()]: continue
+		if p==end: return true
+		for offset in [Vector2i.UP,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.DOWN]:
+			var q:Vector2i=p+offset
+			if not seen.has(q):
+				seen[q]=true
+				todo.append(q)
+	return false
+
+func verify_joints()->int:
+	var failed:=0
+	var count:=0
+	for model in 2:
+		a.model=model
+		for d in 5:
+			for action in ["","run","slash","return","finish","cast","dash"]:
+				for frame in 24:
+					var t:=frame/24.
+					a.boots=frame%2==1
+					a.paint(d,t,t*TAU,1.,0. if action=="" else 1.,"" if action=="run" else action,t,0)
+					for i in 2:
+						var arm=a.rig.sword_arm if i==0 else a.rig.free_arm
+						a.img.fill(Color.TRANSPARENT)
+						a.limb(arm,i==1)
+						if not connected(arm.root,arm.tip,a.ink.edge): failed+=1
+						a.img.fill(Color.TRANSPARENT)
+						var leg=a.rig.legs[i]
+						a.stride_leg(i,sin(d*PI/4.),cos(d*PI/4.))
+						if not connected(leg.root,(leg.tip+Vector2(0,a.Rig.BOOT)).round()-Vector2(0,3),a.ink.seam): failed+=1
+						count+=2
+	print("JOINT_TEST paths=",count," interrupted=",failed)
+	return failed
