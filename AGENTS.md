@@ -1,6 +1,10 @@
 # 水车村开发交接
 
-用中文与项目负责人沟通。先读 README.md、本文和本次具体需求，检查 git status，保留已有改动。工程入口为 game/project.godot，使用 Godot 4.8 标准版和 GDScript。默认面向 Windows x64。
+## 每次任务必读与必做
+
+用中文与项目负责人沟通。先读 [目标与进度](docs/GAME.md)、[开发接力日志](docs/HISTORY.md) 末尾和 [分支与回退流程](docs/WORKFLOW.md)。每项任务从最新 origin/main 独立开分支。每次修改完成后必须在 docs/HISTORY.md 末尾追加一条，包含已做、未做、测试、风险与下一步。实现或需求变化同步更新 docs/GAME.md。文档修订、修复和回退也要记录。不要直接推送 main。合并前运行 qa/check-handoff.ps1 和 qa/check.ps1，核实最新提交通过测试后经 PR 合并。发布新版本保留旧标签与归档。
+
+新克隆先按流程设置仓库级 pre-push 检查。阅读 README.md 和本次具体需求，检查 git status，保留已有改动。工程入口为 game/project.godot，使用 Godot 4.8 标准版和 GDScript。默认面向 Windows x64。
 
 ## 当前基线 v0.8.0
 
@@ -31,7 +35,7 @@
 2. 新存档字段使用旧档可接受的默认值，校验数据类型与边界。Godot 解析 JSON 数字后可能得到浮点数。至少覆盖新档、旧档和读档后的实际效果。不要对玩家的真实存档做测试。
 3. 从根目录运行 `pwsh -File qa/check.ps1 -Godot <Godot控制台程序路径>`。回归参数见 README。检查退出码、错误和 WATERMILL_TEST true。UI、像素和动作改动还要在有显示的环境验收。
 4. 提交前看 git diff 与 git status，避免提交工具、缓存、存档、私密信息和构建物。发布时同步 project.godot 和 export_presets.cfg 的版本及输出路径。旧版包留在本地。
-5. 给出改动、操作方法、测试结果和未验证项。建议用 PR 供负责人验收。
+5. 给出改动、操作方法、测试结果和未验证项。在 PR 中附上接力记录与测试证据。
 
 ## 可选的下一任务
 
