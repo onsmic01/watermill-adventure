@@ -1,6 +1,6 @@
 extends Control
 const Rules=preload("res://logic/rules.gd")
-const Art=preload("res://logic/traveler_art.gd")
+const Art=preload("res://logic/equipped_art.gd")
 const Ink=preload("res://logic/pixel_ink.gd")
 const TITLES=["风车徽章","回响披肩","星雨发夹","霜华冠"]
 var NOTE=["闪避时卷起一阵风，恢复 %d 点法力。"%Rules.gear.badge,"三连击收招后，残影再挥击一次。","受伤时生成三颗追踪附近敌人的星星。","碎冰会冻结周围另一只史莱姆。"]

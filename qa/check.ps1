@@ -8,6 +8,13 @@ try {
     $log = Join-Path $outDir.FullName 'test.log'
     & $engine --headless --path game --import
     if ($LASTEXITCODE) { throw 'Godot import failed' }
+    $weaponLog = Join-Path $outDir.FullName 'weapon-test.log'
+    & $engine --headless --path game --log-file $weaponLog --quit-after 500 --script ../qa/weapon_check.gd
+    $weaponCode = $LASTEXITCODE
+    $weaponReport = Get-Content -LiteralPath $weaponLog -Raw
+    if ($weaponCode -or $weaponReport -match 'ERROR:|FAIL |TEST false' -or $weaponReport -notmatch 'WEAPON_TEST true') {
+        throw "Weapon test failed, see $weaponLog"
+    }
     & $engine --headless --path game --log-file $log --quit-after 1800 -- --check-village --check-actions --check-spring --check-battle --check-relics --check-save --check-views --check-land
     $code = $LASTEXITCODE
     $report = Get-Content -LiteralPath $log -Raw

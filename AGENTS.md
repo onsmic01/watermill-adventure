@@ -24,6 +24,7 @@
 | 输入、场景调度、HUD | village.gd、vitals.gd |
 | 地图、碰撞、星碑、矿井 | terrain.gd、ground.gd、atlas.gd、beacons.gd、mine.gd |
 | 动作、绘制与外观 | traveler.gd、traveler_rig.gd、motion_curve.gd、traveler_art.gd、wardrobe.gd |
+| 冰蓝剑与武器工坊 | ice_blade.gd、equipped_art.gd、weapon_lab.gd，先读 [武器与模型分工](docs/WEAPONS.md) |
 | 战斗、怪物、特效 | battle.gd、creature.gd、flourishes.gd |
 | 遗物、公会、天赋 | relics.gd、talents.gd |
 | 存档 | journal.gd 的 collect、valid、load_latest 以及 village.gd 的 restart |
@@ -36,6 +37,10 @@
 3. 从根目录运行 `pwsh -File qa/check.ps1 -Godot <Godot控制台程序路径>`。回归参数见 README。检查退出码、错误和 WATERMILL_TEST true。UI、像素和动作改动还要在有显示的环境验收。改动角色时另跑 `& $g --headless --path game --script ../qa/pose_check.gd -- poses`，检查轮廓连通、JOINT_TEST 四肢内部连通、手臂宽度、骨长和原地脚部锚点。
 4. 提交前看 git diff 与 git status，避免提交工具、缓存、存档、私密信息和构建物。发布时同步 project.godot 和 export_presets.cfg 的版本及输出路径。旧版包留在本地。
 5. 给出改动、操作方法、测试结果和未验证项。在 PR 中附上接力记录与测试证据。
+
+## 武器与人物分支
+
+负责人要求武器和人物模型分开开发。武器任务先在 game/weapon_lab.tscn 验收，暂不改人物图集、骨架、动作或 traveler_art.gd。新模型通过握点和角度接入，保留原有收剑、分层与镜像行为。qa/check.ps1 已包含 qa/weapon_check.gd，检查 WEAPON_TEST true 及主游戏回归。模型变动后再单独联调。
 
 ## 可选的下一任务
 

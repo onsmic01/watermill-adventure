@@ -1,5 +1,6 @@
 extends Node2D
 const Rules=preload("res://logic/rules.gd")
+const IceBlade=preload("res://logic/ice_blade.gd")
 
 const Ground=preload("res://logic/ground.gd")
 const VillageEffects=preload("res://logic/effects.gd")
@@ -61,6 +62,8 @@ var pointer:Vector2
 var has_pointer:=false
 
 func _ready():
+	# 仅在组装场景时接入武器，保持人物骨架、动作和原始图层独立。
+	sprite.art=preload("res://logic/equipped_art.gd").new()
 	font.font_names=PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei","SimHei"])
 	$Village.setup(ground)
 	room.bake(true)
@@ -274,7 +277,7 @@ func _unhandled_input(e):
 				if not paused and not sprite.is_busy():
 					sprite.stowed=not sprite.stowed
 					sounds.play_fx("swoosh",1.65,-15.)
-					msg="收起了冰蓝剑   ·   左键仍可挥击" if sprite.stowed else "拔出了冰蓝剑"
+					msg="收起了%s   ·   左键仍可挥击"%IceBlade.TITLE if sprite.stowed else "拔出了"+IceBlade.TITLE
 					expiry=time+1.45
 			KEY_T:
 				if not paused:
