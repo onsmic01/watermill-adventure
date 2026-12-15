@@ -1,0 +1,95 @@
+// All angles are authored in the unflipped, Y-down drawing. The root handles reflection.
+// [upper arm, forearm, prop] in degrees. Positive Y points down, left is 180.
+const rad = Math.PI/180
+const bone = (angle,length) => [Math.round(length*Math.cos(angle*rad)),Math.round(length*Math.sin(angle*rad))]
+const add = (a,b) => a.map((v,i)=>v+b[i])
+const sub = (a,b) => a.map((v,i)=>v-b[i])
+
+// Four exposures for the opening cut and the return, five for the last cut.
+// Side views keep the elbow below the hand during the lift, then open on the downstroke.
+const side = {
+  slash:  [[132,206,233],[158,191,187],[116,142,126],[99,139,155]],
+  return: [[105,136,115],[154,184,170],[152,220,234],[116,177,193]],
+  finish: [[132,195,215],[155,222,239],[160,188,181],[109,130,117],[93,143,157]],
+  cast:   [[99,156,182],[119,179,215],[144,210,242],[155,226,253],
+           [156,220,240],[162,188,180],[138,172,172],[107,146,164]]
+}
+// Front and back project across the chest in opposite directions.
+const front = {
+  slash:  [[145,186,206],[136,113,133],[98,53,56],[101,75,117]],
+  return: [[95,55,63],[125,95,127],[151,170,184],[133,120,164]],
+  finish: [[139,154,173],[161,195,213],[137,106,131],[92,51,55],[101,76,119]],
+  cast:   [[113,123,179],[132,158,204],[152,186,231],[160,215,249],
+           [143,150,168],[125,83,90],[113,74,107],[103,79,139]]
+}
+const back = {
+  slash:  [[66,6,-12],[8,-51,-65],[-36,-94,-108],[31,-15,-40]],
+  return: [[-32,-95,-112],[-30,-86,-79],[13,-44,-21],[44,7,12]],
+  finish: [[57,16,6],[17,-41,-33],[-32,-87,-103],[-23,-66,-85],[46,5,-21]],
+  cast:   [[51,13,7],[24,-20,-20],[13,-42,-52],[12,-55,-71],
+           [0,-75,-76],[-36,-99,-90],[-16,-55,-60],[44,-4,-13]]
+}
+function angles(view,d,i,out,action,k) {
+  const profile = d>0 && d<4
+  const offset = [0,-24,0,24,0][d]
+  const table = d===0 ? front : d===4 ? back : side
+  if(!i && table[action]) {
+    const [upper,fore,rot]=table[action][k]
+    const follow={
+      cast:[0,0,0,0,.54,1,.58,.2],slash:[0,1,.55,.2],
+      return:[.4,1,0,.25],finish:[0,0,1,.48,.2]
+    }[action][k]
+    let a=upper+offset*follow, b=fore+offset*follow, tool=rot+offset*follow
+    if(action==='cast' && k===5) tool=90+d*45
+    // Keep the lifted prop clear of the eyes in the near diagonal.
+    if(view===1 && tool>201) tool=201+(tool-201)*.28
+    if(view===5 && tool>195 && !(action==='cast' && k===5)) tool=195+(tool-195)*.38
+    if(view===7 && tool>210) tool=210+(tool-210)*.74
+    // In profile the far wrist must clear the leading edge of the tunic.
+    if(view===6 && a<126) { a=126; b=Math.max(158,b) }
+    return [a,b,tool]
+  }
+  if(i && (action==='hold'||action==='guard')) {
+    if(view===6 && action==='guard') return [64,166,0]
+    if(action==='guard') return [[72,123,0],[94,169,0],[83,164,0],[149,209,0],[242,311,0]][d]
+    return [[71,116,0],[93,149,0],[102,184,0],[159,203,0],[254,304,0]][d]
+  }
+  const run=action==='run'
+  const swing=run||action==='walk' ? Math.sin(k*Math.PI/4)*(run?32:18)*(i?-1:1) : 0
+  const rest=[162,155,165,193,18][d]
+  if(profile) {
+    if(view===6 && !i) return [126+swing*.18,161+swing*.25,rest+swing*.35]
+    const lift=i ? 0 : d===2?9:5
+    return [81+lift+swing,116+lift+(run?20:0)+swing,rest+swing*.35]
+  }
+  // Keep the elbow just outside the seam, relaxed wrists close to the side.
+  return [90-10*out+swing*.32,90+10*out+swing*.45,rest+swing*.45]
+}
+
+// Pixel-authored bow lanes. Each row gives the bow centre relative to shoulder height,
+// the holding elbow, then successive [distance in lattice steps, drawing elbow] keys.
+// The nock is solved ON the lane, never by drawing a line from a free hand to a moving tip.
+const lanes = [
+  [[0,8],[-3,5], [[4,3,5],[6,4,5],[8,4,4],[10,5,3]]],
+  [[-10,10],[0,6], [[6,-5,3],[7,-5,4],[9,-4,5],[11,-4,4]]],
+  [[-15,0],[-6,2], [[4,-5,3],[6,-4,4],[8,-3,5],[10,-3,5]]],
+  [[-4,-3],[-6,0], [[3,3,5],[4,4,5],[5,4,5],[7,5,4]]],
+  [[0,-8],[5,-3], [[4,-3,-5],[6,-4,-5],[8,-4,-4],[10,-5,-3]]],
+  [[-10,-10],[0,-6], [[6,-6,-1],[7,-6,1],[9,-5,3],[11,-3,5]]],
+  [[-12,4],[-5,3], [[4,-6,-1],[6,-6,1],[8,-5,3],[10,-4,5]]],
+  [[-4,5],[-6,2], [[3,2,6],[4,3,5],[5,4,4],[7,6,1]]]
+]
+function solve(view,d,i,shoulder,action,k) {
+  const split=action==='draw'||action==='aim'
+  if(split) {
+    const [center,hold,keys]=lanes[view]
+    const [length,x,y]=keys[[0,1,2,3,3,3,2,1][k]]
+    const [dx,dy]=[[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]][d]
+    const target=i?center:sub(center,[dx*length,dy*length])
+    return {j:i?hold:[x,y],h:sub(target,[shoulder[0],0]),rot:i?90+45*d:0}
+  }
+  const [upper,fore,rot]=angles(view,d,i,Math.sign(shoulder[0]),action,k)
+  const j=bone(upper,6)
+  return {j,h:add(j,bone(fore,5.5)),rot}
+}
+module.exports={solve}

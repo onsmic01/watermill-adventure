@@ -44,7 +44,7 @@
 
 ## 当前任务已确认
 
-优先读 [OpenBone 纸娃娃交接](docs/OPENBONE.md)。先看 2026-12-16 首轮试玩反馈，动作修复与复验未完成。阶段 1–4 已实现，独立工程 lab/project.godot，执行 qa/check-bone.ps1 -Capture -Export，详见交接页。负责人验收后再联调主游戏。
+优先读 [OpenBone 纸娃娃交接](docs/OPENBONE.md)。先看 2026-12-16 首轮试玩反馈，R2 已独立修正，尚未获得负责人复验。阶段 1–4 已实现，独立工程 lab/project.godot，动作关键帧在 qa/bone_motion.cjs，执行 qa/check-bone.ps1 -Capture -Export，详见交接页。负责人验收后再联调主游戏。
 
 ## 人物验收后的可选任务
 

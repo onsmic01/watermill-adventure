@@ -6,7 +6,7 @@ const {doc,bone,slot,image,attach,clip,save}=rig('traveler')
 const dirs=['down','down_left','left','up_left','up']
 const sides=['main','off']
 const range=n=>Array.from({length:n},(_,i)=>i)
-const polar=(a,r)=>[Math.round(r*Math.cos(a)),Math.round(r*Math.sin(a))]
+const motion=require('./bone_motion.cjs')
 const add=(a,b)=>a.map((v,i)=>v+b[i])
 const sub=(a,b)=>a.map((v,i)=>v-b[i])
 const S=id=>'slot.slot_'+id+'.attachment'
@@ -97,22 +97,31 @@ fs.writeFileSync('lab/catalog.json',JSON.stringify(catalog,null,2)+'\n')
 for(const id of ['none',...catalog.sword,...catalog.wand]) pose('main_'+id,{[S('weapon_main')]:items[id]??null})
 for(const id of ['none',...catalog.shield,...catalog.bow]) pose('off_'+id,{[S('weapon_off')]:items[id]??null})
 const armNames=['arm_front','arm_back']
-function order(d,mir,shield) {
+function order(d,mir,guard) {
   const arm=i=>{
     const s=sides[i],weapon='weapon_'+s
     const parts=[armNames[i],'upper_'+s,'fore_'+s,'palm_'+s]
-    return i&&shield?[...parts,weapon]:[weapon,...parts]
+    return i&&guard===1?[...parts,weapon]:[weapon,...parts]
   }
   const far=mir?1:0, near=1-far
   const back=d>=3
   const list=['hair_back','legs','leg_b','pants','boots','torso','outfit','head','face','hair_front','hat','hair_accessory']
   list.splice(back?7:0,0,'cape')
-  if(d!==0) list.unshift(...arm(far))
+  if(d===1 || (d===2 && guard===2)) list.splice(list.indexOf('head'),0,...arm(far))
+  else if(d!==0) list.unshift(...arm(far))
   else list.push(...arm(far))
   if(d===4) list.unshift(...arm(near))
   else if(d===3) list.splice(list.indexOf('hair_front'),0,...arm(near))
   else list.push(...arm(near))
-  list.splice(list.indexOf('weapon_off'),0,'string')
+  // On front diagonals a far grip crosses the chest. Keep the bowstring ahead
+  // of the coat, just behind the hands, instead of burying it behind the torso.
+  if(guard===2 && (d===1||d===2)) {
+    // Hold the arc clear of the face. The shaft runs over the sleeves, under both fists.
+    const late=['weapon_off','palm_off','palm_main']
+    for(const key of late) list.splice(list.indexOf(key),1)
+    list.splice(list.indexOf('head'),0,'weapon_off','string')
+    list.push('palm_off','palm_main')
+  } else list.splice(list.indexOf('weapon_off'),0,'string')
   list.splice(list.indexOf('weapon_main'),0,'effect')
   return [...list,'gloves'].map(s=>'slot_'+s)
 }
@@ -144,7 +153,7 @@ for(const d of range(5)){
     const x=[-8,-7,3,7,8][d]*(mir?-1:1)
     // Both side-view sockets sit inside the narrow profile. Swap depth with the root flip.
     const shoulder=d===2?[[mir?-1:-4,-28],[mir?-4:-1,-28]]:[[x,-28],[-x,-28]]
-    for(const guard of [0,1]) pose('view_'+view+'_'+guard,{
+    for(const guard of [0,1,2]) pose('view_'+view+'_'+guard,{
       [B('root','scaleX')]:mir?-1:1,'drawOrder.skeleton.order':order(d,mir,guard),
       ...xy('shoulder_main',shoulder[0]),...xy('shoulder_off',shoulder[1])
     })
@@ -166,56 +175,18 @@ for(const d of range(5)){
       const count=sword?(action==='finish'?5:4):action==='idle'||action==='hold'||action==='aim'?1:8
       const frames=range(count).map(k=>{
         const frame={[S('string')]:null,[S('effect')]:null}
+        if(action==='cast' && k>=3 && k<=6) frame[S('effect')]=items.flare
         const hands=[]
-        const pull=action==='aim'?0:[0,.35,.7,1,1,.4,.1,0][k]
         for(const i of [0,1]){
-          const s=sides[i],out=d===2?(i===mir?-1:1):Math.sign(shoulder[i][0])
-          let angle=Math.PI/2-out*.23, bend=.6
-          let rot=i?0:2.9
-          if(action==='walk'||action==='run') {
-            angle+=Math.sin(k*Math.PI/4)*(i?-1:1)*(action==='walk'?.38:.77)
-            bend=action==='walk'?.56:1.12
-            rot+=.24*Math.sin(k*Math.PI/4)
-          }
-          if(sword&&!i){
-            const u=(count===4?[-1,-.1,.83,.27]:[-1,-.48,.05,.87,.25])[k]*(action==='return'?-1:1)
-            angle=a+u*.92
-            rot=a+u*(count===4?1.45:2.1)
-            bend=.48+Math.abs(u)*.62
-          }
-          if(i&&['guard','hold'].includes(action)) {
-            angle=a+.52*out
-            bend=1.2
-          }
-          if(action==='cast'&&!i){
-            const t=[0,.42,.85,1,1,.72,.42,.1][k]
-            angle=2.35+t*1.83
-            rot=3+t*1.55
-            if(k===4) angle=rot=(4.18+a)/2
-            if(k===5) angle=rot=a
-            if(k===6) angle=rot=(a+2.55)/2
-            if(k>=3&&k<=6) frame[S('effect')]=items.flare
-          }
-          if(bow) {
-            const inward=d===2?0:Math.atan2(-shoulder[i][0]*Math.cos(a),11-shoulder[i][0]*Math.cos(a+Math.PI/2))
-            angle=a-inward*.68
-            bend=i?.46:1.2+pull*1.23
-            if(d===0||d===4){
-              const goal=[-shoulder[i][0],(d===0?1:-1)*(i?8:6-pull*7)]
-              angle=Math.atan2(goal[1],goal[0])
-              bend=2*Math.acos(Math.min(1,Math.hypot(...goal)/11.5))
-            }
-            rot=i?a:0
-          }
-          const j=polar(angle+out*bend*.48,6)
-          const h=add(j,polar(angle-out*bend*.52,5.5))
+          const s=sides[i]
+          const {j,h,rot}=motion.solve(view,d,i,shoulder[i],action,k)
           hands.push(add(shoulder[i],h))
           Object.assign(frame,armPose(i,j,h,bow))
-          frame[B('angle_'+s,'rotation')]=rot*180/Math.PI
+          frame[B('angle_'+s,'rotation')]=rot
         }
         if(bow){
           const delta=sub(hands[0],hands[1])
-          const shot=action==='draw'&&k===5
+          const shot=action==='draw'?Math.max(0,k-4):0
           frame[S('string')]=region('string','string_'+view+'x'+k+'_'+dirs[d],art.string(delta,a,shot))
         }
         return frame
@@ -228,7 +199,7 @@ for(const d of range(5)){
 }
 // The shield uses a dedicated off-hand hold, including during all three swings.
 for(const v of range(8)){
-  const hold=sample('pose_hold_'+v+'_0')
+  const hold=sample('pose_guard_'+v+'_0')
   const off=Object.fromEntries(Object.entries(hold).filter(([key])=>key.includes('_off.')||key===S('arm_back')))
   pose('block_'+v,off)
 }
@@ -244,7 +215,7 @@ for(const d of range(5)){
     const off=action==='guard'?'shield':action==='draw'?'bow':'none'
     const frames=range(8).map(k=>({
       ...sample('base_0_'+d),...sample('coat_0_0_'+d),...sample('hair_0_0_'+d),
-      ...sample('view_'+v+'_'+Number(action==='guard')),...sample('main_'+weapon),...sample('off_'+off),
+      ...sample('view_'+v+'_'+(action==='draw'?2:Number(action==='guard'))),...sample('main_'+weapon),...sample('off_'+off),
       ...sample((['walk','run'].includes(action)?action:'idle')+'_'+d+'_0',k),
       ...sample((['attack','guard'].includes(action)?(k<4?'slash':'return'):action)+'_arms_'+v,['attack','guard'].includes(action)?k%4:k),
       ...(action==='guard'?sample('block_'+v):{})

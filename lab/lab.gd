@@ -132,11 +132,14 @@ func _process(delta):
 		if not paused or not dir.is_zero_approx():
 			doll.play_action("idle" if dir.is_zero_approx() else "run" if running else "walk")
 		if not paused:
-			var dt = delta*(0.25 if slow else 1.0)
-			offset += dir*dt*(185 if running else 100)
-			doll.advance(dt)
+			advance_motion(delta,dir,running)
 
 	queue_redraw()
+
+func advance_motion(delta: float,dir: Vector2,running: bool):
+	var dt := delta*(0.25 if slow else 1.0)
+	offset += dir*dt*(185 if running else 100)
+	doll.advance(dt)
 
 func foot() -> Vector2:
 	var room = Vector2(410-zoom*54,maxi(0,214-zoom*39))

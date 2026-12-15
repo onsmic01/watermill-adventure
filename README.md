@@ -2,7 +2,7 @@
 
 ## 继续开发
 
-**下一个会话先读 [OpenBone 人物系统交接](docs/OPENBONE.md)**。独立原型首轮反馈已记录，动作待修复、复验，主游戏仍为 v0.8.5。
+**下一个会话先读 [OpenBone 人物系统交接](docs/OPENBONE.md)**。独立试装间 R2 已修复首轮反馈，等待负责人复验，主游戏仍为 v0.8.5。
 
 [游戏目标与进度表](docs/GAME.md) · [接力日志](docs/HISTORY.md) · [分支、验收及回退](docs/WORKFLOW.md) · [AI 工作约定](AGENTS.md)
 
@@ -14,7 +14,7 @@
 
 ## 旅人试装间（独立验收）
 
-双击 [人物试装间.cmd](人物试装间.cmd)。本机优先打开 build/BoneLab 下的独立包。新克隆需在 tools 下准备 Godot 4.8 标准版，首次启动用 PowerShell 7 下载并校验官方 OpenBone 0.4.20。详见[准备、重烘焙和验证](docs/OPENBONE.md)。
+双击 [人物试装间.cmd](人物试装间.cmd)。优先打开 `build/BoneLab-R2/BoneLab.exe`，请保留同目录 DLL。旧版仍在 `build/BoneLab`，启动脚本不再自动选择它。新克隆需在 tools 下准备 Godot 4.8 标准版，首次启动用 PowerShell 7 下载并校验官方 OpenBone 0.4.20。详见[准备、重烘焙和验证](docs/OPENBONE.md)。
 
 WASD 移动，Shift 跑，1–4 切换单手剑、弓箭、魔杖、剑盾，左键出招，剑可连点。空格暂停，句点逐帧，Tab 四分之一速，B 检查骨架，滚轮缩放，R 重置。点击底部原图切换朝向，右侧换装。当前只演示动作，不接入水车村战斗和存档。
 

@@ -30,6 +30,22 @@ function cell(m,d,n,dye=false) {
     if(d===2&&n===6) for(let y=46;y<=50;y++) for(let x=22;x<29;x++)
       p.data.writeUInt32BE(x>26?0:x===26?0x221c2dff:0x363449ff,4*(y*48+x))
   }
+  // The side-view source stops at column 21 under the resting sleeve.
+  // Continue only the covered cloth, belt and hem, before applying the dye.
+  if(d===2 && n===3) {
+    for(let y=36;y<(m?46:50);y++) {
+      const belt=m?y>=43:y===41||y===42
+      const edge=m?(y<39?28:27):(y<39||y>44?27:26)
+      for(let x=22;x<=edge;x++){
+        const shade=x>=edge-1
+        let color=shade?'bc8e78':x===22?'fbebcf':'e4c4aa'
+        if(belt) color=shade?'542f30':y===(m?44:42)?'955b3d':'74412c'
+        if(!m && y===49) color='432c36'
+        if(x===edge) color='422639'
+        pixel(p,x-24,y-32,color)
+      }
+    }
+  }
   const palette=n<2?['3a3050','634777','9975ac','d5b1dc','ffedf8']:['224352','226869','3a9790','84ceb0','dcf6ce']
   if(dye) for(let i=0;i<p.data.length;i+=4) {
     const [r,g,b,a]=p.data.subarray(i,i+4)
@@ -107,6 +123,18 @@ function arm(j,h,dye,split) {
   path(p,[o,j,h],'ffdbc3',.85)
   line(p,o,c,dye?'397e79':'bb8f78',1.95)
   line(p,o,c,dye?'85d8b8':'fae6c5',1.1)
+  // A closed fist occupies five pixels across at the grip. Overlap the wrist
+  // with the same skin tones, leaving no dark seam through the joint.
+  const wrist = h.map((v,i)=>v+(j[i]-v)*.38)
+  for(let y=-2;y<=2;y++) for(let x=-2;x<=2;x++){
+    if(Math.abs(x)+Math.abs(y)>3) continue
+    const edge=Math.max(Math.abs(x),Math.abs(y))===2
+    pixel(p,h[0]+x,h[1]+y,edge?ink:y===1?'de927c':'ffdbc3')
+  }
+  line(p,wrist,h,'e6a38d',1.3)
+  line(p,wrist,h,'ffdbc3',.85)
+  pixel(p,h[0],h[1]-1,'fff0d8')
+  pixel(p,h[0]+1,h[1]+1,'de927c')
   if(!split) return [p]
   const parts=[blank(32),blank(32),blank(32)]
   for(let y=-16;y<16;y++) for(let x=-16;x<16;x++){
@@ -125,10 +153,14 @@ function string(hand,angle,released) {
   const p=blank(80)
   const vec=(x,y)=>[Math.round(Math.cos(angle)*x-Math.sin(angle)*y),Math.round(Math.sin(angle)*x+Math.cos(angle)*y)]
   const nock=released?vec(-4,0):hand
-  path(p,[vec(-4,-18),nock,vec(-4,18)],'fff1ce')
-  const tip=vec(released?29:14,0)
-  line(p,nock,tip,'bc7a47')
-  line(p,tip,tip,mint,1)
+  path(p,[vec(-4,-18),nock,vec(-4,18)],'fff1ce',.21)
+  // Taut, released, clear of the bow, then an empty string. Fixed shaft length.
+  if(released<3) {
+    const tail=released===2?vec(10,0):nock
+    const tip=vec(24,0).map((v,i)=>v+tail[i])
+    line(p,tail,tip,'bc7a47')
+    line(p,tip,tip,mint,1)
+  }
   return p
 }
 module.exports={cell,arm,string,cape,weapon}
@@ -143,7 +175,7 @@ module.exports.underlay=function(m,d,head) {
       if(r<=11.6) pixel(p,cx+x,y-14,r>10.8?ink:y>6?'e6a38d':'ffdbc3')
     }
   } else {
-    const w=d===2?6:7
+    const w=d===2?5:7
     for(let y=32;y<52;y++) for(let x=-w;x<w;x++)
       pixel(p,cx+x,y-32,y>=(m?45:49)?'363449':Math.abs(x)===w?'bb8f78':'f0d9b9')
   }

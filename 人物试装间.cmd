@@ -1,8 +1,8 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if exist "build\BoneLab\BoneLab.exe" (
-    start "" "build\BoneLab\BoneLab.exe"
+if exist "build\BoneLab-R2\BoneLab.exe" (
+    start "" "build\BoneLab-R2\BoneLab.exe"
     exit /b
 )
 if not exist "tools\Godot_v4.8-stable_win64_console.exe" (
