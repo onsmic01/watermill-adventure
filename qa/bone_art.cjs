@@ -1,0 +1,151 @@
+// Bake rigid, pixel-aligned regions offline. All coordinates are relative to the centre.
+const fs=require('fs')
+const {PNG}=require('./bone_lib.cjs')
+const blank=(width,height=width)=>new PNG({width,height})
+const src=PNG.sync.read(fs.readFileSync('game/assets/people/parts.png'))
+const ink='512e39', dark='26233c', gold='efb869', mint='7cf5ed'
+function pixel(p,x,y,c) {
+  x=Math.round(x)+p.width/2
+  y=Math.round(y)+p.height/2
+  if(x<0||x>=p.width||y<0||y>=p.height) throw Error('outside '+[x,y])
+  p.data.writeUInt32BE(parseInt(c+'ff',16),4*(y*p.width+x))
+}
+function line(p,a,b,c,r=0) {
+  const dx=b[0]-a[0],dy=b[1]-a[1]
+  for(let y=Math.floor(Math.min(a[1],b[1])-r);y<=Math.max(a[1],b[1])+r;y++)
+    for(let x=Math.floor(Math.min(a[0],b[0])-r);x<=Math.max(a[0],b[0])+r;x++){
+      const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)))
+      if(Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)<=r+.49) pixel(p,x,y,c)
+    }
+}
+function path(p,points,c,r) {
+  for(let i=1;i<points.length;i++) line(p,points[i-1],points[i],c,r)
+}
+function cell(m,d,n,dye=false) {
+  const p=blank(48,64)
+  PNG.bitblt(src,p,[0,7,6,5,4][d]*48,(m+n*2)*64,48,64,0,0)
+  // Original male gloves spill into the leg partition at the bottom of the hand.
+  if(m && n>=6) {
+    for(let x=0;x<48;x++) if(x<16||x>31) p.data.writeUInt32BE(0,4*(50*48+x))
+    if(d===2&&n===6) for(let y=46;y<=50;y++) for(let x=22;x<29;x++)
+      p.data.writeUInt32BE(x>26?0:x===26?0x221c2dff:0x363449ff,4*(y*48+x))
+  }
+  const palette=n<2?['3a3050','634777','9975ac','d5b1dc','ffedf8']:['224352','226869','3a9790','84ceb0','dcf6ce']
+  if(dye) for(let i=0;i<p.data.length;i+=4) {
+    const [r,g,b,a]=p.data.subarray(i,i+4)
+    const l=(r*.21+g*.72+b*.07)/255
+    if(!a||l<.23||(n===3&&i/192>=41&&i/192<45&&g<153)) continue
+    const v=Math.min(4,Math.max(0,Math.round((l-(m&&n<2?.17:.28))*(m&&n<2?7:5.5))))
+    p.data.writeUInt32BE(parseInt(palette[v]+'ff',16),i)
+  }
+  return p
+}
+function weapon(id) {
+  const p=blank(64), o=[0,0]
+  if(id==='sword') {
+    line(p,[-4,0],[4,0],dark,1)
+    line(p,[3,0],[26,0],'32577c',2)
+    line(p,[3,0],[27,0],'84e3ff',1)
+    line(p,[4,0],[29,0],'efffff')
+    line(p,[3,-3],[3,3],'485782',1)
+    line(p,[3,-3],[3,3],'c1ecff')
+    pixel(p,3,0,'39c6ee')
+  } else if(id==='wand') {
+    line(p,[-5,0],[17,0],dark,1)
+    line(p,[-4,0],[16,0],gold)
+    for(const s of [-1,1]) path(p,[[15,0],[18,4*s],[22,4*s],[24,2*s]],gold,1)
+    line(p,[20,0],[22,0],'583f87',2)
+    line(p,[20,0],[22,0],'d791fe',1)
+    pixel(p,21,-1,'fffbee')
+  } else if(id==='shield') {
+    for(let y=-10;y<=11;y++){
+      const w=Math.min(9,12-y,6+Math.abs(y+10))
+      for(let x=-w;x<=w;x++){
+        const edge=Math.min(w-Math.abs(x),y+10,11-y)
+        pixel(p,x,y,edge===0?dark:edge===1?gold:x<0?'39758c':'305270')
+      }
+    }
+    path(p,[[0,-6],[4,-1],[0,5],[-4,-1],[0,-6]],gold)
+    line(p,[0,-2],[0,1],mint,1)
+  } else if(id==='bow') {
+    for(const s of [1,-1]){
+      const pts=[[0,0],[2,s*7],[0,s*12],[-4,s*16],[-4,s*18]]
+      path(p,pts,dark,1)
+      path(p,pts,gold)
+      line(p,[-4,s*17],[-4,s*18],mint,1)
+    }
+    line(p,[0,-3],[0,3],'714335',1)
+  } else {
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4
+      path(p,[3, i%2?6:10].map(r=>[Math.round(r*Math.cos(a)),Math.round(r*Math.sin(a))]),i%2?'e894ff':'fff7cf')
+    }
+    line(p,o,o,'f1acff',2)
+    line(p,o,o,'ffffff',1)
+  }
+  return p
+}
+function cape(d) {
+  const p=blank(48,64)
+  for(let y=33;y<=55;y++){
+    const w=7+Math.floor((y-33)*.3)
+    for(let x=-w;x<=w;x++){
+      const hem=54+Math.round(1.5*Math.cos(x*.55))
+      if(y>hem) continue
+      pixel(p,x+Math.round(Math.sin(d*Math.PI/4)*7),y-32,
+        Math.abs(x)===w||y===hem?'47273e':y===hem-1?gold:x%7< -3||x%7>3?'8f3854':'ba4755')
+    }
+  }
+  return p
+}
+// Paint one continuous outline. Split the interior at overlapping, unoutlined seams for archery.
+function arm(j,h,dye,split) {
+  const p=blank(32),o=[0,0],c=j.map(v=>v*.56)
+  path(p,[o,j,h],ink,2)
+  line(p,o,c,ink,2.8)
+  path(p,[o,j,h],'e6a38d',1.3)
+  path(p,[o,j,h],'ffdbc3',.85)
+  line(p,o,c,dye?'397e79':'bb8f78',1.95)
+  line(p,o,c,dye?'85d8b8':'fae6c5',1.1)
+  if(!split) return [p]
+  const parts=[blank(32),blank(32),blank(32)]
+  for(let y=-16;y<16;y++) for(let x=-16;x<16;x++){
+    const i=4*((y+16)*32+x+16)
+    if(!p.data[i+3]) continue
+    const u=((x-j[0])*h[0]+(y-j[1])*h[1])/Math.hypot(...h)
+    const v=((x-h[0])*(h[0]-j[0])+(y-h[1])*(h[1]-j[1]))/5.5
+    for(const [k,at] of [o,j,h].entries()){
+      if([u<=.75,u>=-.75&&v<=-1,v>=-2.5][k])
+        parts[k].data.writeUInt32BE(p.data.readUInt32BE(i),4*((y-at[1]+16)*32+x-at[0]+16))
+    }
+  }
+  return parts
+}
+function string(hand,angle,released) {
+  const p=blank(80)
+  const vec=(x,y)=>[Math.round(Math.cos(angle)*x-Math.sin(angle)*y),Math.round(Math.sin(angle)*x+Math.cos(angle)*y)]
+  const nock=released?vec(-4,0):hand
+  path(p,[vec(-4,-18),nock,vec(-4,18)],'fff1ce')
+  const tip=vec(released?29:14,0)
+  line(p,nock,tip,'bc7a47')
+  line(p,tip,tip,mint,1)
+  return p
+}
+module.exports={cell,arm,string,cape,weapon}
+
+// Underpaint only within the contours of the source head and coat.
+module.exports.underlay=function(m,d,head) {
+  const p=blank(48,64)
+  const cx=[0,-2,-4,-1,0][d]
+  if(head) {
+    for(let y=-12;y<=12;y++) for(let x=-12;x<=12;x++){
+      const r=Math.hypot(x,y)
+      if(r<=11.6) pixel(p,cx+x,y-14,r>10.8?ink:y>6?'e6a38d':'ffdbc3')
+    }
+  } else {
+    const w=d===2?6:7
+    for(let y=32;y<52;y++) for(let x=-w;x<w;x++)
+      pixel(p,cx+x,y-32,y>=(m?45:49)?'363449':Math.abs(x)===w?'bb8f78':'f0d9b9')
+  }
+  return p
+}

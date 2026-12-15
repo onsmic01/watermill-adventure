@@ -20,3 +20,6 @@
 *.pck
 .DS_Store
 Thumbs.db
+/lab/.godot/
+/lab/addons/
+/lab/export_credentials.cfg

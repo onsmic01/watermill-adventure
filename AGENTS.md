@@ -44,7 +44,7 @@
 
 ## 当前任务已确认
 
-优先读 [OpenBone 纸娃娃交接](docs/OPENBONE.md)。从阶段 1 插件验证开始，按已确认的升级版 2C 和四类武器原型完成独立场景。负责人验收后再联调主游戏。
+优先读 [OpenBone 纸娃娃交接](docs/OPENBONE.md)。阶段 1–4 已实现，独立工程 lab/project.godot，执行 qa/check-bone.ps1 -Capture -Export，详见交接页。负责人验收后再联调主游戏。
 
 ## 人物验收后的可选任务
 

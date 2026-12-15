@@ -2,7 +2,7 @@
 
 ## 继续开发
 
-**下一个会话先读 [OpenBone 人物系统交接](docs/OPENBONE.md)**。方案已确认，独立原型尚未开始，主游戏仍为 v0.8.5。
+**下一个会话先读 [OpenBone 人物系统交接](docs/OPENBONE.md)**。独立原型已可验收，主游戏仍为 v0.8.5。
 
 [游戏目标与进度表](docs/GAME.md) · [接力日志](docs/HISTORY.md) · [分支、验收及回退](docs/WORKFLOW.md) · [AI 工作约定](AGENTS.md)
 
@@ -11,6 +11,12 @@
 ## 从源码开始
 
 用 Godot 4.8 标准版导入 `game/project.godot`，等待资源导入完成后按 F5 运行。仓库包含游戏源码、运行素材、配置表与测试工具。引擎、历史包、试玩 EXE 和本地存档不随源码分发。AI 接手请先读 [AGENTS.md](AGENTS.md)。
+
+## 旅人试装间（独立验收）
+
+双击 [人物试装间.cmd](人物试装间.cmd)。本机优先打开 build/BoneLab 下的独立包。新克隆需在 tools 下准备 Godot 4.8 标准版，首次启动用 PowerShell 7 下载并校验官方 OpenBone 0.4.20。详见[准备、重烘焙和验证](docs/OPENBONE.md)。
+
+WASD 移动，Shift 跑，1–4 切换单手剑、弓箭、魔杖、剑盾，左键出招，剑可连点。空格暂停，句点逐帧，Tab 四分之一速，B 检查骨架，滚轮缩放，R 重置。点击底部原图切换朝向，右侧换装。当前只演示动作，不接入水车村战斗和存档。
 
 ## 独立武器工坊（开发中）
 
