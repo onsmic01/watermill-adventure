@@ -124,70 +124,71 @@ func head(at:Vector2,direction:int,blink:int,mood:String,_look:int):
 		dot(eye+Vector2(2,0),"edge")
 	if mood=="yawn": box(at+Vector2(-1+direction*3,-38),3,2,"l")
 
-# Chamfer the ends of short pixel strokes so a bent sleeve keeps its contour.
-func stroke(a:Vector2,b:Vector2,key:String,width:int):
-	var diff:=b-a
-	var n:=maxi(1,ceili(maxf(absf(diff.x),absf(diff.y))))
-	var off:=Vector2.ONE*floorf(width*.5)
-	var inset:=2 if width>=7 else 1
-	for i in n+1:
-		var p:=a.lerp(b,float(i)/n)-off
-		box(p+Vector2(inset,0),width-2*inset,width,key)
-		box(p+Vector2(0,inset),width,width-2*inset,key)
-
 # Measure width perpendicular to each bone, even at 45 degrees.
 # Paint the outline first so the elbow never has a doubled seam.
-func arm_band(a:Vector2,b:Vector2,r:float,edge:String,core:String):
+func band(a:Vector2,b:Vector2,r:float,core:String):
 	var lo:Vector2i=Vector2i((a.min(b)-Vector2.ONE*r).floor())
 	var hi:Vector2i=Vector2i((a.max(b)+Vector2.ONE*r).ceil())
 	var delta:=b-a
 	var inv:=1./maxf(.001,delta.length_squared())
-	var outside:Color=ink[edge]
 	var inside:Color=ink[core]
 	for y in range(lo.y,hi.y+1):
 		for x in range(lo.x,hi.x+1):
 			var v:=Vector2(x,y)-a
 			var dist:float=(v-delta*clampf(v.dot(delta)*inv,0.,1.)).length_squared()
 			if dist<=r*r:
-				img.set_pixel(x+origin.x,y+origin.y,outside if dist>(r-.92)*(r-.92) else inside)
+				img.set_pixel(x+origin.x,y+origin.y,inside)
 
 func limb(chain:Rig.Chain,far:bool):
 	var shoulder:=chain.root
 	var elbow:=chain.root.lerp(chain.tip,.52).lerp(chain.joint,elbow_projection)
 	var hand:=chain.tip
-	var cuff:=shoulder.lerp(elbow,.57)
+	var cuff:=shoulder.lerp(elbow,.51)
 	var skin:="blush" if far else "skin"
 	var radius:=2.16 if model==0 else 2.35
-	arm_band(shoulder,elbow,radius,"edge",skin)
-	arm_band(elbow,hand,radius,"edge",skin)
-	arm_band(elbow,hand,radius-.96,skin,skin)
-	arm_band(shoulder,cuff,2.85 if model==0 else 3.05,"edge","linen")
+	var sleeve:=2.85 if model==0 else 3.05
+	# First draw the union of all outlines. Never stamp a closed wrist or
+	# sleeve over a finished arm: its end cap would cut across the skin.
+	band(shoulder,elbow,radius,"edge")
+	band(elbow,hand,radius,"edge")
+	band(shoulder,cuff,sleeve,"edge")
+	var palm_center:=hand.round()
+	band(palm_center,palm_center,2.24,"edge")
+	band(shoulder,elbow,radius-.86,skin)
+	band(elbow,hand,radius-.86,skin)
+	band(hand,palm_center,1.48,skin)
 	var axis:=(elbow-shoulder).normalized()
-	var rim:=cuff+axis*1.38
-	line(rim-axis.orthogonal()*1.5,rim+axis.orthogonal()*1.5,"hem")
-	stamp(hand-Vector2(2,2),[".yyy.","ypppy","ypspy","ypppy",".yyy."] if far else [".yyy.","ysssy","ysspy","ysspy",".ypy."])
+	band(shoulder,cuff,sleeve-.90,"linen")
+	var rim:=cuff+axis*1.30
+	line(rim-axis.orthogonal()*1.18,rim+axis.orthogonal()*1.18,"hem")
+	dot(palm_center+Vector2.DOWN,"p")
 
 func stride_leg(i:int,side:float,depth:float):
 	var far:=i==1
 	var leg:Rig.Chain=rig.legs[i]
 	var socket:=leg.root
 	var knee:=leg.root.lerp(leg.tip,.51).lerp(leg.joint,.18+.82*side)
-	var ankle:=leg.tip
-	var foot:=ankle+Vector2(0,Rig.BOOT)
-	stroke(socket,knee,"seam",8)
-	stroke(knee,ankle,"seam",7)
-	stroke(socket,knee,"pants",6)
-	stroke(knee,ankle,"pants",5)
-	if not far: stroke(socket+Vector2(1,0),knee,"fold",3)
-	# Keep the boots rigid. Use the actual shoe pixels from the supplied turnaround.
+	# Align the ankle and the boot opening to the same snapped texel.
+	var foot:=(leg.tip+Vector2(0,Rig.BOOT)).round()
+	var ankle:=foot-Vector2(0,5)
+	# Foreshorten the raised knee in the screen plane, never the rig bones.
+	knee.y=minf(knee.y,ankle.y-.9)
+	band(socket,knee,3.95,"seam")
+	band(knee,ankle,3.5,"seam")
+	band(socket,knee,3.02,"pants")
+	band(knee,ankle,2.58,"pants")
+	if not far: band(socket+Vector2.RIGHT,knee,1.18,"fold")
+	# The side-view heel occupies x=19..26 and the toe x=27..32.
 	var col:=2 if side>.85 else (4 if depth<0 else 0)
-	var region:=Rect2i(20,57,13,7) if col==2 else Rect2i(24 if far else 12,57,12,7)
+	var region:=Rect2i(19,57,14,7) if col==2 else Rect2i(24 if far else 12,57,12,7)
 	region.position+=Vector2i(48*col,64*model)
-	var dst:=origin+Vector2i(foot.round())-Vector2i(5 if col==2 else 6,7)
+	var dst:=origin+Vector2i(foot)-Vector2i(4 if col==2 else (5 if far else 7),7)
 	for id in [6,7]:
 		var src:=region
 		src.position.y+=128*id
 		img.blit_rect_mask(sheet,sheet,src,dst)
+	# Let the trouser leg overlap the top edge of the leather.
+	band(knee.lerp(ankle,.68),ankle-Vector2.DOWN*1.8,1.58,"pants")
 	if boots:
 		var heel:=foot-Vector2(0,6)
 		box(heel-Vector2(3,0),6,2,"C")
@@ -477,8 +478,9 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 	var near_free:=arm_front and not rear
 	if assembled:
 		if not near_free: limb(rig.free_arm,true)
+		if rear and armed and not body_only: frost(hand,blade,pulse)
 		if rear: limb(rig.sword_arm,true)
-	if rear and armed and not body_only: frost(hand,blade,pulse)
+	if rear and not assembled and armed and not body_only: frost(hand,blade,pulse)
 	layer(0,pos)
 	if assembled:
 		# Underpaint the fabric normally hidden by the resting sleeves.
@@ -501,10 +503,9 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 	if finery&1 and not rear: stamp(pos+Vector2(-3,-29),["..nnn..",".ngogn.","ngowogn","ngooogn",".ngggn.","..nnn.."])
 	if direction==2: head(crown,direction,blink,mood,look)
 	if not rear:
+		if armed and not body_only: frost(hand,blade,pulse)
 		if assembled: limb(rig.sword_arm,false)
-		if armed and not body_only:
-			frost(hand,blade,pulse)
-			box(hand-Vector2(1,1),3,3,"skin")
+		elif armed and not body_only: box(hand-Vector2(1,1),3,3,"skin")
 	if direction!=2: head(crown,direction,blink,mood,look)
 	if finery&4: stamp(crown+Vector2(-16,-53),["...#...","..#o#..",".#ooo#.","#ooWoog",".#gog#.","..#g#..","...#..."])
 	if finery&8: stamp(crown+Vector2(-9,-66),["..D......D......D","..Bi....BiB....iB","...BA..BAiAB..AB.","...BAABAAWABAAB..","....BBBAAABBBB...","....xDBABABBD...."])

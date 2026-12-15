@@ -6,7 +6,7 @@
 
 新克隆先按流程设置仓库级 pre-push 检查。阅读 README.md 和本次具体需求，检查 git status，保留已有改动。工程入口为 game/project.godot，使用 Godot 4.8 标准版和 GDScript。默认面向 Windows x64。
 
-## 当前基线 v0.8.2
+## 当前基线 v0.8.3
 
 单机原型可运行。固定河谷地图、水车村、北林矿井、三座星碑、两种角色、八向外观、战斗、饰品、遗物、天赋、公会、快速旅行和本地存档已经接通。阅读代码确认具体边界。尚无完整大陆、大城市或联机。技术选型.md 中的未来方案仅供参考。
 
@@ -33,7 +33,7 @@
 
 1. 从最新主分支开任务分支。先复现问题或记录验收目标。尽量一次只处理一个可独立验收的功能。
 2. 新存档字段使用旧档可接受的默认值，校验数据类型与边界。Godot 解析 JSON 数字后可能得到浮点数。至少覆盖新档、旧档和读档后的实际效果。不要对玩家的真实存档做测试。
-3. 从根目录运行 `pwsh -File qa/check.ps1 -Godot <Godot控制台程序路径>`。回归参数见 README。检查退出码、错误和 WATERMILL_TEST true。UI、像素和动作改动还要在有显示的环境验收。改动角色时另跑 `& $g --headless --path game --script ../qa/pose_check.gd -- poses`，检查轮廓连通、手臂宽度、骨长和原地脚部锚点。
+3. 从根目录运行 `pwsh -File qa/check.ps1 -Godot <Godot控制台程序路径>`。回归参数见 README。检查退出码、错误和 WATERMILL_TEST true。UI、像素和动作改动还要在有显示的环境验收。改动角色时另跑 `& $g --headless --path game --script ../qa/pose_check.gd -- poses`，检查轮廓连通、JOINT_TEST 四肢内部连通、手臂宽度、骨长和原地脚部锚点。
 4. 提交前看 git diff 与 git status，避免提交工具、缓存、存档、私密信息和构建物。发布时同步 project.godot 和 export_presets.cfg 的版本及输出路径。旧版包留在本地。
 5. 给出改动、操作方法、测试结果和未验证项。在 PR 中附上接力记录与测试证据。
 
