@@ -102,7 +102,7 @@ func _ready():
 	$Overlay.add_child(menu)
 	var help=badge(menu,Vector2(350,88),Vector2(580,548),21)
 	help.vertical_alignment=VERTICAL_ALIGNMENT_TOP
-	help.text="\n水车村  /  旅人图鉴     v0.8.0\n\n向西出村挑战史莱姆   ·   Q 冻结后挥剑可碎冰\nWASD 移动   ·   Shift 奔跑   ·   空格 闪避\n右键行走   ·   左键交互或挥剑   ·   Q 冰晶\nN 前往矿井   ·   E 晶潮靴   ·   G 交互   ·   Tab 地图\nB 行囊   ·   I 遗物   ·   J 公会   ·   K 天赋   ·   Z 收剑"
+	help.text="\n水车村  /  旅人图鉴     v0.8.1\n\n向西出村挑战史莱姆   ·   Q 冻结后挥剑可碎冰\nWASD 移动   ·   Shift 奔跑   ·   空格 闪避\n右键行走   ·   左键交互或挥剑   ·   Q 冰晶\nN 前往矿井   ·   E 晶潮靴   ·   G 交互   ·   Tab 地图\nB 行囊   ·   I 遗物   ·   J 公会   ·   K 天赋   ·   Z 收剑"
 	save_status=badge(menu,Vector2(375,356),Vector2(530,54),17)
 	action_button(menu,"保存    F5",Vector2(395,566),Vector2(238,48),save_journey.bind(false))
 	action_button(menu,"读取    F9",Vector2(647,566),Vector2(238,48),save_journey.bind(true))
@@ -463,7 +463,8 @@ func move_hero(motion:Vector2):
 	face(d)
 	walk=true
 	var old_step:=step
-	step=fmod(step+d.length()*TAU/(91. if sprinting else 65.),TAU)
+	if sprite.state!="dash":
+		step=fmod(step+d.length()*TAU/lerpf(92.,119.,sprite.run),TAU)
 	if int(old_step/PI)!=int(step/PI) and sprite.state!="dash":
 		var surface:String="wood" if inside else $Village.footing(hero.position)
 		if weather.wet():
@@ -473,7 +474,7 @@ func move_hero(motion:Vector2):
 		sounds.foot(surface,sprinting)
 
 func animate(moving:bool,delta:=0.):
-	sprite.draw_pose(facing,step,stride if moving else 0.,delta,sprinting,walk)
+	sprite.draw_pose(facing,step,smoothstep(0.,1.,stride) if moving else 0.,delta,sprinting,walk)
 
 func follow(delta:float):
 	hero.z_index=int(hero.position.y)
@@ -503,7 +504,7 @@ func _process(elapsed:float):
 	beacons.update(delta)
 	vitals.queue_redraw()
 	cam.offset=battle.offset
-	stride=move_toward(stride,1. if walk else 0.,delta*10)
+	stride=move_toward(stride,1. if walk else 0.,delta*(9. if walk else 8.))
 	animate(stride>0.,delta)
 	bird.update(self,delta)
 	follow(delta)

@@ -1,6 +1,6 @@
 extends SceneTree
 const Art=preload("res://logic/traveler_art.gd")
-const DIR="res://../qa/v0.5.2/"
+var DIR:String="res://../qa/v"+str(ProjectSettings.get_setting("application/config/version"))+"/"
 const RECT=Rect2i(28,32,112,112)
 var a:=Art.new()
 
@@ -16,7 +16,22 @@ func draw_cell(sheet:Image,col:int,row:int):
 	sheet.blend_rect(tex,Rect2i(0,0,112,112),Vector2i(col,row)*112)
 
 func _init():
-	var label:=OS.get_cmdline_user_args()[0]
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
+	var args:=OS.get_cmdline_user_args()
+	var label:=args[0] if args.size()>0 else "poses"
+	if "--preview" in args: preview()
+	var panel=Image.create(8*78,6*76,false,Image.FORMAT_RGBA8)
+	panel.fill(Color("679169"))
+	for row in 6:
+		for i in 8:
+			a.model=int(row/3.)
+			a.west=false
+			a.sheathed=i<3
+			a.paint(row%3,0.,[0.,0.,2.4,0.,0.,0.,0.,0.][i],1. if i in [1,2] else 0.,1. if i==2 else 0.,["","","","slash","slash","return","cast","cast"][i],[0.,0.,0.,.19,.39,.48,.16,.47][i],0)
+			panel.blend_rect(a.img,Rect2i(50,44,78,76),Vector2i(i*78,row*76))
+	panel.resize(1248,912,Image.INTERPOLATE_NEAREST)
+	panel.save_png(DIR+label+"-poses.png")
+	a.sheathed=false
 	var grid:=Image.create(8*112,7*112,false,Image.FORMAT_RGBA8)
 	grid.fill(Color("639579"))
 	for row in 7:
@@ -26,7 +41,61 @@ func _init():
 			draw_cell(grid,col,row)
 	grid.resize(grid.get_width()*3/2,grid.get_height()*3/2,Image.INTERPOLATE_NEAREST)
 	grid.save_png(DIR+label+".png")
-	quit(1 if verify()>0 else 0)
+	quit(1 if verify()+verify_width()>0 else 0)
+
+# Sweep a single straight arm through a full circle, measuring the silhouette
+# outside the elbow and hand along the bone normal.
+func verify_width()->int:
+	var failed:=0
+	var widest:=0.
+	for body in 2:
+		a.model=body
+		for j in 72:
+			var axis:=Vector2.from_angle(j*TAU/72.)
+			var bone=a.rig.sword_arm
+			bone.reach(Vector2.ZERO,axis*12.,1.)
+			a.img.fill(Color.TRANSPARENT)
+			a.limb(bone,false)
+			var ext:=a.img.get_used_rect()
+			for y in range(ext.position.y,ext.end.y):
+				for x in range(ext.position.x,ext.end.x):
+					var v:=Vector2(Vector2i(x,y)-a.origin)
+					if v.dot(axis)<6.3 or v.dot(axis)>8.5 or a.img.get_pixel(x,y).a==0.: continue
+					var offset:=absf(v.dot(axis.orthogonal()))
+					widest=maxf(offset,widest)
+					if offset>2.45: failed+=1
+	print("FOREARM_TEST angles=144 max_half_width=",widest," outliers=",failed)
+	return failed
+
+func preview():
+	var file:=FileAccess.open(DIR+"motion.bin",FileAccess.WRITE)
+	for frame in 180:
+		var panel:=Image.create(320,158,false,Image.FORMAT_RGBA8)
+		panel.fill(Color("668861"))
+		var t:=frame/30.
+		var action:=""
+		var u:=0.
+		var motion:=smoothstep(.24,.42,t)*(1.-smoothstep(2.78,2.96,t))
+		var speed:=smoothstep(1.44,1.62,t)
+		var cycle:=TAU*(1.67*t+.51*maxf(t-1.53,0.))
+		for move in [["slash",3.1,.42],["return",3.55,.42],["finish",4.,.57],["cast",4.92,.86]]:
+			if t>=move[1] and t<move[1]+move[2]:
+				action=move[0]
+				u=(t-move[1])/move[2]
+		for row in 2:
+			for col in 4:
+				a.model=row
+				a.sheathed=false
+				a.paint([0,1,2,3][col],t,cycle,motion,speed,action,u,0)
+				var at:=Vector2i(col*80,row*79)
+				if (row+col)%2: panel.fill_rect(Rect2i(at,Vector2i(80,79)),Color("72996b"))
+				panel.blend_rect(a.img,Rect2i(46,42,80,79),at)
+		panel.resize(960,474,Image.INTERPOLATE_NEAREST)
+		var bytes:=panel.save_png_to_buffer()
+		file.store_32(bytes.size())
+		file.store_buffer(bytes)
+	file.close()
+
 func verify():
 	var mask:=BitMap.new()
 	var tested:=0
