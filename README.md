@@ -93,3 +93,16 @@ F5 记录已点亮的星碑、奖励和春潮剩余冷却。未完成的限时�
 动态手臂改为按骨段垂直距离描边，收窄袖口与手掌。调整走路、跑步、急停和侧身施法。移动速度、攻击判定与存档未改。按 Z 对比持剑与收剑，方向键配合 Shift 走跑切换，B 后 V 可观察慢速挥击。
 
 使用 Godot 控制台程序运行 `& $g --headless --path game --script ../qa/pose_check.gd -- after --preview`。会生成动作图、轮廓和骨长检查结果，以及慢放样本帧；在 Windows 下执行 `./qa/encode-motion.ps1 -Folder qa/v0.8.1 -OutputName movement.gif -Delay 5` 可生成预览。预览在统一背景展示渲染器采样，不用于测量战斗时长。
+
+## 装备与成长单元测试
+
+在 Windows 上用 PowerShell 7 和系统 tar 运行。单跑成长规则用第一行，合并前用第二行。将 $g 设为 Godot 4.8 控制台程序路径。
+
+```powershell
+pwsh -File qa/check-progress.ps1 -Godot $g
+pwsh -File qa/check.ps1 -WithGut -Godot $g
+```
+
+首次从 [GUT 9.6.1](https://github.com/bitwes/Gut/tree/v9.6.1) 下载源码并校验 SHA256，后续复用 qa/local/gut.zip。MIT 许可随插件保留在 addons/gut/LICENSE.md。仅在 qa/local/progress 中加载插件、当前遗物和天赋脚本、配置及测试，使用独立的 WatermillProgressQA 用户目录。不会打包到游戏。原有不带 -WithGut 的命令仍可单跑场景回归。
+
+参考 [GameDev Skills 的 Godot 无界面测试指南](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/blob/b673603e9cbb12c02bf8efe8f21881bbfeeae2e5/skills/godot/godot-gdscript-headless-testing/SKILL.md) 的导入、超时、错误扫描与故障验证方法。无需安装全局技能。若失败先查 qa/local/gut-import.log 与 gut-tests.log。每个用例用独立的顶层 func test_ 函数，脚本会核对执行数。切换框架版本时重新核验来源、哈希与结果格式。

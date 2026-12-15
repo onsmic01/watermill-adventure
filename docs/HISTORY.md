@@ -38,3 +38,11 @@
 - 验证：qa/pose_check.gd 的 5376 个姿势无轮廓断开，43008 次骨长测量最大误差低于 0.00001 像素，1152 个原地挥击样本脚锚点无漂移，144 个伸臂角度样本无超宽像素。已查看前后姿势图和 Windows 施法截图。qa/check.ps1 与导出包 WATERMILL_TEST 均通过，包含 16 格静态原图和 207 个背向样本。
 - 未完成与风险：自动检查不衡量主观自然度或全程足底滑移。动作预览是采样慢放，实机节奏待负责人验收。
 - 下一步：在游戏中用 Z 切换持剑、Shift 切换走跑、Q 施法和 B 后 V 慢放三连击。若有异常按角色、朝向、动作阶段定位。步态参考 [Monmouth](https://animation.monmouth.edu/instruct/animation/walk-cycle/) 与 [Aethel](https://aethelanimation.com/en/impara/ciclo-della-corsa/)。
+
+## 2026-12-15 · 未发布 · 引入开源成长规则测试
+
+- 分支与基线：chore/godot-qa，origin/main ffc34e3。
+- 本次变更：采用 GameDev Skills 的 Godot 无界面测试方法，用 GUT 9.6.1 检查遗物、天赋、配置与读档。qa/check.ps1 新增 -WithGut。来源与用法见 README。未修改游戏包、存档格式或玩法。
+- 验证：Windows Godot 4.8 实测故意将重复奖励预期改为 2 时仅 6/7 通过，进程返回 1。复原后 7/7 通过，共 29 条断言，完整回归 WATERMILL_TEST true。
+- 未完成与风险：首次缓存需要访问 GitHub。实测限当前引擎与插件组合，未部署云端 CI。无画面变化，未做手动试玩。
+- 下一步：装备总览开发时补齐饰品与晶潮靴穿脱、旧档恢复和重复读取奖励的检查。
