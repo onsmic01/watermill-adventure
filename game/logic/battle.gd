@@ -1,5 +1,6 @@
 extends Node2D
 const Rules=preload("res://logic/rules.gd")
+const IceBlade=preload("res://logic/ice_blade.gd")
 const Creature=preload("res://logic/creature.gd")
 const SAFE=Rect2(-45,0,1810,1065)
 const SPAWNS=[
@@ -247,20 +248,19 @@ func damage(foe,amount:int,ice:bool,dir:Vector2,proc:=true):
 		foe.knock=dir*(192. if shatter else 89.)
 
 func echo(at:Vector2,s,amount:int):
-	memories.append([at,0.,s.facing_now,s.flip_h,false,preload("res://logic/traveler_art.gd").new(),null,amount])
+	memories.append([at,0.,s.facing_now,s.flip_h,false,preload("res://logic/equipped_art.gd").new(),null,amount])
 
 func strike(s):
 	if (scene.inside and not scene.mine.active) or down>0.: return
 	var at:Vector2=scene.hero.position
 	var sweep:bool=s.state=="finish"
-	var base:int=int(Rules.sword[s.state])
+	var base:=IceBlade.damage(s.state)
 	if sweep and 4 in scene.talents.learned: stars.append([at-Vector2(0,27),0.,0])
 	if sweep and scene.bag.has(1): echo(at,s,int(Rules.gear.echo))
 	for foe in foes:
 		if foe.hp<=0.: continue
 		var diff:Vector2=foe.position-at
-		if diff.length()>(Rules.sword.sweep if sweep else Rules.sword.reach): continue
-		if not sweep and diff.length()>24. and diff.normalized().dot(s.aim)<.24: continue
+		if not IceBlade.covers(s.state,diff,s.aim): continue
 		if not (scene.room if scene.inside else scene.ground).clear_line(at,foe.position): continue
 		damage(foe,base,false,diff.normalized())
 		if sweep and 7 in scene.talents.learned and foe.hp>0: foe.freeze=Rules.ice.freeze

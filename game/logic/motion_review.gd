@@ -706,6 +706,8 @@ func views()->bool:
 	scene.restart()
 	scene.tap(KEY_B)
 	var bag=scene.bag
+	const EquippedArt = preload("res://logic/equipped_art.gd")
+	expect(scene.sprite.art is EquippedArt and bag.art is EquippedArt,"weapon integration")
 	scene.click(Vector2(914,620))
 	expect(bag.visible and bag.show_views and bag.view_mode==0,"three views by mouse")
 	await scene.capture("views")
