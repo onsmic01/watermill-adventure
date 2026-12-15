@@ -68,6 +68,7 @@ var layers:Array=[]
 func _init():
 	super(Vector2i(168,160),Vector2i(84,112),COLORS)
 	if not sheet: sheet=PARTS.get_image()
+	if not swing_sheet: swing_sheet=SWINGS.get_image()
 
 func prepare(direction:int,clock:float):
 	var flipped:=west and direction in [1,2,3]
@@ -194,7 +195,7 @@ func stride_leg(i:int,side:float,depth:float):
 		box(heel-Vector2(3,0),6,2,"C")
 		box(heel-Vector2(1,1),2,3,"A")
 
-func frost(at:Vector2,angle:float,pulse:float,length:=25.):
+func frost(at:Vector2,angle:float,pulse:float,length:=25.)->Vector2:
 	var along:=Vector2.from_angle(angle)
 	var across:=along.orthogonal()
 	var start:=at+along*3
@@ -210,6 +211,7 @@ func frost(at:Vector2,angle:float,pulse:float,length:=25.):
 	dot(at-along*3,"D")
 	if pulse<.26:
 		glint(start.lerp(tip,pulse*3.7),1,"W","W")
+	return tip
 
 # Coordinates are in local pixels, facing the right half-plane. The renderer mirrors west.
 # Cycle is driven by distance traveled, so a blocked actor never runs in place.
@@ -252,12 +254,9 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 	blade+=motion*(.09*sin(cycle-.6)-.31*run)
 	var strength:=smoothstep(0.,.22,u)*(1.-smoothstep(.76,1.,u))
 	var arc:=sin(u*PI)
-	var facing_angle:=PI*.5-direction*PI*.25
 	var sparks:=false
+	var strike:=swing_frame(u) if attack else 0
 	var turn:=0.
-	var sweep_weight:=0.
-	var sweep_sign:=1.
-	var sweep_progress:=0.
 	match act:
 		"listen":
 			look=1 if direction==0 and u<.5 else 0
@@ -362,30 +361,12 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 			blade=lerpf(blade,PI-.2,arc)
 			if u<.22: blink=2
 		"slash","return","finish":
-			var sign_attack:=-1. if act=="return" else 1.
-			if direction>=3 and act!="finish": sign_attack*=-1.
-			# Passing the aim line coincides with the damage event at 38%.
-			var swing_t:=Rig.Timing.ease_at((u-.16)/.44,.49,.51)
-			var power:=Rig.Timing.ease_at(u/.16,.30,.62)*(1.-Rig.Timing.ease_at((u-.60)/.40,.42,.60))
-			var hit_phase:=sin(PI*swing_t)*power
-			var sweep:=lerpf(-1.46,1.46,swing_t)
-			if act=="finish": sweep=lerpf(-2.35,2.35,swing_t)
-			var rotation:=facing_angle+sign_attack*sweep*(.80 if direction==2 and act!="finish" else 1.)
-			blade=lerp_angle(blade,rotation,power)
-			# Load the rear leg, bring the shoulder through, then return to guard.
-			# The feet stay at their standing anchors for the entire combo.
-			var load_back:=(1.-smoothstep(.06,.50,swing_t))*power
-			hip.y+=(.20*load_back+.42*hit_phase+.14*power*swing_t)*(.38+.62*side)
-			var follow:=sin(PI*clampf((u-.38)/.47,0.,1.))
-			spine.x+=side*(1.38*hit_phase-.91*load_back+.78*follow)
-			neck_offset.y+=.34*load_back-.27*hit_phase
-			spine.x+=depth*sign_attack*(swing_t-.5)*power*1.28
-			turn=hit_phase+.28*follow
-			sweep_weight=power
-			sweep_sign=sign_attack
-			sweep_progress=swing_t
-			wind-=sign_attack*3.2*hit_phase
-			flutter-=sign_attack*1.8*power
+			# Body anticipation and follow-through use the same exposure as the drawing.
+			turn=[0.,0.,0.,.12,.55,1.,.97,.64,.33,.17,.06,0.][strike]
+			var weight_x:float=[0.,-.45,-.8,-.58,.38,1.35,1.6,1.18,.75,.4,.13,0.][strike]
+			spine.x+=side*weight_x+depth*(turn-.25)*(.74 if act!="return" else -.74)
+			hip.y+=.38*turn
+			flutter-=turn*1.8
 		"cast":
 			armed=false
 			arm_front=true
@@ -421,26 +402,17 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 	ls+=Vector2(-side*turn,turn*.55)
 	var hand:=pos+Vector2([-11,-12,-3,13,12][direction],-18 if model else -17)
 	var other:=pos+Vector2([11,11,6,-10,-12][direction],-18 if model else -17)
-	if moving:
+	if moving and not attack:
 		var swing_phase:=-cos(cycle+lerpf(-.08,.38,run))*(1. if direction<3 else -1.)
 		var outer:=1. if rear else -1.
-		var twist:=side*motion*swing_phase*(.55+.35*run)*(1.-sweep_weight)
+		var twist:=side*motion*swing_phase*(.55+.35*run)
 		rs.x+=twist
 		ls.x-=twist
 		hand=hand.lerp(rs+rig.running_arm(side,depth,swing_phase,run,outer),motion)
 		other=other.lerp(ls+rig.running_arm(side,depth,-swing_phase,run,-outer),motion)
-		blade+=motion*(.13*swing_phase+.24)*(1.-sweep_weight)
+		blade+=motion*(.13*swing_phase+.24)
 	if attack:
-		# Rotate a bent arm, open the elbow at impact, and fold it again on recovery.
-		# Use a continuous arc instead of interpolating through the shoulder.
-		var start_angle:=(hand-rs).angle()
-		var wind_up:=facing_angle-sweep_sign*(.98 if act=="finish" else .73)
-		var aim_arm:=wind_up+sweep_sign*sweep_progress*(2.18 if act=="finish" else 1.64)
-		var direction_arm:=lerp_angle(start_angle,aim_arm,sweep_weight)
-		var radius:=lerpf((hand-rs).length(),9.1+2.25*minf(turn,1.),sweep_weight)
-		hand=rs+Vector2.from_angle(direction_arm)*radius
-		var counter:=Vector2(side*(1.8-7.3*turn)+depth*3.2,9.4-1.9*turn)
-		other=other.lerp(ls+counter,sweep_weight)
+		other=ls+Vector2(side*(1.8-7.3*turn)+depth*3.2,9.4-1.9*turn)
 	elif active:
 		if act!="cast":
 			hand=pos+grip*2.-Vector2(0,29)
@@ -453,19 +425,11 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 			var brace:=Vector2(.68,-.74) if direction==4 else (Vector2(.24,.94) if direction==2 else aim)
 			hand=hand.lerp(rs+Vector2(-4.*depth,3.)+brace*8.,strength)
 	if assembled:
-		rig.sword_arm.reach(rs,hand,-1. if rear else 1.)
+		if not attack:
+			rig.sword_arm.reach(rs,hand,-1. if rear else 1.)
+			hand=rig.sword_arm.tip
 		rig.free_arm.reach(ls,other,-1. if direction<2 else 1.)
-		hand=rig.sword_arm.tip
 		other=rig.free_arm.tip
-	# The visible trail starts at the actual tip, not at an independent reach.
-	if attack and not body_only and u>.20 and u<.59:
-		var tip:=hand+Vector2.from_angle(blade)*28.
-		var intensity:=smoothstep(.20,.34,u)*(1.-smoothstep(.42,.59,u))
-		for j in 16:
-			var part:=j/15.
-			var p:=rs+(tip-rs).rotated(-sweep_sign*part*intensity*minf(1.36,sweep_progress*3.))*(1.-part*.10)
-			box(p,2,2,"G" if part>.54 or intensity<.35 else "F")
-			if part<.45: dot(p,"W")
 	var left:=other*.5
 	palm=left+Vector2(2,-1)
 	if finery&2:
@@ -478,9 +442,11 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 	var near_free:=arm_front and not rear
 	if assembled:
 		if not near_free: limb(rig.free_arm,true)
-		if rear and armed and not body_only: frost(hand,blade,pulse)
-		if rear: limb(rig.sword_arm,true)
-	if rear and not assembled and armed and not body_only: frost(hand,blade,pulse)
+	if rear:
+		if attack: draw_swing(rs,direction,act,strike,pulse)
+		else:
+			if armed and not body_only: frost(hand,blade,pulse)
+			if assembled: limb(rig.sword_arm,true)
 	layer(0,pos)
 	if assembled:
 		# Underpaint the fabric normally hidden by the resting sleeves.
@@ -503,9 +469,11 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 	if finery&1 and not rear: stamp(pos+Vector2(-3,-29),["..nnn..",".ngogn.","ngowogn","ngooogn",".ngggn.","..nnn.."])
 	if direction==2: head(crown,direction,blink,mood,look)
 	if not rear:
-		if armed and not body_only: frost(hand,blade,pulse)
-		if assembled: limb(rig.sword_arm,false)
-		elif armed and not body_only: box(hand-Vector2(1,1),3,3,"skin")
+		if attack: draw_swing(rs,direction,act,strike,pulse)
+		else:
+			if armed and not body_only: frost(hand,blade,pulse)
+			if assembled: limb(rig.sword_arm,false)
+			elif armed and not body_only: box(hand-Vector2(1,1),3,3,"skin")
 	if direction!=2: head(crown,direction,blink,mood,look)
 	if finery&4: stamp(crown+Vector2(-16,-53),["...#...","..#o#..",".#ooo#.","#ooWoog",".#gog#.","..#g#..","...#..."])
 	if finery&8: stamp(crown+Vector2(-9,-66),["..D......D......D","..Bi....BiB....iB","...BA..BAiAB..AB.","...BAABAAWABAAB..","....BBBAAABBBB...","....xDBABABBD...."])
@@ -524,3 +492,59 @@ func paint(direction:int,clock:float,cycle:float,motion:float,run:float,act:Stri
 		stamp(crown+Vector2(-17,-49+(u-.2)*22),[".C.","CWC","CAC",".C."])
 	if act=="cast" and u>.05 and u<.92:
 		glint((left-Vector2(0,5))*2.,6,"W","A")
+
+# One resident atlas shared by the player, wardrobe and afterimages.
+const SWINGS=preload("res://assets/people/swing.png")
+const CELL_PX=32
+static var grips:Array=JSON.parse_string(FileAccess.get_file_as_string("res://config/swing_grips.json"))
+const SLEEVE=[0xffe1c8ff,0xf0d9b9ff,0xad806aff]
+const EXPOSURES=[0.,.065,.14,.22,.30,.38,.445,.51,.585,.69,.80,.91]
+static var swing_sheet:Image
+static var swing_bodies:Dictionary={}
+
+static func swing_frame(u:float)->int:
+	for i in range(EXPOSURES.size()-1,0,-1):
+		if u>=EXPOSURES[i]: return i
+	return 0
+
+func draw_swing(shoulder:Vector2,d:int,act:String,index:int,pulse:=.5):
+	var row:=d*3+["slash","return","finish"].find(act)
+	var source:=Rect2i(index*CELL_PX,row*CELL_PX,CELL_PX,CELL_PX)
+	var target:=origin+Vector2i(shoulder.round())-Vector2i(16,16)
+	var key:=row*12+index
+	if not body_only:
+		var data:Array=grips[key]
+		var grip:=shoulder.round()+Vector2(data[0],data[1])
+		var angle:float=data[2]
+		var trail:float=[0.,0.,0.,.17,.54,1.,.92,.54,.19,0.,0.,0.][index]
+		var axis:=Vector2.from_angle(angle)
+		var end:=frost(grip,angle,pulse)
+		if trail>0.:
+			var tip:=end-shoulder.round()
+			for j in 22:
+				var t:=j/21.
+				var at:=shoulder.round()+tip.rotated(-float(data[3])*t*trail*1.14)*(1.-.10*t)
+				# Composite the trail behind the blade, preserving opaque tip pixels.
+				var pt:=origin+Vector2i(at.round())
+				for offset in [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]:
+					if img.get_pixelv(pt+offset).a==0.:
+						img.set_pixelv(pt+offset,ink["G" if t>.55 else "F"])
+		# The last highlight can round to a diagonal-only neighbor.
+		var last:=(end+axis).round()
+		if last.x!=roundf(end.x) and last.y!=roundf(end.y):
+			dot(Vector2(last.x,roundf(end.y)),"A")
+	img.blit_rect_mask(swing_sheet,swing_sheet,source,target)
+	if cloth_color==0: return
+	if not swing_bodies.has(key):
+		var pixels:Dictionary={}
+		for y in range(1,32):
+			for x in range(1,32):
+				var pt:=Vector2i(x,y)
+				var c:=swing_sheet.get_pixelv(source.position+pt)
+				var tint:=SLEEVE.find(c.to_rgba32())
+				if tint>=0: pixels[pt]=tint
+		swing_bodies[key]=pixels
+	var pixels:Dictionary=swing_bodies[key]
+	var palette:=[ink.linen.lightened(.22),ink.linen,ink.hem]
+	for pt in pixels:
+		img.set_pixelv(target+pt,palette[pixels[pt]])
