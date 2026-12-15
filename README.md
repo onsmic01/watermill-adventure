@@ -2,6 +2,8 @@
 
 ## 继续开发
 
+**下一个会话先读 [OpenBone 人物系统交接](docs/OPENBONE.md)**。方案已确认，独立原型尚未开始，主游戏仍为 v0.8.5。
+
 [游戏目标与进度表](docs/GAME.md) · [接力日志](docs/HISTORY.md) · [分支、验收及回退](docs/WORKFLOW.md) · [AI 工作约定](AGENTS.md)
 
 每个任务单独开分支。每次改完在接力日志末尾追加记录，更新进度表，测试通过后再经 PR 合并。当前可回退版本为 [v0.8.3](https://github.com/onsmic01/watermill-adventure/tree/v0.8.3)。
