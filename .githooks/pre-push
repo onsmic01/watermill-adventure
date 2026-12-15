@@ -1,0 +1,15 @@
+#!/bin/sh
+# Tags, deletions and non-branch refs do not require a new task entry.
+while read -r local_ref local_sha remote_ref remote_sha
+do
+    case "$remote_ref" in
+        refs/heads/main)
+            echo "Please push a task branch and merge via PR." >&2
+            exit 1 ;;
+        refs/heads/*)
+            if [ "$local_ref" != "(delete)" ]; then
+                pwsh -NoProfile -File qa/check-handoff.ps1 -Base origin/main -Revision "$local_sha" </dev/null || exit 1
+            fi ;;
+    esac
+done
+exit 0

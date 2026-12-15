@@ -1,5 +1,11 @@
 # 水车村 · 风里的订单
 
+## 继续开发
+
+[游戏目标与进度表](docs/GAME.md) · [接力日志](docs/HISTORY.md) · [分支、验收及回退](docs/WORKFLOW.md) · [AI 工作约定](AGENTS.md)
+
+每个任务单独开分支。每次改完在接力日志末尾追加记录，更新进度表，测试通过后再经 PR 合并。当前可回退版本为 [v0.8.0](https://github.com/onsmic01/watermill-adventure/tree/v0.8.0)。
+
 ## 从源码开始
 
 用 Godot 4.8 标准版导入 `game/project.godot`，等待资源导入完成后按 F5 运行。仓库包含游戏源码、运行素材、配置表与测试工具。引擎、历史包、试玩 EXE 和本地存档不随源码分发。AI 接手请先读 [AGENTS.md](AGENTS.md)。
