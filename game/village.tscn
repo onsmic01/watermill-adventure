@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://logic/village.gd" id="1"]
+[ext_resource type="Script" path="res://logic/terrain.gd" id="2"]
+[ext_resource type="Script" path="res://logic/traveler.gd" id="3"]
+
+[ext_resource type="Script" path="res://logic/shadow.gd" id="4"]
+[node name="Watermill" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Village" type="Node2D" parent="."]
+script = ExtResource("2")
+
+
+[node name="Hero" type="Node2D" parent="."]
+position = Vector2(773, 508)
+script = ExtResource("4")
+
+[node name="Sprite" type="Sprite2D" parent="Hero"]
+script = ExtResource("3")
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(770, 480)
+
+[node name="Overlay" type="CanvasLayer" parent="."]

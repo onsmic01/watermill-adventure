@@ -1,0 +1,19 @@
+param([string]$Godot = 'godot')
+$ErrorActionPreference = 'Stop'
+Push-Location (Split-Path -Parent $PSScriptRoot)
+try {
+    $engine = (Get-Command $Godot -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+    $outDir = New-Item -ItemType Directory -Force -Path 'qa/local'
+    $log = Join-Path $outDir.FullName 'test.log'
+    & $engine --headless --path game --import
+    if ($LASTEXITCODE) { throw 'Godot import failed' }
+    & $engine --headless --path game --log-file $log --quit-after 1800 -- --check-village --check-actions --check-spring --check-battle --check-relics --check-save --check-views --check-land
+    $code = $LASTEXITCODE
+    $report = Get-Content -LiteralPath $log -Raw
+    if ($code -or $report -match 'ERROR:|FAIL |TEST false' -or $report -notmatch 'WATERMILL_TEST true') {
+        throw "Test failed, see $log"
+    }
+    Write-Output "Passed: $log"
+} finally {
+    Pop-Location
+}
