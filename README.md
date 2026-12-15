@@ -2,7 +2,7 @@
 
 ## 继续开发
 
-**下一个会话先读 [OpenBone 人物系统交接](docs/OPENBONE.md)**。独立原型已可验收，主游戏仍为 v0.8.5。
+**下一个会话先读 [OpenBone 人物系统交接](docs/OPENBONE.md)**。独立原型首轮反馈已记录，动作待修复、复验，主游戏仍为 v0.8.5。
 
 [游戏目标与进度表](docs/GAME.md) · [接力日志](docs/HISTORY.md) · [分支、验收及回退](docs/WORKFLOW.md) · [AI 工作约定](AGENTS.md)
 
