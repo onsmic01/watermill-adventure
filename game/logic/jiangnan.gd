@@ -1,7 +1,8 @@
 extends Node2D
 # Environment only. One fixed oblique view shared by every lighting and weather state.
 const View=preload("res://logic/jiangnan_art.gd")
-const SIZE=Vector2(1672,941)
+const SIZE=View.SIZE
+const STREET=Vector2(2508,1411.5)
 var climate:=preload("res://logic/jiangnan_climate.gd").new()
 var view:=View.new()
 var breeze:=preload("res://logic/jiangnan_wind.gd").new()
@@ -28,14 +29,26 @@ func _ready():
 		track.volume_db=-80.
 		track.play()
 	guide.draw.connect(draw_guide)
-	get_viewport().size_changed.connect(reset_view)
-	reset_view()
+	get_viewport().size_changed.connect(resize_view)
+	RenderingServer.set_default_clear_color(Color("102126"))
+	street_view()
 	advance(0.)
 	print("LIUJIN_READY")
 
 func fit()->float:
 	var ratio:=get_viewport_rect().size/SIZE
-	return maxf(ratio.x,ratio.y)
+	return minf(ratio.x,ratio.y)
+
+func street_scale()->float:
+	return get_viewport_rect().size.x / 1672.
+
+func street_view():
+	cam.zoom=Vector2.ONE*street_scale()
+	pan(STREET)
+
+func resize_view():
+	cam.zoom=Vector2.ONE*clampf(cam.zoom.x,fit(),street_scale()*3.)
+	pan(cam.position)
 
 func pan(center:Vector2):
 	var half:Vector2=(get_viewport_rect().size/(cam.zoom*2.)).min(SIZE*.5)
@@ -49,7 +62,7 @@ func reset_view():
 func magnify(factor:float,pixel:Vector2):
 	var delta:=pixel-get_viewport_rect().size*.5
 	var focus:=cam.position+delta/cam.zoom
-	cam.zoom=Vector2.ONE*clampf(cam.zoom.x*factor,fit(),fit()*3.)
+	cam.zoom=Vector2.ONE*clampf(cam.zoom.x*factor,fit(),street_scale()*3.)
 	pan(focus-delta/cam.zoom)
 
 func tell(text:String):
@@ -72,6 +85,7 @@ func _unhandled_input(e:InputEvent):
 				guide_enabled=not guide_enabled
 				help_time=clock+9.
 			KEY_R: reset_view()
+			KEY_F: street_view()
 	elif e is InputEventMouseButton and e.pressed:
 		match e.button_index:
 			MOUSE_BUTTON_WHEEL_UP: magnify(1.15,e.position)
@@ -132,7 +146,7 @@ func draw_guide():
 		var hint:=""
 		if clock<message_until and message!="": hint=message
 		elif clock<help_time:
-			hint="滚轮缩放    拖动或 WASD 平移    R 全景    N 时辰    T 天气    空格 自动    M 声音    H 隐藏"
+			hint="滚轮缩放    拖动或 WASD 平移    R 全景    F 老街    N 时辰    T 天气    空格 自动    M 声音    H 隐藏"
 		if not hint.is_empty():
 			var width:=font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+42.
 			var at:=Vector2((guide.size.x-width)*.5,guide.size.y-66.)
