@@ -85,7 +85,7 @@ void fragment(){
 		// 岸线随西侧距离收拢，街面向西铺入草地，石岸和树冠各自收边。
 		float k=smoothstep(0.,420.,x);
 		float y=p.y+max(0.,p.y-1450.)*.13*k;
-		float reach=48.+irregular;
+		float reach=65.+irregular+cloud(p/73.)*44.;
 		reach+=350.*smoothstep(1340.,1395.,y)*(1.-smoothstep(1440.,1500.,y));
 		reach+=270.*smoothstep(1440.,1505.,y)*(1.-smoothstep(1760.,1825.,y));
 		reach+=105.*smoothstep(1500.,1540.,y)*(1.-smoothstep(1750.,1800.,y));
@@ -93,7 +93,7 @@ void fragment(){
 		alpha=1.-smoothstep(reach*.42,reach+1.,x);
 		float u=x;
 		if(y<1360.) u=abs(mod(x+23.,46.)-23.);
-		else if(y<1450.) u=mix(x,150.+mod(x,153.),smoothstep(2.,24.,x));
+		else if(y<1450.) u=mix(x,154.+abs(mod(x,260.)-130.),smoothstep(2.,30.,x));
 		sample_uv=vec2(u,y)*TEXTURE_PIXEL_SIZE;
 	}
 	vec3 base=texture(TEXTURE,sample_uv).rgb;

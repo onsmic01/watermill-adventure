@@ -6,7 +6,8 @@ uniform float brook;
 uniform float clock;
 uniform float sun;
 varying vec2 world;
-void vertex(){world=VERTEX;}
+varying vec3 light_color;
+void vertex(){world=VERTEX;light_color=COLOR.rgb;}
 float hash(vec2 p){
 	vec3 h=fract(p.xyx*vec3(.1031,.11369,.13787));
 	h+=dot(h,h.yzx+19.19);
@@ -38,17 +39,30 @@ void fragment(){
 	vec3 ground=mix(lo,hi,light)+vec3(.08,.036,.0)*field;
 	float off=abs(p.y-line.x);
 	float edge=off+18.*(patch-.5)+12.*(moss-.54)+4.*grain;
+	float approach=smoothstep(span-980.,span-90.,p.x);
 	float width=48.+10.*sin(p.x*.007)+east*16.+rock*9.;
 	float track=1.-smoothstep(width-12.,width+12.,edge);
 	vec3 soil=mix(vec3(.86,.67,.4),vec3(.69,.64,.52),rock+east);
 	soil+=.12*(patch-.45)+.094*(grain-.5)+.07*(noise(p/6.)-.5);
 	// 旧石驿道的错缝条石，西段只在岩坡露出零散石块。
+	// 西口逐段换成小青砖，沿石缝长出苔藓，雨后反光接上河街。
 	vec2 tile=p/vec2(41.,21.);
 	tile.x+=.5*mod(floor(tile.y),2.);
 	float stone=hash(floor(tile));
 	vec2 q=fract(tile);
 	float seam=step(q.x,.06)+step(q.y,.105);
 	vec3 slab=vec3(.55,.545,.49)+stone*.19+grain*.045-.14*min(1.,seam)+.085*step(.91,q.y);
+	vec2 brick=p/vec2(27.,15.);
+	brick.x+=.5*mod(floor(brick.y),2.);
+	vec2 uv=fract(brick);
+	float lip=min(uv.x*1.9,uv.y);
+	float joints=1.-smoothstep(.03,.15,lip);
+	float worn=hash(floor(brick));
+	vec3 blue=vec3(.32,.32,.33)+.19*worn+.08*(grain-.5)+.11*(patch-.5);
+	blue+=.13*step(.85,uv.y)-.13*joints;
+	blue+=vec3(.27,.18,.065)*step(.75,noise(p/vec2(14.,48.)))*step(.56,grain);
+	blue=mix(blue,vec3(.19,.29,.16),joints*smoothstep(.5,.74,patch));
+	slab=mix(slab,blue,smoothstep(.1,.9,approach+.48*(patch-.5)));
 	soil=mix(soil,slab,max(east,rock*step(.4,stone))*(1.-smoothstep(31.,58.,edge)));
 	soil+=.065*smoothstep(.88,.96,noise(p/vec2(8.,5.)));
 	// 路肩的小石子和不规则草簇。
@@ -109,10 +123,11 @@ void fragment(){
 		vec3 wall=slab*vec3(.61,.65,.60);
 		ground=mix(mix(pool,wall,smoothstep(83.,92.,inlet)),ground,smoothstep(117.,147.,inlet));
 	}
-	if(west<530.) ground*=mix(vec3(.66,.71,.78),vec3(1.),smoothstep(0.,500.,west));
+	if(west<530.) ground*=mix(vec3(.86,.91,.93),vec3(1.),smoothstep(0.,500.,west));
 	// 路肩先从北林小径长出，越过旧地图边界前完全覆盖旧草地。
 	float border=max(p.x-948.,-788.-p.y);
-	float fork=smoothstep(-24.,128.,p.x)*(1.-smoothstep(34.+max(0.,p.x)*.45,127.+max(0.,p.x)*.86,edge));
+	float fork=smoothstep(-22.,96.,p.x+patch*22.)*(1.-smoothstep(34.+max(0.,p.x)*.45,127.+max(0.,p.x)*.86,edge));
+	ground=mix(ground,soil,(1.-smoothstep(10.,155.,p.x))*(1.-smoothstep(25.,52.,edge)));
 	float blend=max(fork,smoothstep(-248.,-12.,border));
-	COLOR=vec4(ground,blend);
+	COLOR=vec4(ground*light_color,blend);
 }

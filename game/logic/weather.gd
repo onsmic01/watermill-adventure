@@ -41,6 +41,10 @@ func sky_name()->String:
 func wet()->bool:
 	return not indoors and rain>.35 and lee<.66
 
+func light(scene)->Color:
+	if scene.inside: return Color.WHITE.lerp(Color("faf4ef"),cloud)
+	return scene.world_clock.outdoor_light()*Color.WHITE.lerp(Color("bacde8"),cloud)
+
 func update(scene,dt:float):
 	clock=scene.time
 	center=scene.cam.position
@@ -57,7 +61,7 @@ func update(scene,dt:float):
 	var sheltered:bool=indoors or scene.get_node("Village").shelters(scene.hero.position)
 	lee=move_toward(lee,1. if sheltered else 0.,dt*3.3)
 	wind=(.46*sin(clock*1.67)+.35*sin(clock*2.22)+.2)*(.8+rain*1.3)*(1.-lee)
-	daylight.color=Color.WHITE.lerp(Color("bacde8"),cloud) if not indoors else Color.WHITE.lerp(Color("faf4ef"),cloud)
+	daylight.color=light(scene)
 	scene.sprite.art.breeze=wind*(-1. if scene.sprite.flip_h else 1.)
 	scene.sprite.raining=wet()
 	for i in range(splashes.size()-1,-1,-1):

@@ -39,6 +39,10 @@ func resume():
 	interval=0.
 
 func tick(dt:float):
+	tick_time(dt)
+	tick_weather(dt)
+
+func tick_time(dt:float):
 	if not manual_time:
 		hour=fposmod(hour+24.*dt/DAY,24.)
 		preset=0 if hour<16. and hour>=8. else (1 if hour>=16. and hour<19. else (3 if hour>=4. and hour<8. else 2))
@@ -48,15 +52,20 @@ func tick(dt:float):
 			hour=target
 			target=-1.
 		else: hour=fposmod(hour+dt*6.,24.)
+	var noon_distance:=absf(hour-12.)
+	night=smoothstep(4.9,7.7,noon_distance)
+	gold=1.-smoothstep(.0,1.95,absf(noon_distance-6.))
+
+func tick_weather(dt:float):
 	if not manual_weather:
 		interval+=dt
 		if interval>=PERIOD: next_weather(false)
 	var desired:=Vector3(float(weather==WeatherKind.RAIN),float(weather==WeatherKind.MIST),float(weather==WeatherKind.SUN))
 	for i in 3:
 		sky[i]=move_toward(sky[i],desired[i],dt*(.62 if manual_weather else .18))
-	var noon_distance:=absf(hour-12.)
-	night=smoothstep(4.9,7.7,noon_distance)
-	gold=1.-smoothstep(.0,1.95,absf(noon_distance-6.))
+
+func outdoor_light()->Color:
+	return Color.WHITE.lerp(Color("ffcf99"),gold*.42).lerp(Color("798cb6"),night)
 
 func clock_text()->String:
 	var minutes:=floori(hour*60.)

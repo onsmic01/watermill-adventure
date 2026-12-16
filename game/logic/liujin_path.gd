@@ -10,10 +10,20 @@ const SHAPE=[
 	Vector2(8070,-3750),Vector2(8650,-3860),Vector2(9100,-3600),
 	Vector2(9890,-3940),Vector2(10480,-4680),Vector2(11250,-4720),
 	Vector2(11880,-5150),Vector2(12560,-5530),Vector2(13450,-5600)]
-const TOWN_WAYS=[
-	Rect2(0,1379,4991,65),Rect2(785,1340,100,455),Rect2(100,1790,4800,62),
-	Rect2(796,862,72,532),Rect2(2148,852,69,550),Rect2(32,850,4950,52),
-	Rect2(145,675,63,195),Rect2(2180,570,45,300),Rect2(4050,681,260,200)]
+# 仅登记实体建筑的落地范围。染坊晒布、庭院花木和路边小物不参与碰撞。
+const BUILDINGS=[
+	Rect2(252,150,230,210),Rect2(469,270,250,162),Rect2(700,382,299,156),
+	Rect2(992,483,261,149),Rect2(1231,100,205,228),Rect2(1845,0,235,426),
+	Rect2(1750,463,325,214),Rect2(2290,0,535,420),Rect2(2840,126,353,316),
+	Rect2(3110,525,169,193),Rect2(3420,236,186,314),Rect2(3880,0,658,383),
+	Rect2(4770,236,193,314),
+	Rect2(0,930,762,431),Rect2(920,932,405,430),Rect2(1330,995,250,366),
+	Rect2(1650,930,472,432),Rect2(2452,940,520,422),Rect2(3082,962,466,400),
+	Rect2(3665,945,362,418),Rect2(4060,966,480,397),Rect2(4708,936,308,426)]
+const POND=[Vector2(372,390),Vector2(688,318),Vector2(1040,291),
+	Vector2(1440,338),Vector2(1510,522),Vector2(1320,691),Vector2(905,751),
+	Vector2(655,660),Vector2(405,684)]
+var garden_water:=PackedVector2Array(POND)
 var points:=PackedVector2Array()
 var miles:=PackedFloat32Array()
 var finish:Vector2
@@ -50,15 +60,36 @@ func sample(x:float)->Vector2:
 	var t:=inverse_lerp(points[a].x,points[b].x,clampf(x,0.,finish.x))
 	return Vector2(lerpf(points[a].y,points[b].y,t),lerpf(miles[a],miles[b],t))
 
+func town_floor(p:Vector2)->bool:
+	if not Rect2(0,18,5002,1850).has_point(p): return false
+	if p.y>1480 and p.y<1768:
+		return p.x>=784 and p.x<=887
+	for footprint in BUILDINGS:
+		if footprint.has_point(p): return false
+	if p.x<1520 and Geometry2D.is_point_in_polygon(p,garden_water):
+		# 荷园廊桥与东西两座亭台之间的走廊。
+		return Rect2(466,398,240,61).has_point(p) or Rect2(704,496,325,65).has_point(p) or Rect2(1030,573,204,77).has_point(p) or Rect2(1290,300,94,246).has_point(p)
+	return true
+
 func allows(town:bool,p:Vector2)->bool:
-	if town:
-		for box in TOWN_WAYS:
-			if box.has_point(p): return true
-		return false
+	if town: return town_floor(p)
 	if p.x<0. or p.x>finish.x: return false
-	var dy:=p.y-sample(p.x).x
-	if absf(p.x-stream)<158: return absf(dy)<35.
-	return absf(dy)<90.
+	var line:=sample(p.x)
+	var dy:=p.y-line.x
+	# 沿两侧林地自由探索，水体依照地表着色器的溪流、长塘和西口河湾判断。
+	# 仅在底图外沿收边，路心到花地之间没有距离限制。
+	if p.y<finish.y-1394. or p.y>930.: return false
+	if Rect2(0,570,35,111).has_point(p): return false
+	var stream_x:=p.x-stream+sin(p.y*.019)*19.+sin(p.y*.007)*36.
+	if absf(stream_x)<104. and absf(dy)>35.: return false
+	var pond:=smoothstep(12320.,12700.,line.y)*(1.-smoothstep(13900.,14280.,line.y))
+	if absf(dy-276.-27.*sin(p.x*.012))+11.<pond*135.: return false
+	var west:=finish.x-p.x
+	if west<390. and absf(dy-212.)+maxf(west-40.,0.)*.31<116.: return false
+	if west<950. and p.y>finish.y+456.: return false
+	if Rect2(0,-488,173,143).has_point(p): return false
+	if line.y<1250. and Rect2(at(830.)-Vector2(129,235),Vector2(257,129)).has_point(p): return false
+	return true
 
 func city_origin()->Vector2:
 	return GATE+finish-Vector2(0,1412)

@@ -16,6 +16,8 @@ var talents=preload("res://logic/talents.gd").new()
 var relics=preload("res://logic/relics.gd").new()
 const Trip=preload("res://logic/liujin_trip.gd")
 const ROAD=15
+const Climate=preload("res://logic/jiangnan_climate.gd")
+var world_clock:=Climate.new()
 var trip:=Trip.new()
 var doorway:=preload("res://logic/doorway.gd").new()
 var express:=false
@@ -100,7 +102,7 @@ func _ready():
 	audio=AudioStreamPlayer.new()
 	add_child(audio)
 	quest=badge($Overlay,Vector2(25,116),Vector2(282,63),17)
-	status=badge($Overlay,Vector2(962,23),Vector2(180,46),17)
+	status=badge($Overlay,Vector2(962,23),Vector2(180,46),16)
 	action_button($Overlay,"地图 Tab",Vector2(719,23),Vector2(110,46),func(): atlas.open())
 	$Overlay.get_child(-1).name="AtlasButton"
 	action_button($Overlay,"行囊 B",Vector2(842,23),Vector2(111,46),open_bag)
@@ -236,6 +238,8 @@ func restart():
 	audio.stream_paused=false
 	flourishes.clear()
 	time=0
+	world_clock=Climate.new()
+	trip.climate=world_clock
 	expiry=0
 	step=0
 	sprite.flip_h=false
@@ -519,6 +523,9 @@ func _process(elapsed:float):
 	if paused or bag.visible or atlas.visible: return
 	var delta:=minf(elapsed,.065)
 	time+=delta
+	# 所有地图和过门动画只在这里推进一次时辰。手动跳到目标时辰后继续流逝。
+	world_clock.tick_time(delta)
+	if world_clock.target<0.: world_clock.manual_time=false
 	if doorway.active:
 		doorway.tick(self,delta)
 		return
@@ -530,7 +537,8 @@ func _process(elapsed:float):
 	if trip.active or doorway.active: return
 	var leaving:bool=not inside and beacons.active<0 and route.is_empty() and battle.down<=0.
 	var fork:float=hero.position.x-Trip.Path.GATE.x
-	if leaving and fork>20. and fork<160. and keyboard().x>0. and not sprite.is_busy() and trip.path.traversable(hero.position):
+	var on_branch:=fork>20. and absf(hero.position.y-Trip.Path.GATE.y-trip.path.sample(fork).x)<maxf(100.,fork*.52)
+	if leaving and on_branch and (fork>160. or keyboard().x>0.) and not sprite.is_busy() and trip.path.traversable(hero.position):
 		trip.enter(self)
 		return
 	weather.update(self,delta)
@@ -665,12 +673,12 @@ func refresh():
 	elif p.x<60: region="西草原"
 	elif p.x>1690: region="东草原"
 	quest.text="风里的订单     %d / 3\n%s" % [n,"已送达   ·   风车徽章" if delivered else ("送回磨坊的绿门" if n==3 else "寻找散落的订单")]
-	status.text=region+"  ·  "+weather.sky_name()
+	status.text=region+" "+world_clock.clock_text()+" "+weather.sky_name()
 	if beacons.active>=0:
 		quest.text="%s   ·   %.1f 秒\n点亮星印    %d / %d"%[beacons.TITLES[beacons.active],beacons.left,beacons.step,beacons.tracks[beacons.active].size()]
 	elif mine.active:
 		quest.text=mine.objective()
-		status.text="星落矿井  ·  %d"%(relics.clears+1)
+		status.text="星落矿井 %d  %s"%[relics.clears+1,world_clock.clock_text()]
 	elif delivered: quest.text="风里的订单   ·   已送达\n"+("N  重返矿井   ·   I  遗物" if relics.clears>0 else "N   沿北路前往矿井")
 	var i=nearby()
 	if has_pointer and vitals.hit_button(pointer)>=0 and battle.down<=0.:
@@ -813,9 +821,13 @@ func verify():
 	good=good and mouse_ok
 	restart()
 	set_process(false)
-	for p in [Vector2(750,410),Vector2(735,610),Vector2(264,341),Vector2(1159,324),Vector2(303,691),Vector2(559,261)]:
+	for p in [Vector2(750,410),Vector2(735,610),Vector2(264,341),Vector2(1159,324),Vector2(303,691)]:
 		if ground.allows(p):
 			print("Collision missing ",p)
+			good=false
+	for p in [Vector2(559,261),Vector2(449,402),Vector2(511,455)]:
+		if not ground.allows(p):
+			print("Decoration blocked ",p)
 			good=false
 	for rate in [30,60,144]:
 		restart()
