@@ -21,6 +21,13 @@ try {
     if ($code -or $report -match 'ERROR:|FAIL |TEST false' -or $report -notmatch 'WATERMILL_TEST true') {
         throw "Test failed, see $log"
     }
+    $roadLog = Join-Path $outDir.FullName 'liujin-road.log'
+    & $engine --headless --path game --log-file $roadLog --quit-after 1500 --script ../qa/liujin_trip_check.gd
+    $roadCode = $LASTEXITCODE
+    $report = Get-Content -LiteralPath $roadLog -Raw
+    if ($roadCode -or $report -match 'ERROR:|FAIL |TEST false' -or $report -notmatch 'LIUJIN_ROAD_TEST true') {
+        throw "Liujin road test failed, see $roadLog"
+    }
     Write-Output "Passed: $log"
 } finally {
     Pop-Location

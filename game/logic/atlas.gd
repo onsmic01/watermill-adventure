@@ -62,6 +62,7 @@ func row(i:int)->Rect2: return Rect2(775,148+i*59,358,51)
 
 func hit(p:Vector2)->int:
 	if BACK.has_point(p): return 7
+	if Rect2(552,222,154,44).has_point(p): return 8
 	if WALK.has_point(p): return 5
 	if WARP.has_point(p): return 6
 	for i in 5:
@@ -78,7 +79,10 @@ func _gui_input(e):
 	if hover==7 or e.button_index==MOUSE_BUTTON_RIGHT:
 		close()
 	elif e.button_index==MOUSE_BUTTON_LEFT:
-		if hover>=0 and hover<5: select(hover)
+		if hover==8:
+			close()
+			scene.goto_point(scene.trip.path.GATE,scene.ROAD)
+		elif hover>=0 and hover<5: select(hover)
 		elif hover==5 and not route.is_empty():
 			close()
 			scene.goto_point(beacons.POINTS[selected],-1)
@@ -149,6 +153,8 @@ func chart():
 		draw_circle(p,17,Color("24334b"))
 		draw_arc(p,15,0,TAU,36,c,2.,true)
 		label(p+Vector2(-15,6),str(i+1),17,c,30,true)
+	draw_line(project(scene.trip.path.GATE),Vector2(552,244),GOLD,3.)
+	button(Rect2(552,222,154,44),"东北 · 烟雨柳津",8)
 	var hero:=project(scene.hero.position)
 	draw_circle(hero,9,Color("fff7e5"))
 	draw_circle(hero,6,Color("e24a42"))

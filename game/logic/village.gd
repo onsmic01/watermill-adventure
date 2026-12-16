@@ -14,6 +14,9 @@ var beacons=preload("res://logic/beacons.gd").new()
 var atlas=preload("res://logic/atlas.gd").new()
 var talents=preload("res://logic/talents.gd").new()
 var relics=preload("res://logic/relics.gd").new()
+const Trip=preload("res://logic/liujin_trip.gd")
+const ROAD=15
+var trip:=Trip.new()
 var mine=preload("res://logic/mine.gd").new()
 var inside:=false
 var room=Ground.new()
@@ -66,6 +69,8 @@ func _ready():
 	sprite.art=preload("res://logic/equipped_art.gd").new()
 	font.font_names=PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei","SimHei"])
 	$Village.setup(ground)
+	add_child(trip)
+	trip.hide()
 	room.bake(true)
 	add_child(battle)
 	battle.setup(self)
@@ -105,7 +110,7 @@ func _ready():
 	$Overlay.add_child(menu)
 	var help=badge(menu,Vector2(350,88),Vector2(580,548),21)
 	help.vertical_alignment=VERTICAL_ALIGNMENT_TOP
-	help.text="\n水车村  /  旅人图鉴     v0.8.5\n\n向西出村挑战史莱姆   ·   Q 冻结后挥剑可碎冰\nWASD 移动   ·   Shift 奔跑   ·   空格 闪避\n右键行走   ·   左键交互或挥剑   ·   Q 冰晶\nN 前往矿井   ·   E 晶潮靴   ·   G 交互   ·   Tab 地图\nB 行囊   ·   I 遗物   ·   J 公会   ·   K 天赋   ·   Z 收剑"
+	help.text="\n水车村  /  旅人图鉴     v0.8.5\n\n向西出村挑战史莱姆   ·   Q 冻结后挥剑可碎冰\nWASD 移动   ·   Shift 奔跑   ·   空格 闪避\n右键行走   ·   左键交互或挥剑   ·   Q 冰晶\nL 柳津   ·   N 矿井   ·   E 晶潮靴   ·   G 交互   ·   Tab 地图\nB 行囊   ·   I 遗物   ·   J 公会   ·   K 天赋   ·   Z 收剑"
 	save_status=badge(menu,Vector2(375,356),Vector2(530,54),17)
 	action_button(menu,"保存    F5",Vector2(395,566),Vector2(238,48),save_journey.bind(false))
 	action_button(menu,"读取    F9",Vector2(647,566),Vector2(238,48),save_journey.bind(true))
@@ -121,6 +126,8 @@ func _ready():
 	restart()
 	if "--check-village" in OS.get_cmdline_user_args():
 		verify.call_deferred()
+	elif "--liujin-road" in OS.get_cmdline_user_args():
+		goto_point(Trip.Path.GATE,ROAD)
 
 func action_button(parent:Node,caption:String,at:Vector2,box:Vector2,action:Callable):
 	var b=Button.new()
@@ -148,6 +155,7 @@ func open_bag():
 func save_journey(read:bool):
 	var result:String=journal.load_latest(self) if read else journal.save(self)
 	if paused: save_status.text=result
+	elif trip.active: trip.tell(result)
 	else: battle.say(result,3.9)
 
 func toggle_menu():
@@ -181,6 +189,7 @@ func badge(parent:Node,at:Vector2,box:Vector2,px:int)->Label:
 	return label
 
 func restart():
+	trip.leave(self)
 	atlas.close()
 	beacons.reset()
 	mine.leave()
@@ -230,6 +239,10 @@ func restart():
 	refresh()
 
 func _unhandled_input(e):
+	if trip.active and not paused:
+		if not (e is InputEventKey and e.keycode in [KEY_ESCAPE,KEY_F5,KEY_F9,KEY_M]):
+			trip.input(self,e)
+			return
 	if atlas.visible:
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_TAB,KEY_ESCAPE]: atlas.close()
 		return
@@ -265,6 +278,9 @@ func _unhandled_input(e):
 				audio.volume_db=-80 if sounds.muted else 0
 				msg="音效已关闭" if sounds.muted else "音效已开启"
 				expiry=time+1.6
+			KEY_L:
+				if not paused and not inside and not sprite.is_busy() and beacons.active<0:
+					goto_point(Trip.Path.GATE,ROAD)
 			KEY_N:
 				if not paused and not inside and not sprite.is_busy():
 					goto_point(DOORS[3],6)
@@ -351,6 +367,7 @@ func goto_point(goal:Vector2,action:int):
 	mark(goal,Color("a6ffe9"))
 
 func target_for(i:int)->Vector2:
+	if i==ROAD: return Trip.Path.GATE
 	if i>=12: return beacons.POINTS[i-12]
 	if mine.active and i==11: return mine.CHEST
 	if inside: return EXIT
@@ -372,6 +389,7 @@ func update_pointer():
 			if absf(d.x)<size.x and d.y<2 and d.y> -size.y: hover=i+3
 		for i in 3:
 			if not taken[i] and p.distance_to(PAGES[i]-Vector2(0,18))<32: hover=i
+		if beacons.active<0 and p.distance_to(Trip.Path.GATE-Vector2(0,69))<49: hover=ROAD
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hover>=0 or vitals.hit_button(pointer)>=0 else Input.CURSOR_ARROW)
 
 func face(d:Vector2):
@@ -496,7 +514,11 @@ func _process(elapsed:float):
 	var delta:=minf(elapsed,.065)
 	time+=delta
 	walk=false
+	if trip.active:
+		trip.tick(self,delta)
+		return
 	if battle.down<=0.: control(delta)
+	if trip.active: return
 	weather.update(self,delta)
 	sounds.update(self)
 	sprite.outdoors=not inside and weather.rain<.22
@@ -519,6 +541,7 @@ func _process(elapsed:float):
 func nearby()->int:
 	if mine.active and mine.stage==2 and hero.position.distance_to(mine.CHEST)<85: return 11
 	if inside: return 3 if hero.position.distance_to(EXIT)<90 else -1
+	if beacons.active<0 and hero.position.distance_to(Trip.Path.GATE)<82: return ROAD
 	for i in 3:
 		if hero.position.distance_to(beacons.POINTS[i]-Vector2(0,40))<105: return 12+i
 	for i in 3:
@@ -557,6 +580,10 @@ func change_room(enter:bool):
 
 func interact():
 	var i=nearby()
+	if i==ROAD:
+		trip.enter(self)
+		trip.auto_dir=1
+		return
 	if i>=12:
 		beacons.start(i-12)
 		return
@@ -591,6 +618,7 @@ func interact():
 	expiry=time+3.3
 
 func action_name(i:int)->String:
+	if i==ROAD: return "沿东北驿道前往烟雨柳津"
 	if i>=12: return "打开传送地图" if beacons.lit[i-12] else "挑战"+beacons.TITLES[i-12]
 	if mine.active: return "开启宝箱" if i==11 else "返回北林"
 	if inside: return "离开磨坊"
@@ -634,7 +662,7 @@ func refresh():
 	elif delivered: hint.text="自由探索    ·    已发现北林旧矿洞" if found_cave else "向西出村挑战史莱姆   ·   沿药铺门前小路往北寻找旧矿洞"
 	elif not inside and p.distance_to(battle.foes[0].position)<116: hint.text="稻草陪练   ·   左键三连击   ·   Q 冻结后挥剑可触发碎冰"
 	elif battle.heat>.1: hint.text="左键连击   ·   Q 冻结   ·   空格闪避   ·   X 静坐恢复"
-	elif time<9: hint.text="WASD 或右键移动   ·   左键交互或挥剑   ·   N 矿井   ·   Tab 地图   ·   K 天赋"
+	elif time<9: hint.text="WASD 或右键移动   ·   左键交互或挥剑   ·   L 柳津   ·   N 矿井   ·   Tab 地图"
 	elif n==3: hint.text="前往桥东侧的水车磨坊，交还订单"
 	else:
 		var remaining=[]

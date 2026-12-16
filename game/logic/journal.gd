@@ -9,7 +9,7 @@ func collect(s)->Dictionary:
 	var enemies:Array=[]
 	for f in s.mine.outside:
 		enemies.append([f.hp,f.respawn])
-	return {
+	var data:={
 		"format":FORMAT,"orders":s.taken.duplicate(),"delivered":s.delivered,"cave":s.found_cave,
 		"health":s.battle.health,"mana":s.battle.mana,"coins":s.battle.coins,"kills":s.battle.killed,
 		"owned":s.bag.owned,"worn":s.bag.equipped,"hidden":s.bag.concealed,"hair":s.bag.hair,
@@ -17,6 +17,11 @@ func collect(s)->Dictionary:
 		"mode":s.weather.mode,"rain":s.weather.rain,"cloud":s.weather.cloud,"enemies":enemies,
 		"beacons":s.beacons.lit.duplicate(),"spring_cd":s.beacons.cooldown,"talents":s.talents.pack(),"relics":s.relics.pack(),"stage":s.mine.stage,"boots":s.mine.worn,"indoor":s.inside and not s.mine.active,"x":1680 if s.mine.active else s.hero.position.x,"y":-680 if s.mine.active else s.hero.position.y,"dir":s.facing,"flip":s.sprite.flip_h
 	}
+	if s.trip.active:
+		data.x=s.trip.path.GATE.x
+		data.y=s.trip.path.GATE.y
+		data.liujin=[s.trip.in_town,s.hero.position.x,s.hero.position.y]
+	return data
 
 func valid(s,d:Variant)->bool:
 	if not d is Dictionary or d.get("format")!=FORMAT: return false
@@ -52,6 +57,7 @@ func valid(s,d:Variant)->bool:
 			if typeof(n) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(n): return false
 		if e[0]<0 or e[0]>1000000 or e[1]<0. or e[1]>90.: return false
 		if (e[0]==0)!=(e[1]>0.): return false
+	if d.has("liujin") and (d.indoor or not s.trip.path.valid(d.liujin)): return false
 	if d.indoor: return s.Ground.ROOM.has_point(Vector2(d.x,d.y)) or Rect2(556,574,168,105).has_point(Vector2(d.x,d.y))
 	return s.ground.allows(Vector2(d.x,d.y))
 
@@ -151,4 +157,5 @@ func load_latest(s)->String:
 	s.animate(false)
 	s.expiry=0.
 	s.vitals.queue_redraw()
+	if d.has("liujin"): s.trip.enter(s,d.liujin[0],Vector2(d.liujin[1],d.liujin[2]))
 	return "已读取旅程   ·   位置、装备与订单已恢复"

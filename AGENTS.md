@@ -21,6 +21,7 @@
 
 | 工作 | game/logic 下的入口 |
 |---|---|
+| 柳津驿道与城内通行 | village.gd、atlas.gd、liujin_trip.gd、liujin_path.gd、liujin_road.gd 与同名着色器、journal.gd。图形回归运行 qa/liujin_trip_check.gd |
 | [烟雨柳津空景](docs/JIANGNAN.md) | ../jiangnan.tscn、../assets/environment/jiangnan_wide.png、jiangnan.gd、jiangnan_art.gd、jiangnan_climate.gd、jiangnan_wind.gd 与 jiangnan.gdshader |
 | 输入、场景调度、HUD | village.gd、vitals.gd |
 | 地图、碰撞、星碑、矿井 | terrain.gd、ground.gd、atlas.gd、beacons.gd、mine.gd |

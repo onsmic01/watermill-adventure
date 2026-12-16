@@ -14,7 +14,7 @@ New-Item -Type Directory -Force "$project/logic","$project/config" | Out-Null
 tar -xf $zip -C $project --strip-components 1 Gut-9.6.1/addons/gut
 if ($LASTEXITCODE) { throw 'Cannot extract GUT' }
 Set-Content "$project/project.godot" "config_version=5`n[application]`nconfig/name=`"WatermillProgressQA`""
-foreach ($file in 'talents','rules','relics') {
+foreach ($file in 'talents','rules','relics','liujin_path') {
     Copy-Item "$PSScriptRoot/../game/logic/$file.gd" "$project/logic"
 }
 Copy-Item "$PSScriptRoot/../game/config/stats.json" "$project/config"

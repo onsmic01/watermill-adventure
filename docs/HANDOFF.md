@@ -9,7 +9,8 @@
 | 模块 | 可运行内容 | 边界 |
 |---|---|---|
 | [主游戏 v0.8.5](https://github.com/onsmic01/watermill-adventure/tree/v0.8.5) | 水车村、河谷、矿井、任务、战斗、装备和存读档，打开 game 工程后按 F5 | 原版入口不变 |
-| [烟雨柳津 03](JIANGNAN.md) · [首版 PR #16](https://github.com/onsmic01/watermill-adventure/pull/16) | 晴天日照、树影与云隙光，5016×1882，R 全景、F 老街。空景、昼夜、晴阴雨雾、灯影、波纹和环境音。N 切时辰，T 切天气，空格恢复自动，H 隐藏界面 | 无玩家、NPC、碰撞、寻路或主地图连接 |
+| [东北驿道](JIANGNAN.md) | 主游戏 L 或 Tab 右上入口，经过北林驿道到柳津西口，支持步行和存读档 | 观景分区，沿用主游戏旅人，无 NPC 或战斗 |
+| [烟雨柳津 03](JIANGNAN.md) · [首版 PR #16](https://github.com/onsmic01/watermill-adventure/pull/16) | 晴天日照、树影与云隙光，5016×1882，R 全景、F 老街。空景、昼夜、晴阴雨雾、灯影、波纹和环境音。N 切时辰，T 切天气，空格恢复自动，H 隐藏界面 | F6 空景无人，主游戏复用其底图与环境层 |
 | [独立试装间 R5](OPENBONE.md) · [PR #15](https://github.com/onsmic01/watermill-adventure/pull/15) | 48×64 男女、八向动作、四套原型与换装。R2 至 R5 依次处理弯肘与握点、斜向遮挡、南向挥剑和施法 | 等待负责人复验，保留升级版 2C 和脚底锚点 (24,64) |
 | [溪光样稿](WEAPONS.md) · [PR #12](https://github.com/onsmic01/watermill-adventure/pull/12) | 四组 PNG、SVG 和独立检查图 | 仍是美术候选，未装备给人物 |
 
@@ -37,4 +38,4 @@ pwsh -File qa/check-jiangnan.ps1 -Godot $g -Capture
 pwsh -File qa/check.ps1 -WithGut -Godot $g
 ```
 
-任务改动后运行 `pwsh -File qa/check-handoff.ps1` 核对暂存区，提交后用 `-Revision HEAD` 再核对。人物修改另跑 `qa/check-bone.ps1` 并实看慢放和逐帧。未获明确验收前，保留各独立入口，不改主游戏战斗、地图、镜头和存档。
+任务改动后运行 `pwsh -File qa/check-handoff.ps1` 核对暂存区，提交后用 `-Revision HEAD` 再核对。人物修改另跑 `qa/check-bone.ps1` 并实看慢放和逐帧。保留各独立入口，未经明确验收不得把 OpenBone 接入主游戏。

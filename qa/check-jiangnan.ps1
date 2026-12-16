@@ -39,7 +39,7 @@ try {
     Copy-Item game/logic/jiangnan* "$stage/logic"
     Copy-Item game/jiangnan.tscn $stage
     $project = (Get-Content game/project.godot -Raw).Replace('res://village.tscn','res://jiangnan.tscn').Replace('水车村 · 风里的订单','水车村 · 烟雨柳津').Replace('0.8.5','0.3.0')
-    $preset = (Get-Content game/export_presets.cfg -Raw).Replace('Watermill-0.8.5/Watermill.exe','Liujin-03/Liujin.exe').Replace('Watermill','Liujin').Replace('0.8.5.0','0.3.0.0').Replace('config/*.json,bezier-easing-LICENSE.txt','')
+    $preset = (Get-Content game/export_presets.cfg -Raw).Replace('Watermill-0.8.5/Watermill.exe','Liujin-03/Liujin.exe').Replace('Watermill','Liujin').Replace('0.8.5.0','0.3.0.0').Replace('config/*.json,bezier-easing-LICENSE.txt,jiangnan-LICENSE.txt','')
     Set-Content "$stage/project.godot" $project -Encoding utf8NoBOM
     Set-Content "$stage/export_presets.cfg" $preset -Encoding utf8NoBOM
     $exe = Join-Path $out 'Liujin.exe'
