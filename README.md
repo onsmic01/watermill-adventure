@@ -8,6 +8,10 @@
 
 每个任务单独开分支。每次改完在接力日志末尾追加记录，更新进度表，测试通过后再经 PR 合并。当前可回退版本为 [v0.8.3](https://github.com/onsmic01/watermill-adventure/tree/v0.8.3)。
 
+## 烟雨柳津 · 独立空景预览
+
+双击根目录的 `烟雨柳津.cmd`，或在 Godot 4.8 打开 `game/jiangnan.tscn` 按 F6。脚本优先启动本地独立包，未打包时使用 tools 下的引擎或 PATH 中的 godot。N 切换时辰，T 切换天气，空格恢复自动，H 显隐界面。详见[实机图和导出步骤](docs/JIANGNAN.md)。不载入玩家或 NPC，不读写存档。
+
 ## 从源码开始
 
 用 Godot 4.8 标准版导入 `game/project.godot`，等待资源导入完成后按 F5 运行。仓库包含游戏源码、运行素材、配置表与测试工具。引擎、历史包、试玩 EXE 和本地存档不随源码分发。AI 接手请先读 [AGENTS.md](AGENTS.md)。
