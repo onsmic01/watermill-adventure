@@ -1,0 +1,143 @@
+extends SceneTree
+var town
+var failures:=0
+var checks:=0
+var captures:=0
+var folder:=""
+func _initialize():
+	run.call_deferred()
+
+func expect(ok:bool,note:String):
+	checks+=1
+	if not ok:
+		print("FAIL ",note)
+		failures+=1
+
+func press(code:Key):
+	var e:=InputEventKey.new()
+	e.pressed=true
+	e.keycode=code
+	town._unhandled_input(e)
+
+func test_camera():
+	for node in town.get_children():
+		expect(not (node is Sprite2D or node is CharacterBody2D),"no character sprite")
+	var center:=root.get_visible_rect().size*.5
+	town.magnify(2.,center)
+	var from:Vector2=town.cam.position
+	var drag:=InputEventMouseMotion.new()
+	drag.button_mask=MOUSE_BUTTON_MASK_LEFT
+	drag.relative=Vector2(40,60)
+	town._unhandled_input(drag)
+	expect(town.cam.position.x<from.x and town.cam.position.y<from.y,"drag")
+	for dir in [Vector2.ONE,Vector2(-1,1),Vector2(1,-1),-Vector2.ONE]:
+		town.pan(dir*10000.)
+		var half:Vector2=center/town.cam.zoom
+		var low:Vector2=town.cam.position-half
+		var high:Vector2=town.cam.position+half
+		expect(low.x>=-.01 and low.y>=-.01 and high.x<=1672.01 and high.y<=941.01,"pan limits")
+	press(KEY_R)
+	expect(town.cam.position.is_equal_approx(town.SIZE*.5),"reset")
+	expect(is_equal_approx(town.cam.zoom.x,town.fit()),"fit")
+	press(KEY_H)
+	expect(not town.guide_enabled,"clean view")
+	press(KEY_H)
+
+func test_climate():
+	var c=town.climate
+	c.resume()
+	c.hour=10.
+	c.weather=0
+	for i in 2400:
+		c.tick(.1)
+		if i in [100,500,1000,1500,2000]: expect(c.weather==int((i+1)/480)%4,"weather "+str(i))
+		if i==1199: expect(c.night>.99,"night")
+		if i==1799: expect(c.night>.99,"night after midnight")
+	expect(absf(c.hour-10.)<.01,"24h loop")
+	for hour in [17.75,22.,5.75,10.]:
+		press(KEY_N)
+		for i in 160: c.tick(.033)
+		expect(c.hour==hour and c.manual_time,"manual time "+str(hour))
+	c.weather=0
+	for sky in [Vector3.RIGHT,Vector3.UP,Vector3.BACK,Vector3.ZERO]:
+		press(KEY_T)
+		for i in 80: town.advance(.033)
+		expect(c.sky==sky and c.manual_weather,"manual weather "+str(sky))
+		expect(town.breeze.rain==sky.x,"rain intensity")
+		expect(town.rain.volume_db<=-79.,"muted rain")
+	press(KEY_M)
+	press(KEY_T)
+	for i in 60: town.advance(.033)
+	expect(town.rain.volume_db>-16.,"rain audio")
+	press(KEY_M)
+	press(KEY_SPACE)
+	expect(not c.manual_time and not c.manual_weather,"auto")
+	c.hour=23.999
+	c.tick(.03)
+	expect(c.clock_text()=="00:00","midnight")
+
+func picture(label:String,hour:float,w:int,point:Vector2,zoom:float,ui:=false):
+	var c=town.climate
+	c.manual_time=true
+	c.manual_weather=true
+	c.hour=hour
+	c.weather=w
+	c.tick(2.)
+	town.clock=12.3
+	town.cam.zoom=Vector2.ONE*maxf(zoom,town.fit())
+	town.guide_enabled=ui
+	town.pan(point)
+	for i in 4:
+		town.advance(.033)
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var pic=root.get_texture().get_image()
+	expect(pic.save_png(folder+label+".png")==OK,"capture "+label)
+	captures+=1
+
+func timelapse():
+	# Capture actual engine frames. Only weather and sun are accelerated.
+	root.size=Vector2i(800,450)
+	root.content_scale_size=Vector2i(1280,720)
+	var path:=folder+"sequence/"
+	DirAccess.make_dir_recursive_absolute(path)
+	var c=town.climate
+	town.guide_enabled=false
+	town.reset_view()
+	c.sky=Vector3.ZERO
+	for i in 120:
+		c.hour=fposmod(10.+i*.2,24.)
+		c.weather=0 if i<9 else (1 if i<30 else (3 if i<55 else (1 if i<83 else (2 if i<111 else 0))))
+		c.tick(.12)
+		town.advance(.05)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var frame=root.get_texture().get_image()
+		expect(frame.save_png(path+"%03d.png"%i)==OK,"frame "+str(i))
+
+func run():
+	var record:bool="--capture" in OS.get_cmdline_user_args()
+	folder=ProjectSettings.globalize_path("res://../qa/local/town/")
+	DirAccess.make_dir_recursive_absolute(folder)
+	if record: root.size=Vector2i(1280,720)
+	town=load("res://jiangnan.tscn").instantiate()
+	root.add_child(town)
+	town.set_process(false)
+	press(KEY_M)
+	test_camera()
+	test_climate()
+	if record:
+		await picture("overcast",10.,0,town.SIZE*.5,.76)
+		await picture("rain",13.,1,town.SIZE*.5,.76)
+		await picture("mist",6.,2,town.SIZE*.5,.76)
+		await picture("sun",11.5,3,town.SIZE*.5,.76)
+		await picture("dusk",17.75,3,town.SIZE*.5,.76)
+		await picture("lanterns",22.,0,town.SIZE*.5,.76)
+		await picture("landing",21.5,1,Vector2(603,859),1.12)
+		await picture("steps",14.,0,Vector2(350,514),1.42,true)
+		root.size=Vector2i(1672,941)
+		root.content_scale_size=Vector2i(1672,941)
+		await picture("liujin",10.,0,town.SIZE*.5,1.,false)
+	if record and "--sequence" in OS.get_cmdline_user_args(): await timelapse()
+	print("JIANGNAN_TEST ",failures==0," checks=",checks," captures=",captures," failures=",failures)
+	quit(int(failures>0))

@@ -12,7 +12,7 @@
 
 ## 设计约束
 
-- 固定 2D 斜俯视。草地偏绿，光照温暖，保留水车村早期画风与角色比例。角色基础图格 48×64，脚底锚点 (24,64)。换装、发色、男女模板和八向站姿要兼容。移动、背身挥击、施法都需检查关节连接，勿拉长四肢。
+- 各场景统一固定 2D 斜俯视，以 game/assets/environment/village.png 的屋面、立面与地面关系为参照。保持真实像素，各地区可有不同画风与色调。底图一律留空，不画入玩家、NPC、剪影或人物倒影。人物后续作为独立节点添加。保留水车村早期画风与角色比例。角色基础图格 48×64，脚底锚点 (24,64)。换装、发色、男女模板和八向站姿要兼容。移动、背身挥击、施法都需检查关节连接，勿拉长四肢。
 - 保留资源、数值配置、逻辑三层。美术音频放 game/assets，数值改 game/config/stats.json 并检查 rules.gd，逻辑在 game/logic。不要用编辑器缓存取代源文件。新增资源应提交对应 .import，新增脚本保留 .uid。
 - 游戏以冒险、装备特效和搭配为主，职业由玩法组合形成。无年龄寿命、宝石镶嵌或旋转视角。常规天赋上限五个，可由特殊天赋突破。
 - 长期方向是固定大陆、三座大城、魔法与上古遗迹，正反阵营和出生身份可选择或随机。计划最多八人同世界，每人一个绑定角色，支持后加入、可调 PvP、禁止跨阵营组队。剧情从简。家园仍待定。不要把这些规划写成已完成功能。
@@ -21,6 +21,7 @@
 
 | 工作 | game/logic 下的入口 |
 |---|---|
+| [烟雨柳津空景](docs/JIANGNAN.md) | ../jiangnan.tscn、jiangnan.gd、jiangnan_art.gd、jiangnan_climate.gd、jiangnan_wind.gd 与 jiangnan.gdshader |
 | 输入、场景调度、HUD | village.gd、vitals.gd |
 | 地图、碰撞、星碑、矿井 | terrain.gd、ground.gd、atlas.gd、beacons.gd、mine.gd |
 | 冰蓝剑与武器工坊 | ice_blade.gd、equipped_art.gd、weapon_lab.gd，先读 [武器与模型分工](docs/WEAPONS.md) |
