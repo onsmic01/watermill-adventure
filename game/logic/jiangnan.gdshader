@@ -38,8 +38,11 @@ void fragment(){
 	col+=amber*gold*soft*(.21+.79*side)*(.045+.44*base.r)*(1.-UV.y*.60);
 
 	// Keep every tile, mooring post and reflected silhouette fixed on the pixel grid.
-	float water=step(624.,p.y)*step(p.y,821.)*smoothstep(96.,242.,p.x)*smoothstep(106.,167.,1672.-p.x);
-	water*=1.-step(392.,p.x)*step(p.x,725.)*step(p.y,679.);
+	float water=step(1565.,p.y)*step(p.y,1758.);
+	water*=1.-step(600.,p.x)*step(p.x,1060.);
+	water*=1.-step(2000.,p.x)*step(p.x,2410.)*step(p.y,1631.);
+	water*=1.-step(4480.,p.x)*step(p.x,4920.)*step(p.y,1620.);
+	water*=1.-step(1659.,p.y)*max(step(abs(p.x-1672.),285.),step(abs(p.x-3344.),170.));
 	vec2 q=floor(p/vec2(4.,2.));
 	float wave=sin(q.y*8.3+q.x*.32+phase*1.73+sin(q.x*.21-phase*.76));
 	float glint=step(.81,wave)*step(.48,hash(floor(q/vec2(6.,1.))));
@@ -53,8 +56,8 @@ void fragment(){
 	col+=vec3(1.,.52,.17)*on*fire*(.20*lamps.r+.37*lamps.g);
 	col+=vec3(1.,.58,.18)*on*lamps.b*(.03+.63*warm+.32*glint*water+.19*base.r);
 	// Height-dependent haze leaves the foreground path and silhouettes legible.
-	float high=1.-smoothstep(0.,515.,p.y);
-	float low=1.-smoothstep(0.,109.,abs(p.y-657.+drift*54.));
+	float high=1.-smoothstep(0.,1350.,p.y);
+	float low=1.-smoothstep(0.,109.,abs(p.y-1598.+drift*54.));
 	float mist=fog*(.085+.39*high+.21*low+.22*drift);
 	mist+=rain*(.12*high+.045*drift);
 	vec3 air=mix(vec3(.82,.86,.86),vec3(.22,.33,.46),night);

@@ -21,7 +21,7 @@
 
 | 工作 | game/logic 下的入口 |
 |---|---|
-| [烟雨柳津空景](docs/JIANGNAN.md) | ../jiangnan.tscn、jiangnan.gd、jiangnan_art.gd、jiangnan_climate.gd、jiangnan_wind.gd 与 jiangnan.gdshader |
+| [烟雨柳津空景](docs/JIANGNAN.md) | ../jiangnan.tscn、../assets/environment/jiangnan_wide.png、jiangnan.gd、jiangnan_art.gd、jiangnan_climate.gd、jiangnan_wind.gd 与 jiangnan.gdshader |
 | 输入、场景调度、HUD | village.gd、vitals.gd |
 | 地图、碰撞、星碑、矿井 | terrain.gd、ground.gd、atlas.gd、beacons.gd、mine.gd |
 | 冰蓝剑与武器工坊 | ice_blade.gd、equipped_art.gd、weapon_lab.gd，先读 [武器与模型分工](docs/WEAPONS.md) |

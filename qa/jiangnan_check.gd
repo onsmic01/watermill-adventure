@@ -22,6 +22,9 @@ func press(code:Key):
 func test_camera():
 	for node in town.get_children():
 		expect(not (node is Sprite2D or node is CharacterBody2D),"no character sprite")
+	expect(town.SIZE==Vector2(5016,1882),"world dimensions")
+	expect(town.view.MAP.get_size()==town.SIZE,"native pixels")
+	expect(town.cam.position.is_equal_approx(town.STREET),"old street")
 	var center:=root.get_visible_rect().size*.5
 	town.magnify(2.,center)
 	var from:Vector2=town.cam.position
@@ -35,10 +38,13 @@ func test_camera():
 		var half:Vector2=center/town.cam.zoom
 		var low:Vector2=town.cam.position-half
 		var high:Vector2=town.cam.position+half
-		expect(low.x>=-.01 and low.y>=-.01 and high.x<=1672.01 and high.y<=941.01,"pan limits")
+		expect(low.x>=-.01 and low.y>=-.01 and high.x<=5016.01 and high.y<=1882.01,"pan limits")
 	press(KEY_R)
 	expect(town.cam.position.is_equal_approx(town.SIZE*.5),"reset")
 	expect(is_equal_approx(town.cam.zoom.x,town.fit()),"fit")
+	expect(town.SIZE.x*town.fit() <= center.x*2.+.01 and town.SIZE.y*town.fit() <= center.y*2.+.01,"full width")
+	press(KEY_F)
+	expect(town.cam.position.is_equal_approx(town.STREET),"return to street")
 	press(KEY_H)
 	expect(not town.guide_enabled,"clean view")
 	press(KEY_H)
@@ -121,23 +127,30 @@ func run():
 	DirAccess.make_dir_recursive_absolute(folder)
 	if record: root.size=Vector2i(1280,720)
 	town=load("res://jiangnan.tscn").instantiate()
+	if not town.has_method('advance'):
+		quit(1)
+		return
 	root.add_child(town)
 	town.set_process(false)
 	press(KEY_M)
 	test_camera()
 	test_climate()
 	if record:
-		await picture("overcast",10.,0,town.SIZE*.5,.76)
-		await picture("rain",13.,1,town.SIZE*.5,.76)
-		await picture("mist",6.,2,town.SIZE*.5,.76)
-		await picture("sun",11.5,3,town.SIZE*.5,.76)
-		await picture("dusk",17.75,3,town.SIZE*.5,.76)
-		await picture("lanterns",22.,0,town.SIZE*.5,.76)
-		await picture("landing",21.5,1,Vector2(603,859),1.12)
-		await picture("steps",14.,0,Vector2(350,514),1.42,true)
+		await picture("overcast",10.,0,town.STREET,.76)
+		await picture("rain",13.,1,town.STREET,.76)
+		await picture("mist",6.,2,town.STREET,.76)
+		await picture("sun",11.5,3,town.STREET,.76)
+		await picture("dusk",17.75,3,town.STREET,.76)
+		await picture("lanterns",22.,0,town.STREET,.76)
+		await picture("landing",21.5,1,Vector2(4630,1570),1.12)
+		await picture("steps",14.,0,Vector2(830,1460),1.42,true)
 		root.size=Vector2i(1672,941)
 		root.content_scale_size=Vector2i(1672,941)
-		await picture("liujin",10.,0,town.SIZE*.5,1.,false)
+		await picture("liujin",10.,0,town.STREET,1.,false)
+		await picture("wide",10.,0,town.SIZE*.5,0.)
+		await picture("night",22.,0,town.SIZE*.5,0.)
+		for i in 3:
+			await picture("north"+str(i),13.,1,Vector2(836+i*1672,470.5),1.)
 	if record and "--sequence" in OS.get_cmdline_user_args(): await timelapse()
 	print("JIANGNAN_TEST ",failures==0," checks=",checks," captures=",captures," failures=",failures)
 	quit(int(failures>0))

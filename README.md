@@ -4,7 +4,7 @@
 
 **[跨电脑交接与下一位 AI 提示词](docs/HANDOFF.md)** · [Windows 试玩包、动图和对照资料](https://github.com/onsmic01/watermill-adventure/releases/tag/handoff-567ef14)
 
-[烟雨柳津](docs/JIANGNAN.md)已完成第一版独立空景。[OpenBone 人物系统](docs/OPENBONE.md)的独立试装间 R5 已修正南向魔杖施法，等待负责人复验，主游戏仍为 v0.8.5。
+[烟雨柳津](docs/JIANGNAN.md)已完成第二版独立空景，宽高分别为首版的三倍和两倍。[OpenBone 人物系统](docs/OPENBONE.md)的独立试装间 R5 已修正南向魔杖施法，等待负责人复验，主游戏仍为 v0.8.5。
 
 [游戏目标与进度表](docs/GAME.md) · [接力日志](docs/HISTORY.md) · [分支、验收及回退](docs/WORKFLOW.md) · [AI 工作约定](AGENTS.md)
 
@@ -12,7 +12,7 @@
 
 ## 烟雨柳津 · 独立空景预览
 
-双击根目录的 `烟雨柳津.cmd`，或在 Godot 4.8 打开 `game/jiangnan.tscn` 按 F6。脚本优先启动本地独立包，未打包时使用 tools 下的引擎或 PATH 中的 godot。N 切换时辰，T 切换天气，空格恢复自动，H 显隐界面。详见[实机图和导出步骤](docs/JIANGNAN.md)。不载入玩家或 NPC，不读写存档。
+双击根目录的 `烟雨柳津.cmd`，或在 Godot 4.8 打开 `game/jiangnan.tscn` 按 F6。脚本优先启动本地独立包，未打包时使用 tools 下的引擎或 PATH 中的 godot。WASD 或拖动平移，滚轮缩放，R 全景，F 老街，N 切换时辰，T 切换天气，空格恢复自动，H 显隐界面。详见[实机图和导出步骤](docs/JIANGNAN.md)。不载入玩家或 NPC，不读写存档。
 
 ## 从源码开始
 
