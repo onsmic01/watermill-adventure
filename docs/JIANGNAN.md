@@ -1,6 +1,12 @@
-# 烟雨柳津 · 东北驿道与空景预览 07
+# 烟雨柳津 · 东北驿道与空景预览 08
 
-## AI 交接 · 继续优化相邻画布
+## 第八版 · 银杏寺两端与桥头
+
+以 b3fce7e 为基线。以下图片左旧右新，原尺寸复查。A02–A03 玉兰树下的水沟收进石拱，A03–A04 用斜砌驳岸连接书院墙脚，寺前台阶落到石板。A01–B01、A02–B02 两处巷口补阶，A05–B05 覆盖模糊屋瓦。B03–B05 广场两侧修岸墙，B 排到 C 排补两处桥头与巷口，C04–C05 竹枝越过窑墙。保留旧通行与灯位，独立空景包 build/Liujin-08。
+
+[负责人标注的两处](preview/jiangnan/drains11.png) · [街巷和桥头](preview/jiangnan/streets11.png) · [台阶与花池](preview/jiangnan/quay11.png) · [八处交点](preview/jiangnan/corners11.png)
+
+## 第七版交接记录
 
 **负责人看过第 10 版后仍觉得衔接不自然，尚未验收。** 本轮目标是让玩家沿街移动时看不出画布边界。先复现，再针对具体断点动手。负责人没有指定某一条缝，下表是建议复查顺序。
 
@@ -130,7 +136,7 @@ pwsh -File qa/check-jiangnan.ps1 -Capture -Export
 pwsh -File qa/check-jiangnan.ps1 -Sequence
 ```
 
-默认无窗口检查。Capture 另存三十二张图，另存 22 张相邻边对照图，Sequence 额外保存 120 帧加速画面，均在 `qa/local/town`。需目视检查街道、船舱、窗口及倒影中是否有人物，脚本检查不能判断底图内容。Export 在 tools 的独立副本打包，只带柳津分区底图、场景脚本、水声与雨声。验证 EXE 启动及 ZIP 解压哈希。本版输出到 `build/Liujin-07` 并附许可，02 版保存在 `build/Liujin-02`，首包保存在 `build/Liujin-01`，重导出保留原包，另加时间后缀。
+默认无窗口检查。Capture 另存三十二张图，另存 22 张相邻边对照图，Sequence 额外保存 120 帧加速画面，均在 `qa/local/town`。需目视检查街道、船舱、窗口及倒影中是否有人物，脚本检查不能判断底图内容。Export 在 tools 的独立副本打包，只带柳津分区底图、场景脚本、水声与雨声。验证 EXE 启动及 ZIP 解压哈希。本版输出到 `build/Liujin-08` 并附许可，02 版保存在 `build/Liujin-02`，首包保存在 `build/Liujin-01`，重导出保留原包，另加时间后缀。
 
 ## 复现交接动图
 
