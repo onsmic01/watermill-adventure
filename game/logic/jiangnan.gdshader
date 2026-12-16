@@ -92,10 +92,10 @@ void fragment(){
 		reach+=350.*smoothstep(1340.,1395.,y)*(1.-smoothstep(1440.,1500.,y));
 		reach+=270.*smoothstep(1440.,1505.,y)*(1.-smoothstep(1760.,1825.,y));
 		reach+=105.*smoothstep(1500.,1540.,y)*(1.-smoothstep(1750.,1800.,y));
-		if(y<1330.) reach+=56.*cloud(p/65.);
+		if(y<1330.) reach=27.+irregular+cloud(p/65.)*25.;
 		alpha=1.-smoothstep(reach*.42,reach+1.,x);
 		float u=x;
-		if(y<1360.) u=abs(mod(x+23.,46.)-23.);
+		if(y<1360.) u=min(x,27.+cloud(p/41.)*22.);
 		else if(y<1450.) u=mix(x,154.+abs(mod(x,260.)-130.),smoothstep(2.,30.,x));
 		sample_uv=vec2(u,y-origin.y)*TEXTURE_PIXEL_SIZE;
 	}

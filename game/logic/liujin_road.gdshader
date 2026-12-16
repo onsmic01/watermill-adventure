@@ -3,6 +3,12 @@ uniform sampler2D lawn : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D profile : filter_linear,repeat_disable;
 uniform float span;
 uniform float brook;
+uniform vec2 country_origin;
+uniform sampler2D side_paths : filter_linear, repeat_disable;
+uniform vec4 lakes[7];
+uniform sampler2D headwater : filter_linear, repeat_disable;
+uniform vec4 valley;
+uniform vec2 town_corner;
 uniform float clock;
 uniform float sun;
 varying vec2 world;
@@ -23,7 +29,9 @@ float zone(float d,float start,float end){
 void fragment(){
 	vec2 p=floor(world/2.)*2.;
 	vec2 line=texture(profile,vec2((clamp(p.x/span,0.,1.)*4095.+.5)/4096.,.5)).rg;
-	if(p.x< -24. && p.y> -540.) discard;
+	float border=max(p.x-valley.z,valley.y-p.y);
+	if(p.x< -24. && border< -180.) discard;
+	float trail=texture(side_paths,(p-country_origin)/(vec2(textureSize(side_paths,0))*16.)).r;
 	float d=line.y;
 	float field=zone(d,4970.,6450.);
 	float rock=zone(d,3450.,4640.);
@@ -39,6 +47,20 @@ void fragment(){
 	vec3 ground=mix(lo,hi,light)+vec3(.08,.036,.0)*field;
 	float off=abs(p.y-line.x);
 	float edge=off+18.*(patch-.5)+12.*(moss-.54)+4.*grain;
+	float wild=smoothstep(400.,980.,off+max(0.,-p.x));
+	float frost=(1.-smoothstep(-5800.,-3530.,p.y+patch*490.))*wild*(1.-smoothstep(10980.,12100.,p.x));
+	float autumn=(1.-smoothstep(-1400.,1300.,p.x))*wild;
+	float wheat=smoothstep(-980.,690.,p.y)*(1.-smoothstep(12500.,16500.,p.x))*wild;
+	float marsh=smoothstep(12100.,16300.,p.x)*wild;
+	vec3 grass=mix(vec3(.19,.42,.23),vec3(.67,.79,.34),light);
+	grass=mix(grass,mix(vec3(.47,.29,.125),vec3(.9,.69,.24),light),autumn);
+	grass=mix(grass,mix(vec3(.33,.51,.54),vec3(.84,.93,.91),light),frost);
+	grass=mix(grass,mix(vec3(.17,.39,.29),vec3(.57,.76,.45),light),marsh);
+	float rows=step(.52,fract((p.y+13.*sin(p.x*.003))/19.));
+	float chaff=hash(floor(p/vec2(5.,8.)));
+	rows+=.42*(chaff-.5);
+	grass=mix(grass,mix(vec3(.55,.48,.16),vec3(.97,.84,.36),.74*light+.22*rows),wheat*smoothstep(.24,.56,patch));
+	ground=mix(ground,grass,wild);
 	float approach=smoothstep(span-980.,span-90.,p.x);
 	float width=48.+10.*sin(p.x*.007)+east*16.+rock*9.;
 	float track=1.-smoothstep(width-12.,width+12.,edge);
@@ -71,6 +93,11 @@ void fragment(){
 	vec2 pebble_uv=mod(p,vec2(23.,16.))-vec2(11.,8.)+vec2(fract(pebble*17.)*11.-5.,fract(pebble*31.)*8.-4.);
 	float radius=length(pebble_uv*vec2(1.,1.6));
 	if(pebble>.74 && (edge>width*.58 || pebble>.966) && radius<3.+pebble*2.) soil*=pebble_uv.y>0.?.77:1.13;
+	vec3 sand=mix(vec3(.77,.59,.33),vec3(.68,.74,.73),frost);
+	sand=mix(sand,vec3(.95,.76,.51),1.-smoothstep(-25.,400.,border));
+	sand=mix(sand,vec3(.98,.81,.56),1.-smoothstep(0.,250.,border));
+	sand+=.19*(patch-.45)+.11*(grain-.5)+.05*step(.76,noise(p/7.));
+	ground=mix(ground,sand,smoothstep(.09,.81,trail+(moss-.5)*.6+(grain-.5)*.19));
 	ground=mix(ground,soil,track);
 	if(abs(edge-width)<11. && grain>.76) ground*=vec3(.78,.88,.67);
 	// 花甸由疏密相间的色块组成，花瓣会随微风轻摆。
@@ -79,12 +106,16 @@ void fragment(){
 	vec2 bud=mod(p,vec2(16.,14.))-vec2(8.,7.)+vec2(fract(37.*seed)*11.-5.,fract(seed*17.)*9.-4.);
 	bud.x+=sin(clock*1.7+p.y*.03)*1.3;
 	float bloom=.74*field+grove*.55+.08;
-	if(edge>width+4. && seed<max(0.,bloom*(patch*1.9-.39))){
+	bloom=mix(bloom,.09+.6*smoothstep(.38,.76,noise(p/235.)),wild);
+	if(trail<.21 && edge>width+4. && seed<max(0.,bloom*(patch*1.9-.39))){
 		vec3 flower=mix(vec3(1.,.92,.68),vec3(1.,.57,.31),step(.56,patch));
 		flower=mix(flower,vec3(1.,.68,.81),grove);
+		flower=mix(flower,mix(vec3(.74,.6,.99),vec3(.97,.94,.74),step(.15,seed)),wild);
+		flower=mix(flower,vec3(1.,.76,.19),wheat);
+		flower=mix(flower,vec3(.94,.97,1.),frost);
 		if(length(bud-vec2(0.,3.))<3.) ground*=.66;
 		if(length(bud)<2.9) ground=flower;
-		if(length(bud)<1.3) ground=vec3(.96,.65,.16);
+		if(length(bud)<1.3) ground=mix(vec3(.96,.65,.16),vec3(.85,.94,1.),frost);
 	}
 	// 溪水与两岸碎石，桥下收窄。
 	float water=abs(p.x-brook+sin(p.y*.019)*19.+sin(p.y*.007)*36.)+moss*20.;
@@ -108,6 +139,32 @@ void fragment(){
 		pad+=vec2(fract(r*15.)*10.-5.,r*7.-3.);
 		if(r>.57 && depth<54. && length(pad*vec2(1.,1.5))<10.) ground=vec3(.34,.55,.14)+.21*step(pad.y,-3.);
 	}
+	// 同一组椭圆和岸线函数供地图与落点校验使用。
+	float shore=9999.;
+	for(int i=0;i<7;i++){
+		vec4 lake=lakes[i];
+		vec2 delta=p-lake.xy;
+		shore=min(shore,length(delta*vec2(lake.w/lake.z,1.))-lake.w);
+	}
+	shore+=23.*sin(p.x*.009)+15.*sin(p.y*.014);
+	if(p.y<valley.y+180. && p.y> -3430.){
+		vec2 section=texture(headwater,vec2(.5,(p.y-valley.y+2880.)/3072.)).rg;
+		shore=min(shore,abs(p.x-section.x)-section.y);
+	}
+	if(shore<44.){
+		float rim=shore+(patch-.5)*14.;
+		float wave=noise(p/vec2(36.,9.)+vec2(clock*.31,clock*.61));
+		vec3 lake=mix(vec3(.065,.29,.40),vec3(.21,.71,.65),smoothstep(-230.,0.,shore));
+		lake+=.12*wave+.31*step(.84,wave)+.2*step(-4.,rim);
+		if(p.x<0.){
+			float waterlight=.25+.35*wave+.34*(moss-.5)+.28*(grain-.5);
+			vec3 deep=mix(vec3(.006,.26,.36),vec3(.03,.816,.721),waterlight);
+			deep+=.39*step(.87,wave);
+			lake=mix(lake,deep,smoothstep(valley.y-380.,valley.y+48.,p.y));
+		}
+		vec3 grit=mix(vec3(.44,.39,.27),vec3(.85,.82,.6),moss+grain*.22);
+		ground=mix(mix(lake,grit,smoothstep(-1.,2.,rim)),ground,smoothstep(9.,39.,rim));
+	}
 	float clear=noise((p+vec2(clock*7.,0.))/vec2(226.,155.));
 	float canopy=noise(p/vec2(66.,49.)+vec2(sin(clock*.8+p.y*.02)*.04,0.));
 	float cool=shade*(1.-smoothstep(.31,.53,canopy*.43+clear*.57));
@@ -117,17 +174,22 @@ void fragment(){
 	float west=span-p.x;
 	float bank_y=p.y-line.x;
 	float inlet=abs(bank_y-224.)+max(west-40.,0.)*.31+noise(p/23.)*9.;
-	if(west<390. && inlet<147.){
+	if(west>=0. && west<390. && inlet<147.){
 		vec3 pool=mix(vec3(.13,.24,.21),vec3(.31,.41,.32),noise(p/vec2(46.,8.)+clock*.24));
 		pool+=.19*step(.82,noise(p/vec2(21.,4.)-clock*.46));
 		vec3 wall=slab*vec3(.61,.65,.60);
 		ground=mix(mix(pool,wall,smoothstep(83.,92.,inlet)),ground,smoothstep(117.,147.,inlet));
 	}
-	if(west<530.) ground*=mix(vec3(.86,.91,.93),vec3(1.),smoothstep(0.,500.,west));
+	if(west>=0. && west<530.) ground*=mix(vec3(.86,.91,.93),vec3(1.),smoothstep(0.,500.,west));
 	// 路肩先从北林小径长出，越过旧地图边界前完全覆盖旧草地。
-	float border=max(p.x-948.,-788.-p.y);
+	// 南街从青砖过渡到林间的土路。
+	vec2 south=p-town_corner;
+	if(south.x> -200. && south.y> -5.){
+		float apron=1.-smoothstep(44.,220.,south.y+(patch-.5)*68.);
+		ground=mix(ground,blue,apron*smoothstep(-200.,5.,south.x));
+	}
 	float fork=smoothstep(-22.,96.,p.x+patch*22.)*(1.-smoothstep(34.+max(0.,p.x)*.45,127.+max(0.,p.x)*.86,edge));
 	ground=mix(ground,soil,(1.-smoothstep(10.,155.,p.x))*(1.-smoothstep(25.,52.,edge)));
-	float blend=max(fork,smoothstep(-248.,-12.,border));
+	float blend=max(fork,smoothstep(-180.,-8.,border));
 	COLOR=vec4(ground*light_color,blend);
 }

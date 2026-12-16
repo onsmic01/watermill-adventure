@@ -1,7 +1,7 @@
 @echo off
 setlocal
-if exist "%~dp0build\LiujinRoad-10\Watermill.exe" (
-    start "" "%~dp0build\LiujinRoad-10\Watermill.exe"
+if exist "%~dp0build\LiujinRoad-11\Watermill.exe" (
+    start "" "%~dp0build\LiujinRoad-11\Watermill.exe"
     exit /b 0
 )
 set "engine=%~dp0tools\Godot_v4.8-stable_win64.exe"

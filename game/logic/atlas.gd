@@ -16,6 +16,7 @@ const LESS=Rect2(642,43,40,40)
 const MORE=Rect2(692,43,40,40)
 const WARP=Rect2(775,484,358,52)
 var destination:=Vector2.INF
+var country:=preload("res://logic/country_map.gd").new()
 var town_mini:Array[ImageTexture]=[]
 var paper:=Control.new()
 var center:=G.WORLD.get_center()
@@ -236,8 +237,8 @@ func chart(c:Control):
 	var spine:=PackedVector2Array()
 	for i in range(0,t.path.points.size(),8): spine.append(project(t.road.position+t.path.points[i]))
 	spine.append(project(t.town.position+Vector2(0,1412)))
-	c.draw_polyline(spine,Color("456f56"),1320*z,true)
-	c.draw_polyline(spine,Color("749960"),790*z,true)
+	country.draw(c,self,t)
+
 	c.draw_rect(valley,Color("93b378"))
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=572
@@ -277,6 +278,7 @@ func chart(c:Control):
 		var at:Vector2=project(node.global_position)
 		var rect:Rect2=Rect2(at+node.offset*node.scale*z-prop_size*.5,prop_size)
 		if MAP.intersects(rect): c.draw_texture_rect_region(node.texture,rect,node.region_rect)
+	country.landmarks(c,self,t)
 	if MAP.intersects(town):
 		for i in Art.Grid.BLOCKS.size():
 			var area:=Rect2(Art.Grid.origin(i),Art.Grid.TILE)

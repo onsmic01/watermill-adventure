@@ -27,6 +27,7 @@
 |---|---|
 | 传送塔与自由传送 | 传送塔设在各地外围，避开房屋、店面和主要通道，检查塔身与落点四周。waytowers.gd 管理塔位、绘制和落点校验。village.gd 创建世界，atlas.gd 选点，journal.gd 保留 free_travel。旧档默认仅传送塔 |
 | 世界地图与建筑 | atlas.gd 使用世界坐标投影，terrain.gd 和 liujin_road.gd 负责外景。改占地时核对 village.gd 门位、liujin_path.gd 与 journal.gd 旧档迁移 |
+| 郊野路网、景物、夜灯与地图 | hinterland.gd、country_art.gd、country_lights.gd、country_map.gd。见[世界试玩 11](docs/COUNTRYSIDE.md)，验证用 qa/country_check.gd、qa/country_reach.gd 和 qa/country_soak.gd |
 | 柳津驿道与城内通行 | village.gd、atlas.gd、liujin_trip.gd、liujin_path.gd、liujin_road.gd 与同名着色器、journal.gd。图形回归运行 qa/liujin_trip_check.gd |
 | [烟雨柳津空景](docs/JIANGNAN.md) | ../jiangnan.tscn、../assets/environment/liujin/ 下 A01–C05 的同名 PNG 与 tres、jiangnan_grid.gd、jiangnan_block.gd、jiangnan.gd、jiangnan_art.gd、jiangnan_climate.gd、jiangnan_wind.gd 与 jiangnan.gdshader |
 | 输入、场景调度、HUD | village.gd、vitals.gd |

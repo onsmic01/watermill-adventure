@@ -20,6 +20,7 @@ var until:=0.
 
 func prepare(s):
 	climate=s.world_clock
+	path.ground=s.ground
 	road=preload("res://logic/liujin_road.gd").new()
 	road.position=Path.GATE
 	road.z_index=-400
@@ -64,7 +65,7 @@ func enter(s):
 	active=true
 	banner.show()
 	auto_dir=0
-	in_town=s.hero.position.x>=town.position.x
+	in_town=path.city_at(s.hero.position)
 	until=0
 	s.weather.splashes.clear()
 	climate.sky.x=s.weather.rain
@@ -81,6 +82,7 @@ func leave(s):
 	banner.hide()
 	s.weather.show()
 	road.modulate=Color.WHITE
+	road.country.lights.hide()
 	s.weather.daylight.color=s.weather.light(s)
 	for n in hidden_nodes: n.show()
 	hidden_nodes.clear()
@@ -114,6 +116,9 @@ func advance(s,dir:Vector2,dt:float):
 	var step:=speed*dt
 	var rel:=pos-Path.GATE
 	var next:=pos+dir*step
+	if auto_dir and not in_town and (rel.x<0. or rel.x>path.finish.x or absf(rel.y-path.sample(rel.x).x)>780.):
+		auto_dir=0
+		tell("先回到东北驿道，再按 L 或 H 沿路疾行")
 	if auto_dir:
 		var target:Vector2
 		if in_town:
@@ -129,7 +134,8 @@ func advance(s,dir:Vector2,dt:float):
 		if auto_dir==1 and next.distance_to(town.position+ENTRY)<.01: auto_dir=0
 	var valley:=next-Path.GATE
 	var off_branch:=valley.x<700. and absf(valley.y-path.sample(valley.x).x)>maxf(170.,valley.x*.60)
-	if s.ground.allows(next) and ((valley.x<=0. and (auto_dir<0 or dir.x<0.)) or (not auto_dir and off_branch)):
+	var back:=path.wild.valley.grow(-55.).has_point(valley) and (off_branch or valley.x<0. or absf(valley.y-path.sample(valley.x).x)>480.)
+	if s.ground.allows(next) and ((valley.x<=0. and auto_dir<0) or (not auto_dir and (back or (valley.x<=0. and dir.x<0. and valley.x> -100.)))):
 		s.hero.position=next
 		leave(s)
 		return
@@ -140,7 +146,7 @@ func advance(s,dir:Vector2,dt:float):
 	if s.hero.position==pos and auto_dir!=0:
 		auto_dir=0
 		tell("请先绕过水岸或屋舍，再沿路前行")
-	in_town=s.hero.position.x>=town.position.x
+	in_town=path.city_at(s.hero.position)
 	var delta:Vector2=s.hero.position-pos
 	s.walk=delta.length_squared()>.00001
 	if s.walk:
@@ -148,7 +154,7 @@ func advance(s,dir:Vector2,dt:float):
 		var old:float=s.step
 		s.step=fmod(s.step+delta.length()*TAU/s.sprite.art.rig.stride_length(s.sprite.run),TAU)
 		if int(old/PI)!=int(s.step/PI):
-			var wood:=Art.Grid.wooden(s.hero.position-town.position) if in_town else absf(rel.x-path.stream)<160
+			var wood:=Art.Grid.wooden(s.hero.position-town.position) if in_town else path.bridge_at(rel)
 			s.sounds.foot("wet" if climate.sky.x>.4 else ("wood" if wood else "dirt"),s.sprinting)
 
 func tick(s,dt:float):
@@ -160,20 +166,20 @@ func tick(s,dt:float):
 	var pos:Vector2=s.hero.position
 	var rel:=pos-Path.GATE
 	var city:=pos-town.position
-	var outskirts:=smoothstep(-630.,0.,city.x)
-	var forest:=smoothstep(0.,480.,rel.x)
+	var outskirts:=1.-smoothstep(0.,630.,pos.distance_to(pos.clamp(town.position,town.position+Art.SIZE)))
+	var gap:=rel.distance_to(rel.clamp(path.wild.valley.position,path.wild.valley.end))
+	var near_road:=1.-smoothstep(160.,480.,absf(rel.y-path.sample(rel.x).x))
+	var forest:=maxf(smoothstep(0.,480.,rel.x)*near_road,smoothstep(0.,370.,gap))
 	var view:=forest*(1.-outskirts)
 	var z:float=s.zoom_level*lerpf(1.,.83,view)
 	var center:=pos-Vector2(0,lerpf(34.,99.,view))
 	var half:=Vector2(641,361)/z
-	center.y=minf(center.y,Path.GATE.y+950.-half.y)
-	center.x=minf(center.x,town.position.x+Art.SIZE.x-half.x)
-	center.y=maxf(center.y,town.position.y+half.y)
-	center.y=lerpf(center.y,minf(center.y,town.position.y+Art.SIZE.y-half.y),smoothstep(-1100.,-900.,city.x))
+	center=center.clamp(path.wild.bounds.position+Path.GATE+half,path.wild.bounds.end+Path.GATE-half)
 	var blend:=1.-exp(-11.*dt) if dt>0. else 1.
 	s.cam.zoom=s.cam.zoom.lerp(Vector2.ONE*z,blend)
 	s.cam.position=s.cam.position.lerp(center,blend)
 	s.cam.force_update_scroll()
+	if gap<1400.: s.get_node("Village").tick(s.time,pos,s.cam.position,dt)
 	s.hero.z_index=100
 	var tint:=climate.outdoor_light()*Color.WHITE.lerp(Color("c1d1e2"),climate.sky.x*.55)
 	s.sprite.raining=climate.sky.x>.45
@@ -189,6 +195,7 @@ func tick(s,dt:float):
 	wind.night=climate.night
 	wind.ripples_only=true
 	wind.queue_redraw()
+	road.country.lights.update(center-Path.GATE,clock,climate)
 	road.shade.set_shader_parameter("clock",clock)
 	road.shade.set_shader_parameter("sun",climate.sky.z*climate.sunlight().y)
 	s.weather.center=center
@@ -199,7 +206,7 @@ func tick(s,dt:float):
 	s.weather.queue_redraw()
 	if not s.sounds.muted:
 		s.sounds.layers.rain.volume_db=linear_to_db(.0001+.31*climate.sky.x)
-		var water:=.17*outskirts+.28*(1.-smoothstep(80.,560.,absf(rel.x-path.stream)))
+		var water:=.18*(1.-smoothstep(12.,450.,path.wild.shore(rel)))+.17*outskirts+.28*(1.-smoothstep(80.,560.,absf(rel.x-path.stream)))
 		s.sounds.layers.brook.volume_db=linear_to_db(.0001+water)
 	s.sprite.tick(dt,s.facing)
 	s.stride=move_toward(s.stride,1. if s.walk else 0.,dt*9.)
@@ -208,10 +215,13 @@ func tick(s,dt:float):
 	var title:String="烟雨柳津" if in_town else road.region(d)+"   %d%%"%roundi(d/Path.LENGTH*100.)
 	if in_town and Rect2(Vector2.ZERO,Art.SIZE).has_point(city):
 		title=Art.Grid.BLOCKS[Art.Grid.index(city)].title
+	var roaming:=not in_town and (rel.x<0. or rel.x>path.finish.x or absf(rel.y-path.sample(rel.x).x)>780.)
+	if roaming: title=path.wild.title(rel)
 	banner.text="%s   ·   %s   %s"%[title,climate.clock_text(),climate.NAMES[climate.weather]]
 	var hint:="L 前往柳津    H 返回北林    WASD 接管    Shift 跑    T 天气    N 时辰"
 	if in_town:
-		hint="向西走回驿道    H 自动返程    向东至广场    石桥通南岸" if city.distance_to(ENTRY)<215 else "西口返回北林    WASD 行走    T 天气    N 时辰    空格 自动"
+		hint="向西走回驿道    H 自动返程    向东至广场    石桥通南岸" if city.distance_to(ENTRY)<215 else "西口接驿道    南街石阶通郊野    T 天气    N 时辰    空格 自动"
+	elif roaming: hint="Tab 查看山野道路    Shift 跑    N 时辰    T 天气    空格 自动"
 	elif rel.x<106 and not auto_dir: hint="L 沿驿道前往烟雨柳津    向西走回北林    WASD 自由行走"
 	s.hint.text=notice if clock<until else hint
 	s.hint.size.x=s.hint.get_minimum_size().x+56

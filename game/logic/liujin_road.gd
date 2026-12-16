@@ -5,6 +5,7 @@ const STOPS=[830.,2460.,4110.,5650.,7150.,8540.,9850.,11620.,13400.,14820.]
 const NAMES=["松林木屋","古树湾","青岩坡","金盏花甸","青溪桥","杉林隘口","桃花谷","紫藤驿","垂柳堤","柳津西口"]
 var shade:=ShaderMaterial.new()
 var shadows:Array[Vector3]=[]
+var country:=preload("res://logic/country_art.gd").new()
 var town_edge:float
 var rng:=RandomNumberGenerator.new()
 
@@ -42,8 +43,19 @@ func setup(path):
 	shade.set_shader_parameter("span",path.finish.x)
 	shade.set_shader_parameter("brook",path.stream)
 	var field:=Polygon2D.new()
-	var end:Vector2=path.finish+Vector2(1100,-1650)
-	field.polygon=PackedVector2Array([Vector2(-1100,950),Vector2(-1100,end.y),end,Vector2(end.x,950)])
+	var wild=path.wild
+	var rect:Rect2=wild.bounds.grow(1024.)
+	field.polygon=PackedVector2Array([rect.position,Vector2(rect.end.x,rect.position.y),rect.end,Vector2(rect.position.x,rect.end.y)])
+	shade.set_shader_parameter("country_origin",wild.bounds.position)
+	shade.set_shader_parameter("side_paths",ImageTexture.create_from_image(wild.trails))
+	shade.set_shader_parameter("lakes",PackedVector4Array(wild.LAKES))
+	var banks:=Image.create(1,1536,false,Image.FORMAT_RGF)
+	for row in 1536:
+		var section:Vector2=wild.channel(wild.valley.position.y+row*2.-2879.)
+		banks.set_pixel(0,row,Color(section.x,section.y,0.))
+	shade.set_shader_parameter("headwater",ImageTexture.create_from_image(banks))
+	shade.set_shader_parameter("valley",Vector4(wild.valley.position.x,wild.valley.position.y,wild.valley.end.x,wild.valley.end.y))
+	shade.set_shader_parameter("town_corner",path.finish+Vector2(0,1411))
 	field.material=shade
 	field.z_index=-3510
 	add_child(field)
@@ -92,6 +104,12 @@ func setup(path):
 	bridge.position=Vector2(path.stream,path.sample(path.stream).x+6.)
 	bridge.z_index=1
 	add_child(bridge)
+	for crossing in wild.bridges:
+		var span:=bridge.duplicate() as Sprite2D
+		span.position=crossing+Vector2(0,6)
+		add_child(span)
+	add_child(country)
+	country.setup(path)
 
 func _draw():
 	for s in shadows:

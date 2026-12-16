@@ -563,8 +563,8 @@ func follow(delta:float):
 	var z=lerpf(cam.zoom.x,zoom_level,1-exp(-10*delta))
 	cam.zoom=Vector2.ONE*z
 	var ext=Vector2(641,361)/z
-	var low=Ground.WORLD.position+ext
-	var high=Ground.WORLD.end-ext
+	var low=trip.path.wild.bounds.position+Trip.Path.GATE+ext
+	var high=trip.path.wild.bounds.end+Trip.Path.GATE-ext
 	var target=(hero.position-Vector2(0,34)).clamp(low,high)
 	cam.position=cam.position.lerp(target,1-exp(-11*delta)).clamp(low,high)
 	cam.force_update_scroll()
@@ -588,7 +588,9 @@ func _process(elapsed:float):
 	var leaving:bool=not inside and beacons.active<0 and route.is_empty() and battle.down<=0.
 	var fork:float=hero.position.x-Trip.Path.GATE.x
 	var on_branch:=fork>20. and absf(hero.position.y-Trip.Path.GATE.y-trip.path.sample(fork).x)<maxf(100.,fork*.52)
-	if leaving and on_branch and (fork>160. or keyboard().x>0.) and not sprite.is_busy() and trip.path.traversable(hero.position):
+	var dir:=keyboard()
+	var edge:bool=(hero.position.y<Ground.WORLD.position.y+47. and dir.y<0.) or (hero.position.x>Ground.WORLD.end.x-47. and dir.x>0.)
+	if leaving and (edge or (on_branch and (fork>160. or dir.x>0.))) and not sprite.is_busy() and trip.path.traversable(hero.position):
 		trip.enter(self)
 		return
 	weather.update(self,delta)

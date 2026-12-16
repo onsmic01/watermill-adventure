@@ -15,6 +15,8 @@ var points:=PackedVector2Array()
 var miles:=PackedFloat32Array()
 var finish:Vector2
 var stream:float
+var wild:=preload("res://logic/hinterland.gd").new()
+var ground:RefCounted
 
 func _init():
 	var curve:=Curve2D.new()
@@ -31,6 +33,7 @@ func _init():
 		miles.append(total)
 	finish=points[-1]
 	stream=6360*scale
+	wild.setup(self)
 
 func at(distance:float)->Vector2:
 	var i:=clampi(miles.bsearch(distance),1,points.size()-1)
@@ -54,32 +57,54 @@ func building_at(p:Vector2)->bool:
 	# 北林矿口与河谷共用门前边界。木屋按底边固定，向上缩短占地。
 	return Rect2(0,-559.5,252.75,214.5).has_point(p) or Rect2(at(830.)-Vector2(193.5,335.5),Vector2(385.5,193.5)).has_point(p)
 
+func city_at(world:Vector2)->bool:
+	return Rect2(city_origin(),Grid.SIZE).has_point(world)
+
+func bridge_at(p:Vector2)->bool:
+	for bridge in wild.bridges:
+		if absf(p.y-bridge.y)<35. and absf(p.x-bridge.x)<160.: return true
+	return absf(p.y-sample(p.x).x)<35. and absf(p.x-stream)<160.
+
 func allows(town:bool,p:Vector2)->bool:
-	if town: return town_floor(p)
-	if p.x<0. or p.x>finish.x: return false
+	if town:
+		if p.y>=Grid.SIZE.y-16. and p.y<Grid.SIZE.y: return wild.exit_at(p.x)
+		return town_floor(p)
+	if not wild.bounds.grow(-18.).has_point(p) or city_at(p+GATE): return false
+	if p.x>=finish.x and p.y<finish.y+1490. and not wild.exit_at(p.x-finish.x): return false
+	# 村内深处使用原河谷系统，边缘留给步行交接。
+	if wild.valley.grow(-80.).has_point(p) and (p.x< -120. or p.y>930.): return false
+	if not wild.clear(p): return false
+	if ground and wild.valley.grow(-20.).has_point(p) and not ground.allows(p+GATE): return false
+	return dry_land(p)
+
+# 旧版不能通过新增的两座桥，迁移时仍按当时的水域和建筑判断。
+func legacy_land(p:Vector2)->bool:
+	if p.x<0. or p.x>finish.x or p.y<finish.y-1394. or p.y>930.: return false
+	if Rect2(0,570,35,111).has_point(p): return false
+	if finish.x-p.x<950. and p.y>finish.y+456.: return false
+	return dry_land(p,true)
+
+func dry_land(p:Vector2,legacy:=false)->bool:
 	var line:=sample(p.x)
 	var dy:=p.y-line.x
-	# 沿两侧林地自由探索，水体依照地表着色器的溪流、长塘和西口河湾判断。
-	# 仅在底图外沿收边，路心到花地之间没有距离限制。
-	if p.y<finish.y-1394. or p.y>930.: return false
-	if Rect2(0,570,35,111).has_point(p): return false
 	var stream_x:=p.x-stream+sin(p.y*.019)*19.+sin(p.y*.007)*36.
-	if absf(stream_x)<104. and absf(dy)>35.: return false
+	if absf(stream_x)<104.:
+		if legacy and absf(dy)>35.: return false
+		if not legacy and not bridge_at(p): return false
 	var pond:=smoothstep(12320.,12700.,line.y)*(1.-smoothstep(13900.,14280.,line.y))
 	if absf(dy-276.-27.*sin(p.x*.012))+11.<pond*135.: return false
 	var west:=finish.x-p.x
-	if west<390. and absf(dy-212.)+maxf(west-40.,0.)*.31<116.: return false
-	if west<950. and p.y>finish.y+456.: return false
+	if west>=0. and west<390. and absf(dy-212.)+maxf(west-40.,0.)*.31<116.: return false
 	return not building_at(p)
 
 func city_origin()->Vector2:
 	return GATE+finish-Vector2(0,1412)
 
 func local_point(world:Vector2)->Vector2:
-	return world-(city_origin() if world.x>=city_origin().x else GATE)
+	return world-(city_origin() if city_at(world) else GATE)
 
 func traversable(world:Vector2)->bool:
-	return allows(world.x>=city_origin().x,local_point(world))
+	return allows(city_at(world),local_point(world))
 
 func valid(data:Variant)->bool:
 	if not data is Array or data.size()!=3 or not data[0] is bool: return false
