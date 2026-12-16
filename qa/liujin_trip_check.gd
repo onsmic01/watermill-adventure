@@ -101,7 +101,11 @@ func check_day():
 	var path=t.path
 	var data=s.journal.collect(s)
 	data.erase("hour")
+	data.erase("layout")
 	expect(s.journal.valid(s,data),"legacy clock")
+	data.x=1920.
+	data.y=230.
+	expect(not s.journal.valid(s,data),"old location now inside pharmacy")
 	data.time=185.
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(s.journal.folder))
 	var old_file:=FileAccess.open(s.journal.folder+"/trip-000000000000001.json",FileAccess.WRITE)
@@ -110,6 +114,14 @@ func check_day():
 	key(KEY_F9)
 	key(KEY_F9)
 	expect(absf(s.world_clock.hour-4.5)<.00001,"read legacy clock")
+	expect(s.ground.allows(s.hero.position) and s.hero.position.distance_to(Vector2(1920,230))<165.,"legacy enlarged wall")
+	data.x=s.hero.position.x
+	data.y=s.hero.position.y
+	var cabin:Vector2=path.at(830.)
+	var old_road:Dictionary=data.duplicate()
+	old_road.liujin=[false,cabin.x,cabin.y-320.]
+	s.journal.adapt_layout(s,old_road)
+	expect(path.valid(old_road.liujin) and absf(old_road.liujin[2]-cabin.y)<1.,"legacy cabin")
 	data.hour=24.
 	expect(not s.journal.valid(s,data),"invalid clock")
 	s.world_clock.hour=23.999
@@ -151,6 +163,13 @@ func run():
 	await through_door(false)
 	await through_door(true)
 	s.restart()
+	s.zoom_level=.85
+	s.cam.zoom=Vector2.ONE*.85
+	for point in [["village",773,305],["apothecary",1820,220],["mine-large",1680,-703]]:
+		s.cam.position=Vector2(point[1],point[2])
+		s.cam.force_update_scroll()
+		await snap(point[0])
+	s.restart()
 	var trip=s.trip
 	var path=trip.path
 	print("ROAD length=",path.miles[-1]," end=",path.finish," brook=",path.sample(path.stream))
@@ -158,7 +177,33 @@ func run():
 	expect(s.journal.valid(s,s.journal.collect(s)),"old save")
 	key(KEY_TAB)
 	await snap("map")
-	s.click(Vector2(618,246))
+	var m=s.atlas
+	var mouse:=Vector2(335,328)
+	var target:Vector2=m.center+(mouse-m.MAP.get_center())/m.scale_map
+	s.click(mouse,MOUSE_BUTTON_WHEEL_UP)
+	expect(m.scale_map>1./6. and m.project(target).distance_to(mouse)<.1,"zoom on cursor")
+	var press:=InputEventMouseButton.new()
+	press.position=mouse
+	press.pressed=true
+	press.button_index=MOUSE_BUTTON_LEFT
+	m._gui_input(press)
+	var drag:=InputEventMouseMotion.new()
+	drag.position=mouse+Vector2(93,44)
+	m._gui_input(drag)
+	press.position=drag.position
+	press.pressed=false
+	m._gui_input(press)
+	expect(m.project(target).distance_to(drag.position)<.1,"pan")
+	await snap("pan")
+	s.click(mouse,MOUSE_BUTTON_WHEEL_DOWN)
+	expect(absf(m.scale_map-1./6.)<.0001,"wheel down")
+	s.click(m.LOCATE.get_center())
+	expect(m.center==s.hero.position,"locate")
+	print("ATLAS_ZOOM_PAN ",not failed)
+	s.click(s.atlas.FULL.get_center())
+	await snap("world")
+	expect(s.atlas.MAP.has_point(s.atlas.project(trip.town.position+Vector2(5016,1882))),"full atlas")
+	s.click(s.atlas.TOWN.get_center())
 	expect(not s.atlas.visible and s.pending==s.ROAD,"atlas route")
 	s.cancel_trip()
 	key(KEY_L)
@@ -172,6 +217,10 @@ func run():
 		return
 	expect(absf(s.world_clock.hour-10.-s.time*.1)<.0001,"village to fork")
 	await snap("fork")
+	key(KEY_TAB)
+	expect(s.atlas.visible,"road map")
+	await snap("trail-map")
+	key(KEY_TAB)
 	var shots:=0
 	var seam:=false
 	var approach:=false
@@ -203,6 +252,12 @@ func run():
 	s._process(.05)
 	expect(absf(s.world_clock.hour-10.-s.time*.1)<.0001,"same town clock")
 	await snap("entry")
+	key(KEY_TAB)
+	expect(s.atlas.visible,"open on trip")
+	s.click(s.atlas.TOWN.get_center())
+	await snap("town-map")
+	key(KEY_TAB)
+	expect(not s.atlas.visible,"close on trip")
 	walk(KEY_D,88)
 	expect(absf(s.hero.position.x-(trip.town.position.x+trip.ENTRY.x+4.4*s.Rules.player.walk))<1.,"town movement")
 	expect(path.traversable(s.hero.position),"walk to bridge")

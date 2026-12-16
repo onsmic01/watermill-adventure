@@ -24,6 +24,7 @@
 
 | 工作 | game/logic 下的入口 |
 |---|---|
+| 世界地图与建筑 | atlas.gd 使用世界坐标投影，terrain.gd 和 liujin_road.gd 负责外景。改占地时核对 village.gd 门位、liujin_path.gd 与 journal.gd 旧档迁移 |
 | 柳津驿道与城内通行 | village.gd、atlas.gd、liujin_trip.gd、liujin_path.gd、liujin_road.gd 与同名着色器、journal.gd。图形回归运行 qa/liujin_trip_check.gd |
 | [烟雨柳津空景](docs/JIANGNAN.md) | ../jiangnan.tscn、../assets/environment/jiangnan_wide.png、jiangnan.gd、jiangnan_art.gd、jiangnan_climate.gd、jiangnan_wind.gd 与 jiangnan.gdshader |
 | 输入、场景调度、HUD | village.gd、vitals.gd |

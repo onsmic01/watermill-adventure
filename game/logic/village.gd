@@ -6,8 +6,8 @@ const Ground=preload("res://logic/ground.gd")
 const VillageEffects=preload("res://logic/effects.gd")
 const PAGES=[Vector2(352,447),Vector2(425,735),Vector2(1225,607)]
 const NAMES=["红屋台阶","货车旁","桥东小路"]
-const MILL=Vector2(1080,383)
-const DOORS=[MILL,Vector2(296,415),Vector2(1580,350),Vector2(1680,-680),Vector2(511,482),Vector2(291,769),Vector2(1470,54),Vector2(533,1076)]
+const MILL=Vector2(1126,383)
+const DOORS=[MILL,Vector2(296,415),Vector2(2090,350),Vector2(1680,-680),Vector2(511,482),Vector2(291,769),Vector2(1692,54),Vector2(533,1076)]
 const ACTIONS=["进入磨坊","敲红屋的门","询问药师","进入星落矿井","查看路牌","逛杂货车","查看路牌","查看路牌"]
 const EXIT=Vector2(640,650)
 var beacons=preload("res://logic/beacons.gd").new()
@@ -248,13 +248,13 @@ func restart():
 
 func _unhandled_input(e):
 	if doorway.active: return
-	if trip.active and not paused:
-		if not (e is InputEventKey and e.keycode in [KEY_ESCAPE,KEY_F5,KEY_F9,KEY_M]):
-			trip.input(self,e)
-			return
 	if atlas.visible:
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_TAB,KEY_ESCAPE]: atlas.close()
 		return
+	if trip.active and not paused:
+		if not (e is InputEventKey and e.keycode in [KEY_TAB,KEY_ESCAPE,KEY_F5,KEY_F9,KEY_M]):
+			trip.input(self,e)
+			return
 	if bag.visible:
 		if e is InputEventKey and e.pressed and not e.echo:
 			if e.keycode==KEY_K or (bag.talent_open and e.keycode==KEY_ESCAPE): bag.choose(43)
@@ -395,7 +395,7 @@ func update_pointer():
 			if beacons.active<0 and p.distance_to(beacons.POINTS[i]-Vector2(0,141))<68: hover=12+i
 		for i in DOORS.size():
 			var d:Vector2=p-DOORS[i]
-			var size:Vector2=[Vector2(43,128),Vector2(45,102),Vector2(46,116),Vector2(72,156),Vector2(42,102),Vector2(92,154),Vector2(42,102),Vector2(42,102)][i]
+			var size:Vector2=[Vector2(86,256),Vector2(90,204),Vector2(92,232),Vector2(144,312),Vector2(42,102),Vector2(92,154),Vector2(42,102),Vector2(42,102)][i]
 			if absf(d.x)<size.x and d.y<2 and d.y> -size.y: hover=i+3
 		for i in 3:
 			if not taken[i] and p.distance_to(PAGES[i]-Vector2(0,18))<32: hover=i

@@ -87,8 +87,8 @@ func allows(town:bool,p:Vector2)->bool:
 	var west:=finish.x-p.x
 	if west<390. and absf(dy-212.)+maxf(west-40.,0.)*.31<116.: return false
 	if west<950. and p.y>finish.y+456.: return false
-	if Rect2(0,-488,173,143).has_point(p): return false
-	if line.y<1250. and Rect2(at(830.)-Vector2(129,235),Vector2(257,129)).has_point(p): return false
+	if Rect2(0,-631,333,286).has_point(p): return false
+	if line.y<1250. and Rect2(at(830.)-Vector2(258,400),Vector2(514,258)).has_point(p): return false
 	return true
 
 func city_origin()->Vector2:

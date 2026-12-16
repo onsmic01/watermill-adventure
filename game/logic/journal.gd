@@ -10,7 +10,7 @@ func collect(s)->Dictionary:
 	for f in s.mine.outside:
 		enemies.append([f.hp,f.respawn])
 	var data:={
-		"format":FORMAT,"orders":s.taken.duplicate(),"delivered":s.delivered,"cave":s.found_cave,
+		"format":FORMAT,"layout":2,"orders":s.taken.duplicate(),"delivered":s.delivered,"cave":s.found_cave,
 		"health":s.battle.health,"mana":s.battle.mana,"coins":s.battle.coins,"kills":s.battle.killed,
 		"owned":s.bag.owned,"worn":s.bag.equipped,"hidden":s.bag.concealed,"hair":s.bag.hair,
 		"model":s.bag.model,"cloth":s.bag.cloth,"stowed":s.sprite.stowed,"zoom":s.zoom_level,"time":s.time,"hour":s.world_clock.hour,
@@ -88,6 +88,31 @@ func save(s)->String:
 	if s.mine.active: return "矿井阶段已保存   ·   读档时从洞口继续"
 	return "已保存旅程   ·   F9 读取最近进度"
 
+# 旧版站在新墙体内的存档只在读取副本中迁移。保留原文件，已合法的落点不变。
+func adapt_layout(s,d:Dictionary):
+	if d.has("layout") or d.indoor: return
+	if d.has("liujin"):
+		if s.trip.path.valid(d.liujin): return
+		var loc=d.liujin
+		if not loc is Array or loc.size()!=3 or loc[0]!=false: return
+		if typeof(loc[1]) not in [TYPE_FLOAT,TYPE_INT] or typeof(loc[2]) not in [TYPE_FLOAT,TYPE_INT]: return
+		if not is_finite(loc[1]) or not is_finite(loc[2]) or loc[1]<0 or loc[1]>s.trip.path.finish.x: return
+		var pos:=Vector2(loc[1],loc[2])
+		var cabin:Vector2=s.trip.path.at(830.)
+		if Rect2(cabin-Vector2(258,400),Vector2(514,258)).has_point(pos) or Rect2(0,-631,333,286).has_point(pos):
+			loc[2]=s.trip.path.sample(loc[1]).x
+		return
+	var pos:=Vector2(d.x,d.y)
+	if s.ground.allows(pos) or not s.Ground.WORLD.grow(-20).has_point(pos): return
+	if absf(pos.x-s.Ground.river(pos.y))<s.Ground.bank(pos.y)+9: return
+	for radius in range(4,360,4):
+		for i in 32:
+			var at:=pos+Vector2.from_angle(i*TAU/32.)*radius
+			if s.ground.allows(at):
+				d.x=at.x
+				d.y=at.y
+				return
+
 func read_latest(s)->Dictionary:
 	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(folder)): return {}
 	var names:=DirAccess.get_files_at(folder)
@@ -100,7 +125,11 @@ func read_latest(s)->Dictionary:
 		var parser:=JSON.new()
 		var status:=parser.parse(f.get_as_text())
 		f.close()
-		if status==OK and valid(s,parser.data):
+		if status!=OK or not parser.data is Dictionary: continue
+		var data:Dictionary=parser.data
+		if typeof(data.get("indoor"))==TYPE_BOOL and typeof(data.get("x")) in [TYPE_INT,TYPE_FLOAT] and typeof(data.get("y")) in [TYPE_INT,TYPE_FLOAT]:
+			adapt_layout(s,data)
+		if valid(s,data):
 			last_path=folder+"/"+file_name
 			return parser.data
 	return {}
