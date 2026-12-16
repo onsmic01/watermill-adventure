@@ -44,12 +44,14 @@ func record_west():
 func round_trip():
 	var before:Vector2=s.hero.position
 	var city:bool=s.trip.in_town
+	var hour:float=s.world_clock.hour
 	key(KEY_F5)
 	expect(s.journal.last_path!="","saved")
 	s.restart()
 	key(KEY_F9)
 	key(KEY_F9)
 	expect(s.trip.active and s.trip.in_town==city and before.distance_to(s.hero.position)<.1,"restore")
+	expect(absf(s.world_clock.hour-hour)<.00001,"restore hour")
 
 func through_door(cave:bool):
 	s.restart()
@@ -79,6 +81,7 @@ func through_door(cave:bool):
 			if entering and i in [12,28,45]: await snap(label+str(i))
 		expect(not s.doorway.active and s.inside==entering,label+" passage")
 		expect(s.mine.active==(cave and entering),label+" room state")
+		expect(absf(s.world_clock.hour-10.-s.time*.1)<.0001,label+" shared clock")
 		if entering: await snap(label+"-in")
 	print("PASSAGE ",label," ",not failed)
 
@@ -92,6 +95,49 @@ func walk(code:Key,steps:int):
 		expect(eye.distance_to(s.cam.global_position)<26.,"manual camera")
 	s.send_key(code,false)
 
+func check_day():
+	s.restart()
+	var t=s.trip
+	var path=t.path
+	var data=s.journal.collect(s)
+	data.erase("hour")
+	expect(s.journal.valid(s,data),"legacy clock")
+	data.time=185.
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(s.journal.folder))
+	var old_file:=FileAccess.open(s.journal.folder+"/trip-000000000000001.json",FileAccess.WRITE)
+	old_file.store_string(JSON.stringify(data))
+	old_file.close()
+	key(KEY_F9)
+	key(KEY_F9)
+	expect(absf(s.world_clock.hour-4.5)<.00001,"read legacy clock")
+	data.hour=24.
+	expect(not s.journal.valid(s,data),"invalid clock")
+	s.world_clock.hour=23.999
+	s._process(.05)
+	expect(absf(s.world_clock.hour-.004)<.00001 and s.status.text.contains("00:00"),"midnight")
+	await snap("midnight")
+	expect(s.ground.allows(Vector2(449,400)) and s.ground.allows(Vector2(1173,457)),"village shrubs")
+	expect(not path.allows(true,Vector2(450,1240)) and not path.allows(true,Vector2(450,1600)),"building and river")
+	t.restore(s,false,path.at(5650.))
+	key(KEY_T)
+	walk(KEY_W,41)
+	expect(absf(s.world_clock.hour-.209)<.00001,"weather independent clock")
+	expect(s.hero.position.y<t.road.position.y+path.at(5650.).y-300.,"flower field")
+	await snap("flowers")
+	t.restore(s,true,Vector2(250,1412))
+	await snap("night-town")
+	key(KEY_N)
+	for i in 35: s._process(.05)
+	expect(s.world_clock.hour>5.75 and s.world_clock.hour<6.,"resume clock")
+	round_trip()
+	t.restore(s,true,Vector2(2178,866))
+	walk(KEY_W,32)
+	walk(KEY_D,99)
+	expect(s.hero.position.x>t.town.position.x+2900.,"cross dye racks")
+	await snap("cloth")
+	round_trip()
+	print("WORLD_CLOCK_AND_WALKS ",not failed)
+
 func run():
 	capture="--capture" in OS.get_cmdline_user_args()
 	sequence=capture and "--sequence" in OS.get_cmdline_user_args()
@@ -101,6 +147,7 @@ func run():
 	root.add_child(s)
 	s.set_process(false)
 	s.journal.folder="user://qa-trips/road-%s-%s"%[OS.get_process_id(),Time.get_ticks_usec()]
+	await check_day()
 	await through_door(false)
 	await through_door(true)
 	s.restart()
@@ -123,6 +170,7 @@ func run():
 		print("route failure at ",s.hero.position)
 		quit(1)
 		return
+	expect(absf(s.world_clock.hour-10.-s.time*.1)<.0001,"village to fork")
 	await snap("fork")
 	var shots:=0
 	var seam:=false
@@ -153,6 +201,7 @@ func run():
 			shots+=1
 	expect(trip.in_town and shots==10,"arrive at west gate")
 	s._process(.05)
+	expect(absf(s.world_clock.hour-10.-s.time*.1)<.0001,"same town clock")
 	await snap("entry")
 	walk(KEY_D,88)
 	expect(absf(s.hero.position.x-(trip.town.position.x+trip.ENTRY.x+4.4*s.Rules.player.walk))<1.,"town movement")
@@ -181,6 +230,8 @@ func run():
 		eye=s.cam.global_position
 		if not trip.active: break
 	expect(not trip.active and s.hero.position.distance_to(path.GATE)<1,"return")
+	expect(absf(s.world_clock.hour-fposmod(10.+s.time*.1,24.))<.0001,"return clock")
+	await snap("night-fork")
 	s.send_key(KEY_D)
 	for i in 10: s._process(.04)
 	s.send_key(KEY_D,false)

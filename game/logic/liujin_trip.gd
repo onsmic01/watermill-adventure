@@ -4,7 +4,8 @@ const Path=preload("res://logic/liujin_path.gd")
 const Art=preload("res://logic/jiangnan_art.gd")
 const ENTRY=Vector2(155,1412)
 var path:=Path.new()
-var climate:=preload("res://logic/jiangnan_climate.gd").new()
+const Climate=preload("res://logic/jiangnan_climate.gd")
+var climate:Climate
 var road:Node2D
 var town:Node2D
 var wind:Node2D
@@ -18,6 +19,7 @@ var notice:=""
 var until:=0.
 
 func prepare(s):
+	climate=s.world_clock
 	road=preload("res://logic/liujin_road.gd").new()
 	road.position=Path.GATE
 	road.z_index=-400
@@ -67,7 +69,7 @@ func enter(s):
 	s.weather.splashes.clear()
 	climate.sky.x=s.weather.rain
 	climate.sky.z=minf(climate.sky.z,1.-s.weather.rain)
-	banner.text="北林岔路    ·    烟雨柳津 ↗"
+	banner.text="北林岔路    ·    "+climate.clock_text()+"    烟雨柳津 ↗"
 	s.hint.text="沿驿道向东北行走    ·    L 自动前进    H 返程"
 
 func leave(s):
@@ -78,7 +80,8 @@ func leave(s):
 	wind.hide()
 	banner.hide()
 	s.weather.show()
-	s.weather.daylight.color=Color.WHITE
+	road.modulate=Color.WHITE
+	s.weather.daylight.color=s.weather.light(s)
 	for n in hidden_nodes: n.show()
 	hidden_nodes.clear()
 	s.hero.modulate=Color.WHITE
@@ -124,20 +127,19 @@ func advance(s,dir:Vector2,dt:float):
 			elif auto_dir==-1 and rel.x<step: target=Path.GATE
 		next=pos.move_toward(target,step)
 		if auto_dir==1 and next.distance_to(town.position+ENTRY)<.01: auto_dir=0
-	if next.x<=Path.GATE.x and (auto_dir<0 or dir.x<0.) and s.ground.allows(next):
+	var valley:=next-Path.GATE
+	var off_branch:=valley.x<700. and absf(valley.y-path.sample(valley.x).x)>maxf(170.,valley.x*.60)
+	if s.ground.allows(next) and ((valley.x<=0. and (auto_dir<0 or dir.x<0.)) or (not auto_dir and off_branch)):
 		s.hero.position=next
 		leave(s)
 		return
 	if path.traversable(next):
 		s.hero.position=next
-	elif not in_town and dir.x!=0.:
-		var x:=clampf(next.x-Path.GATE.x,0.,path.finish.x)
-		var target:=Path.GATE+Vector2(x,path.sample(x).x)
-		var p:=pos.move_toward(target,step)
-		if path.traversable(p): s.hero.position=p
-		else: s.hero.position.y=move_toward(pos.y,Path.GATE.y+path.sample(rel.x).x,step)
 	elif path.traversable(Vector2(next.x,pos.y)): s.hero.position.x=next.x
 	elif path.traversable(Vector2(pos.x,next.y)): s.hero.position.y=next.y
+	if s.hero.position==pos and auto_dir!=0:
+		auto_dir=0
+		tell("请先绕过水岸或屋舍，再沿路前行")
 	in_town=s.hero.position.x>=town.position.x
 	var delta:Vector2=s.hero.position-pos
 	s.walk=delta.length_squared()>.00001
@@ -150,7 +152,7 @@ func advance(s,dir:Vector2,dt:float):
 
 func tick(s,dt:float):
 	clock+=dt
-	climate.tick(dt)
+	climate.tick_weather(dt)
 	s.sprinting=Input.is_key_pressed(KEY_SHIFT) or auto_dir!=0
 	if dt>0: advance(s,s.keyboard(),dt)
 	if not active: return
@@ -163,6 +165,7 @@ func tick(s,dt:float):
 	var z:float=s.zoom_level*lerpf(1.,.83,view)
 	var center:=pos-Vector2(0,lerpf(34.,99.,view))
 	var half:=Vector2(641,361)/z
+	center.y=minf(center.y,Path.GATE.y+950.-half.y)
 	center.x=minf(center.x,town.position.x+Art.SIZE.x-half.x)
 	center.y=maxf(center.y,town.position.y+half.y)
 	center.y=lerpf(center.y,minf(center.y,town.position.y+Art.SIZE.y-half.y),smoothstep(-1100.,-900.,city.x))
@@ -171,12 +174,12 @@ func tick(s,dt:float):
 	s.cam.position=s.cam.position.lerp(center,blend)
 	s.cam.force_update_scroll()
 	s.hero.z_index=100
-	var tint:=Color.WHITE.lerp(Color("798cb6"),climate.night).lerp(Color("c1d1e2"),climate.sky.x*.55)
+	var tint:=climate.outdoor_light()*Color.WHITE.lerp(Color("c1d1e2"),climate.sky.x*.55)
 	s.sprite.raining=climate.sky.x>.45
 	s.sprite.outdoors=not s.sprite.raining
 	# 两侧在同一帧更新，雨丝共用世界空间，柳津只叠加局部水纹。
-	s.weather.daylight.color=s.weather.daylight.color.lerp(Color.WHITE,minf(1.,dt*3.))
-	road.modulate=Color.WHITE.lerp(tint.lerp(Color("dce6de"),climate.sky.y*.32),forest)
+	s.weather.daylight.color=s.weather.light(s).lerp(Color.WHITE,forest)
+	road.modulate=Color.WHITE.lerp(tint*Color.WHITE.lerp(Color("dce6de"),climate.sky.y*.32),forest)
 	s.hero.modulate=Color.WHITE.lerp(tint,forest)
 	town.tick(clock,climate)
 	wind.visible=city.x> -1100.

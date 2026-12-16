@@ -13,7 +13,7 @@ func collect(s)->Dictionary:
 		"format":FORMAT,"orders":s.taken.duplicate(),"delivered":s.delivered,"cave":s.found_cave,
 		"health":s.battle.health,"mana":s.battle.mana,"coins":s.battle.coins,"kills":s.battle.killed,
 		"owned":s.bag.owned,"worn":s.bag.equipped,"hidden":s.bag.concealed,"hair":s.bag.hair,
-		"model":s.bag.model,"cloth":s.bag.cloth,"stowed":s.sprite.stowed,"zoom":s.zoom_level,"time":s.time,
+		"model":s.bag.model,"cloth":s.bag.cloth,"stowed":s.sprite.stowed,"zoom":s.zoom_level,"time":s.time,"hour":s.world_clock.hour,
 		"mode":s.weather.mode,"rain":s.weather.rain,"cloud":s.weather.cloud,"enemies":enemies,
 		"beacons":s.beacons.lit.duplicate(),"spring_cd":s.beacons.cooldown,"talents":s.talents.pack(),"relics":s.relics.pack(),"stage":s.mine.stage,"boots":s.mine.worn,"indoor":s.inside and not s.mine.active,"x":1680 if s.mine.active else s.hero.position.x,"y":-680 if s.mine.active else s.hero.position.y,"dir":s.facing,"flip":s.sprite.flip_h
 	}
@@ -35,6 +35,7 @@ func valid(s,d:Variant)->bool:
 	if d.has("relics"):
 		if not s.relics.valid(d.relics): return false
 		if d.get("stage",0)==3 and d.relics.clears<1: return false
+	if d.has("hour") and (typeof(d.hour) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(d.hour) or d.hour<0. or d.hour>=24.): return false
 	var limits={"health":[1,1000000],"mana":[0,1000000],"coins":[0,999999999],"kills":[0,999999999],
 		"owned":[0,15],"worn":[0,15],"hidden":[0,15],"hair":[0,4],"cloth":[0,4],"zoom":[.84,1.76],
 		"time":[0,99999999],"mode":[0,2],"rain":[0,1],"cloud":[0,1],"x":[-1080,2616],"y":[-1152,2184],"dir":[0,4]}
@@ -145,9 +146,13 @@ func load_latest(s)->String:
 	s.facing=int(d.dir)
 	s.sprite.aim=Vector2.from_angle((2.-s.facing)*PI/4.)*Vector2(-1 if d.flip else 1,1)
 	s.time=d.time
+	s.world_clock.hour=d.get("hour",fposmod(10.+24.*s.time/s.world_clock.DAY,24.))
+	s.world_clock.tick_time(0.)
 	s.weather.mode=int(d.mode)
 	s.weather.rain=d.rain
 	s.weather.cloud=d.cloud
+	s.weather.daylight.color=s.weather.light(s)
+	s.refresh()
 	s.hero.position=Vector2(d.x,d.y)
 	s.zoom_level=d.zoom
 	if not s.inside:

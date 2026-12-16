@@ -107,7 +107,7 @@ func prop(id:int,p:Vector2,width:float,foot:=Vector2.ZERO)->Sprite2D:
 	if id>=6 and id<=10: s.flip_h=rng.randf()<.5
 	add_child(s)
 	if id not in [5,10]: shadows.append([p,width])
-	if foot.x>0:
+	if id<5 and foot.x>0:
 		ground.block(Rect2(p-Vector2(foot.x*.5,foot.y-2),foot))
 	if id in [0,1,2,3,4,6,7,8,9]: things.append(s)
 	return s
@@ -170,7 +170,7 @@ func setup(g,road_path):
 	for item in [[8,107,419,241],[6,559,267,211],[7,1322,101,183],[6,1363,829,233],[8,168,961,215],[6,1600,724,189],[8,19,680,176],[7,329,113,170],[6,28,68,234],[7,1850,-599,192],[6,1360,-540,235]]:
 		prop(item[0],Vector2(item[1],item[2]),item[3],Vector2(52,33))
 	for item in [[449,407,84],[621,383,68],[548,697,97],[132,762,115],[1173,463,72],[1340,487,106],[1015,747,108],[1419,319,83],[1278,729,75],[103,249,94],[1750,350,96],[190,492,83]]:
-		# Preserve the established two plant footprints in the new kitchen garden.
+		# 菜地已有底图植被，隐藏重复的灌木。
 		var shrub=prop(9,Vector2(item[0],item[1]),item[2],Vector2(item[2]*.63,24))
 		if item[0] in [1173,1340]:
 			shrub.hide()
