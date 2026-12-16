@@ -11,6 +11,11 @@ const DOORS=[MILL,Vector2(296,415),Vector2(2090,350),Vector2(1680,-680),Vector2(
 const ACTIONS=["进入磨坊","敲红屋的门","询问药师","进入星落矿井","查看路牌","逛杂货车","查看路牌","查看路牌"]
 const EXIT=Vector2(640,650)
 var beacons=preload("res://logic/beacons.gd").new()
+var towers=preload("res://logic/waytowers.gd").new()
+var creator:=ColorRect.new()
+var initial_choice:=false
+var choice_note:Label
+var choice_back:Button
 var atlas=preload("res://logic/atlas.gd").new()
 var talents=preload("res://logic/talents.gd").new()
 var relics=preload("res://logic/relics.gd").new()
@@ -75,6 +80,8 @@ func _ready():
 	$Village.setup(ground,trip.path)
 	add_child(trip)
 	trip.prepare(self)
+	trip.add_child(towers)
+	towers.setup(self)
 	add_child(doorway)
 	room.bake(true)
 	add_child(battle)
@@ -120,18 +127,54 @@ func _ready():
 	action_button(menu,"读取    F9",Vector2(647,566),Vector2(238,48),save_journey.bind(true))
 	if "--check-village" in OS.get_cmdline_user_args(): journal.folder="user://qa-trips/"+str(OS.get_process_id())+"-"+str(Time.get_ticks_usec())
 	action_button(menu,"继续探索    Esc",Vector2(395,436),Vector2(490,52),toggle_menu)
-	action_button(menu,"重新开始    R",Vector2(395,501),Vector2(238,52),restart)
+	action_button(menu,"创建世界    R",Vector2(395,501),Vector2(238,52),choose_world)
 	action_button(menu,"退出游戏    Q",Vector2(647,501),Vector2(238,52),get_tree().quit)
 	menu.hide()
 	$Overlay.add_child(bag)
 	bag.setup(self)
 	$Overlay.add_child(atlas)
 	atlas.setup(self)
+	creator.color=Color("0a1727aa")
+	creator.size=Vector2(1280,720)
+	$Overlay.add_child(creator)
+	var title=badge(creator,Vector2(318,160),Vector2(644,400),26)
+	title.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+	title.text="\n创建世界   ·   水车村"
+	choice_note=badge(creator,Vector2(363,249),Vector2(554,58),17)
+	action_button(creator,"仅传送塔",Vector2(365,337),Vector2(265,64),start_world.bind(false))
+	action_button(creator,"自由传送",Vector2(650,337),Vector2(265,64),start_world.bind(true))
+	action_button(creator,"返回",Vector2(365,447),Vector2(550,55),back_from_choice)
+	choice_back=creator.get_child(-1)
 	restart()
 	if "--check-village" in OS.get_cmdline_user_args():
 		verify.call_deferred()
 	elif "--liujin-road" in OS.get_cmdline_user_args():
 		goto_point(Trip.Path.GATE,ROAD)
+	else:
+		choose_world(true)
+
+func choose_world(first:=false):
+	initial_choice=first
+	paused=true
+	sounds.freeze(true)
+	menu.hide()
+	creator.show()
+	choice_note.text="仅传送塔可抵达七座塔    ·    自由传送可选地图上的可行走地面" if first else "创建后重新开始，未保存的进度会丢失。原存档保留。"
+	choice_back.text="读取最近存档" if first else "返回菜单    Esc"
+
+func back_from_choice():
+	if initial_choice:
+		journal.confirm_until=Time.get_ticks_msec()+4500
+		var result:String=journal.load_latest(self)
+		if creator.visible: choice_note.text=result
+	else:
+		creator.hide()
+		menu.show()
+
+func start_world(free:bool):
+	restart()
+	towers.free=free
+	battle.say("自由传送  ·  Tab 选点后点击传送" if free else "仅传送塔  ·  Tab 选择青色塔标")
 
 func action_button(parent:Node,caption:String,at:Vector2,box:Vector2,action:Callable):
 	var b=Button.new()
@@ -193,6 +236,8 @@ func badge(parent:Node,at:Vector2,box:Vector2,px:int)->Label:
 	return label
 
 func restart():
+	creator.hide()
+	towers.free=false
 	trip.leave(self)
 	trip.show()
 	atlas.close()
@@ -247,6 +292,11 @@ func restart():
 	refresh()
 
 func _unhandled_input(e):
+	if creator.visible:
+		if e is InputEventKey and e.pressed and not e.echo:
+			if e.keycode==KEY_ESCAPE and not initial_choice: back_from_choice()
+			elif e.keycode==KEY_F9 and initial_choice: back_from_choice()
+		return
 	if doorway.active: return
 	if atlas.visible:
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_TAB,KEY_ESCAPE]: atlas.close()
@@ -281,7 +331,7 @@ func _unhandled_input(e):
 			KEY_ESCAPE:
 				toggle_menu()
 			KEY_R:
-				if paused: restart()
+				if paused: choose_world()
 			KEY_M:
 				sounds.toggle()
 				audio.volume_db=-80 if sounds.muted else 0
@@ -785,6 +835,7 @@ func mouse_test()->bool:
 	if inside: return false
 	click(Vector2(1200,44))
 	click(Vector2(498,530))
+	click(Vector2(490,369))
 	return not paused and not delivered and taken.count(true)==0
 
 func verify():
@@ -814,6 +865,8 @@ func verify():
 	send_key(KEY_A,false)
 	good=good and paused and menu.visible and pos==hero.position
 	tap(KEY_R)
+	good=good and creator.visible
+	click(Vector2(490,369))
 	good=good and not paused and hero.position==START
 	print("MOVE_PAUSE_RESTART ",good)
 	var mouse_ok=await mouse_test()

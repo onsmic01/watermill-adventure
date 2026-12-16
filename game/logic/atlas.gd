@@ -14,6 +14,8 @@ const FULL=Rect2(452,43,86,40)
 const LOCATE=Rect2(546,43,86,40)
 const LESS=Rect2(642,43,40,40)
 const MORE=Rect2(692,43,40,40)
+const WARP=Rect2(775,484,358,52)
+var destination:=Vector2.INF
 var town_mini:ImageTexture
 var paper:=Control.new()
 var center:=G.WORLD.get_center()
@@ -78,6 +80,7 @@ func zoom_at(p:Vector2,factor:float):
 
 func select(i:int):
 	selected=i
+	destination=beacons.POINTS[i]
 	route.clear()
 	if not scene.trip.active: route=scene.ground.path(scene.hero.position,beacons.POINTS[i])
 	var start:Vector2=scene.hero.position
@@ -101,7 +104,8 @@ func open(i:=-1):
 	else:
 		center=G.WORLD.get_center()
 		scale_map=1./6.
-	select(selected if i<0 else i)
+	select(maxi(0,selected) if i<0 else i)
+	destination=Vector2.INF
 	show()
 
 func close():
@@ -113,7 +117,7 @@ func close():
 	scene.has_pointer=false
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
-func row(i:int)->Rect2: return Rect2(775,148+i*59,358,51)
+func row(i:int)->Rect2: return Rect2(775,140+i*49,358,44)
 
 func hit(p:Vector2)->int:
 	if BACK.has_point(p): return 7
@@ -122,11 +126,14 @@ func hit(p:Vector2)->int:
 	if LOCATE.has_point(p): return 10
 	if LESS.has_point(p): return 11
 	if MORE.has_point(p): return 12
+	if WARP.has_point(p): return 13
 	if WALK.has_point(p): return 5
 	if RUN_ROUTE.has_point(p): return 6
 	for i in 5:
 		if row(i).has_point(p): return i
 	if MAP.has_point(p):
+		for i in scene.towers.points.size():
+			if project(scene.towers.points[i]).distance_to(p)<clampf(scale_map*110.,9.,15.): return 20+i
 		var distance:=clampf(scale_map*218.,9.,17.)+2.
 		var nearest:=-1
 		for i in 5:
@@ -152,7 +159,14 @@ func _gui_input(e):
 	if not e.pressed:
 		if e.button_index==MOUSE_BUTTON_LEFT and holding:
 			holding=false
-			if not dragged and MAP.has_point(p) and hover in range(5): select(hover)
+			if not dragged and MAP.has_point(p):
+				if hover in range(5): select(hover)
+				else:
+					destination=scene.towers.points[hover-20] if hover>=20 else center+(p-MAP.get_center())/scale_map
+					route.clear()
+					length=0.
+					selected=-1
+				queue_redraw()
 		return
 	if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and MAP.has_point(p):
 		zoom_at(p,1.3 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1./1.3)
@@ -163,6 +177,7 @@ func _gui_input(e):
 			dragged=false
 			anchor=p
 			start_center=center
+		elif hover==13: scene.towers.travel(destination)
 		elif hover==9: fit()
 		elif hover==10: locate()
 		elif hover in [11,12]: zoom_at(MAP.get_center(),1.3 if hover==12 else 1./1.3)
@@ -181,7 +196,7 @@ func _gui_input(e):
 		elif hover==5 and not route.is_empty():
 			close()
 			scene.goto_point(beacons.POINTS[selected],-1)
-		elif hover==6 and not scene.trip.active and beacons.ready_to_travel(selected) and beacons.free_to_travel():
+		elif hover==6 and selected>=0 and not scene.trip.active and beacons.ready_to_travel(selected) and beacons.free_to_travel():
 			close()
 			beacons.travel(selected)
 
@@ -305,6 +320,23 @@ func chart(c:Control):
 	c.draw_line(left,key,CREAM,2.)
 	for at in [left,key]: c.draw_line(at-Vector2(0,5),at+Vector2(0,2),CREAM,2.)
 	c.draw_string(scene.font,key-Vector2(100,10),"%d 像素"%int(unit),HORIZONTAL_ALIGNMENT_RIGHT,100,14,CREAM)
+	for i in scene.towers.points.size():
+		var p:=project(scene.towers.points[i])
+		var r:=clampf(z*110.,8.,13.)
+		c.draw_circle(p,r+2,Color("0b2839"))
+		c.draw_circle(p,r,Color("35f7d9"))
+		c.draw_circle(p,r-2,Color("144557"))
+		for j in 4:
+			c.draw_rect(Rect2(p+Vector2(-j-1,j-6),Vector2(j*2+2,1.5)),MINT)
+		c.draw_rect(Rect2(p+Vector2(-2,-2),Vector2(4,6)),CREAM)
+		c.draw_rect(Rect2(p+Vector2(-4,4),Vector2(8,2)),MINT)
+		if hover==20+i: caption(c,p-Vector2(0,34),scene.towers.NAMES[i])
+	if destination.is_finite():
+		var p:=project(destination)
+		var color:=GOLD if scene.towers.reason(destination)=="" else Color("ff8579")
+		c.draw_arc(p,18,0,TAU,32,color,3.,true)
+		for dir in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
+			c.draw_line(p+dir*13,p+dir*24,color,2.)
 	var hero:=project(scene.hero.position)
 	c.draw_circle(hero,8,Color("fff7e5"))
 	c.draw_circle(hero,5,Color("e24a42"))
@@ -327,18 +359,21 @@ func _draw():
 		var r:=row(i)
 		var c:=Color("304f53") if i==selected else Color("29394c")
 		panel(r,c.lightened(.08) if hover==i else c,GOLD if selected==i else Color("45586c"))
-		label(r.position+Vector2(19,33),"%02d     %s"%[i+1,beacons.TITLES[i]],19,CREAM)
+		label(r.position+Vector2(19,29),"%02d     %s"%[i+1,beacons.TITLES[i]],19,CREAM)
 		var ready:bool=beacons.ready_to_travel(i)
-		label(r.position+Vector2(250,32),"已连接" if ready else ("地下城" if i==4 else "未点亮"),16,MINT if ready else GOLD)
+		label(r.position+Vector2(250,28),"已连接" if ready else ("地下城" if i==4 else "未点亮"),16,MINT if ready else GOLD)
 	button(TOWN,"查看烟雨柳津" if scene.trip.active else "东北 · 前往烟雨柳津",8)
+	var why:String=scene.towers.reason(destination)
+	var tower:int=scene.towers.points.find(destination)
+	var name_text:String=scene.towers.NAMES[tower] if tower>=0 else ("地图选点" if destination.is_finite() else "未选位置")
+	var info:String="自由传送" if scene.towers.free else "仅传送塔"
+	label(Vector2(777,410),info+"    ·    "+name_text,18,MINT)
+	if why.is_empty(): why="目标  (%d, %d)"%[roundi(destination.x),roundi(destination.y)]
+	label(Vector2(777,450),why,17,CREAM)
+	button(WARP,"传送",13,scene.towers.reason(destination).is_empty())
 	if scene.trip.active:
-		label(Vector2(777,482),"沿途浏览   ·   红点为当前位置",17,CREAM)
-		label(Vector2(777,519),"点击地名查看，定位回到当前位置。",17,MINT)
+		label(Vector2(777,580),"青色塔标可传送    ·    红点为当前位置",17,CREAM)
 		return
-	label(Vector2(777,477),"步行约 %d 秒    ·    遇袭会停下"%ceili(length/scene.Rules.player.walk),17,CREAM)
-	var note:="抵达后按 G 开始试炼，依次跑过星印。"
-	if selected==4: note="抵达洞口按 G 进入矿井。"
-	elif beacons.ready_to_travel(selected): note="可沿路疾行，移动键随时接管。" if beacons.free_to_travel() else "战斗或动作结束后可疾行。"
-	label(Vector2(777,514),note,17,MINT)
-	button(WALK,"步行前往",5,not route.is_empty())
-	button(RUN_ROUTE,"沿路疾行",6,beacons.ready_to_travel(selected) and beacons.free_to_travel())
+	var walk_title:="步行约 %d 秒"%ceili(length/scene.Rules.player.walk) if not route.is_empty() else "步行前往"
+	button(WALK,walk_title,5,not route.is_empty())
+	button(RUN_ROUTE,"沿路疾行",6,selected>=0 and beacons.ready_to_travel(selected) and beacons.free_to_travel())

@@ -95,6 +95,72 @@ func walk(code:Key,steps:int):
 		expect(eye.distance_to(s.cam.global_position)<26.,"manual camera")
 	s.send_key(code,false)
 
+func check_warps():
+	var m=s.atlas
+	var towers=s.towers
+	expect(s.creator.visible,"creation screen")
+	await snap("creation")
+	s.click(Vector2(485,365))
+	expect(not s.paused and not towers.free,"tower only")
+	var old=s.journal.collect(s)
+	old.erase("free_travel")
+	expect(s.journal.valid(s,old),"legacy travel")
+	old.free_travel=1
+	expect(not s.journal.valid(s,old),"invalid mode")
+	key(KEY_TAB)
+	s.click(m.project(Vector2(350,1000)))
+	s.click(m.WARP.get_center())
+	expect(m.visible and s.hero.position==s.START,"no free teleport")
+	for i in [3,4,5,6,2,1,0]:
+		if not m.visible: key(KEY_TAB)
+		s.click(m.FULL.get_center())
+		var target:Vector2=towers.points[i]
+		var hour:float=s.world_clock.hour
+		s.click(m.project(target))
+		expect(m.visible and m.destination==target,"tower chosen %d"%i)
+		if i==3: await snap("tower-world")
+		s.click(m.WARP.get_center())
+		expect(not m.visible and s.hero.position.distance_to(target)<.1,"tower arrival %d"%i)
+		expect(s.world_clock.hour==hour and not s.trip.auto_dir and s.route.is_empty(),"warp clock")
+		if i in [3,5,0]: await snap("tower-%d"%i)
+	key(KEY_ESCAPE)
+	key(KEY_R)
+	s.click(Vector2(760,365))
+	expect(towers.free and not s.paused,"free world")
+	key(KEY_TAB)
+	s.click(m.project(Vector2(296,264)))
+	s.click(m.WARP.get_center())
+	expect(m.visible and s.hero.position==s.START,"reject building")
+	s.click(m.project(Vector2(773,740)))
+	s.click(m.WARP.get_center())
+	expect(m.visible and s.hero.position==s.START,"reject water")
+	s.click(m.project(Vector2(340,1010)))
+	s.battle.heat=1.
+	s.click(m.WARP.get_center())
+	expect(m.visible and s.hero.position==s.START,"reject battle")
+	s.battle.heat=0.
+	m.queue_redraw()
+	var dest:Vector2=m.destination
+	await snap("free-map")
+	s.click(m.WARP.get_center())
+	expect(not m.visible and dest.distance_to(s.hero.position)<.1,"free valley")
+	key(KEY_TAB)
+	s.click(m.FULL.get_center())
+	s.click(m.project(towers.points[5]))
+	s.click(m.WARP.get_center())
+	key(KEY_TAB)
+	s.click(m.project(s.trip.town.position+Vector2(610,1412)))
+	dest=m.destination
+	s.click(m.WARP.get_center())
+	expect(not m.visible and s.trip.in_town and dest.distance_to(s.hero.position)<.1,"free town")
+	round_trip()
+	expect(towers.free,"mode saved")
+	s.restart()
+	s.choose_world(true)
+	s.click(Vector2(640,470))
+	expect(towers.free and s.trip.in_town and not s.paused,"read on creation screen")
+	print("WAYTOWER_TEST ",not failed)
+
 func check_day():
 	s.restart()
 	var t=s.trip
@@ -159,6 +225,8 @@ func run():
 	root.add_child(s)
 	s.set_process(false)
 	s.journal.folder="user://qa-trips/road-%s-%s"%[OS.get_process_id(),Time.get_ticks_usec()]
+	await check_warps()
+	s.journal.folder+="-day"
 	await check_day()
 	await through_door(false)
 	await through_door(true)
@@ -194,6 +262,7 @@ func run():
 	press.pressed=false
 	m._gui_input(press)
 	expect(m.project(target).distance_to(drag.position)<.1,"pan")
+	expect(not m.destination.is_finite(),"drag without selection")
 	await snap("pan")
 	s.click(mouse,MOUSE_BUTTON_WHEEL_DOWN)
 	expect(absf(m.scale_map-1./6.)<.0001,"wheel down")

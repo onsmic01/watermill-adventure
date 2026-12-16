@@ -13,7 +13,7 @@
 ## 设计约束
 
 - 主游戏所有地区、室内和过门共用 village.gd 的 world_clock，每帧只推进一次。天气可因地而异。建筑和水岸按实物限制通行，花草、晒布帘、树木和路牌等装饰不得设空气墙。新增区域检查跨午夜、存读档与走入花地。
-- 同一维度的场景必须自然衔接，只有跨维度才可传送。禁止用瞬移、黑屏或淡出换图替代步行。检查双向通行的实机画面、人物脚底和相机世界坐标。磨坊和矿井门槛见 doorway.gd 与同名着色器。
+- 同一维度的场景必须自然衔接，同维度仅在玩家主动选点并点击地图传送按钮时允许传送，受世界模式限制。禁止用瞬移、黑屏或淡出换图替代步行。检查双向通行的实机画面、人物脚底和相机世界坐标。磨坊和矿井门槛见 doorway.gd 与同名着色器。
 
 - 各场景统一固定 2D 斜俯视，以 game/assets/environment/village.png 的屋面、立面与地面关系为参照。保持真实像素，各地区可有不同画风与色调。底图一律留空，不画入玩家、NPC、剪影或人物倒影。人物后续作为独立节点添加。保留水车村早期画风与角色比例。角色基础图格 48×64，脚底锚点 (24,64)。换装、发色、男女模板和八向站姿要兼容。移动、背身挥击、施法都需检查关节连接，勿拉长四肢。
 - 保留资源、数值配置、逻辑三层。美术音频放 game/assets，数值改 game/config/stats.json 并检查 rules.gd，逻辑在 game/logic。不要用编辑器缓存取代源文件。新增资源应提交对应 .import，新增脚本保留 .uid。
@@ -24,6 +24,7 @@
 
 | 工作 | game/logic 下的入口 |
 |---|---|
+| 传送塔与自由传送 | waytowers.gd 管理塔位、绘制和落点校验。village.gd 创建世界，atlas.gd 选点，journal.gd 保留 free_travel。旧档默认仅传送塔 |
 | 世界地图与建筑 | atlas.gd 使用世界坐标投影，terrain.gd 和 liujin_road.gd 负责外景。改占地时核对 village.gd 门位、liujin_path.gd 与 journal.gd 旧档迁移 |
 | 柳津驿道与城内通行 | village.gd、atlas.gd、liujin_trip.gd、liujin_path.gd、liujin_road.gd 与同名着色器、journal.gd。图形回归运行 qa/liujin_trip_check.gd |
 | [烟雨柳津空景](docs/JIANGNAN.md) | ../jiangnan.tscn、../assets/environment/jiangnan_wide.png、jiangnan.gd、jiangnan_art.gd、jiangnan_climate.gd、jiangnan_wind.gd 与 jiangnan.gdshader |
