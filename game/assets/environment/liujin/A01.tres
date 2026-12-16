@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://logic/jiangnan_block.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environment/liujin/A01.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "荷园"
+texture = ExtResource("2")
+buildings = [Rect2(252,150,230,210), Rect2(469,270,250,162), Rect2(700,382,299,156), Rect2(992,483,261,149), Rect2(1231,100,205,228), Rect2(0,930,762,11), Rect2(920,932,405,9), Rect2(1650,930,22,11)]
+pond = PackedVector2Array(372,390,688,318,1040,291,1440,338,1510,522,1320,691,905,751,655,660,405,684)
+walkways = [Rect2(466,398,240,61),Rect2(704,496,325,65),Rect2(1030,573,204,77),Rect2(1290,300,94,246)]
+lamps = PackedVector2Array(98, 575, 254, 575, 393, 257, 611, 344, 727, 455, 865, 455, 1040, 567, 1235, 567, 1215, 201, 1453, 201)
+windows = PackedVector2Array(1340, 240)
+trees = PackedVector2Array(170, 737, 1550, 748)
+eaves = PackedVector2Array(1340, 216)

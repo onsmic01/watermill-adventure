@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://logic/jiangnan_block.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environment/liujin/C05.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "竹院琴坊"
+texture = ExtResource("2")
+buildings = [Rect2(0,153,802,450), Rect2(875,153,783,262), Rect2(875,415,270,167), Rect2(1452,415,206,167)]
+lamps = PackedVector2Array(806, 398, 870, 398, 1179, 534, 1418, 534)

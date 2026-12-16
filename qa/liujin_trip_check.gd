@@ -243,6 +243,19 @@ func check_day():
 		expect(path.town_floor(Vector2(x,1412)) and path.town_floor(Vector2(x,2640)),"east-west streets")
 	for p in [Vector2(6150,1600),Vector2(7020,1190),Vector2(6300,2250),Vector2(8361,1900),Vector2(500,2824)]:
 		expect(not path.town_floor(p),"water, building or edge")
+	for p in [Vector2(6016,630),Vector2(5800,495),Vector2(2920,2400),Vector2(5490,2370)]:
+		expect(path.town_floor(p),"open courts")
+	for p in [Vector2(5400,410),Vector2(3100,2210),Vector2(5500,2110),Vector2(1000,625)]:
+		expect(not path.town_floor(p),"rocks, pavilion, wall and pond")
+	for visit in [[Vector2(6016,790),KEY_W,38,"academy"],[Vector2(2920,2640),KEY_W,32,"tea"],[Vector2(5490,2640),KEY_W,32,"yard"]]:
+		t.restore(s,true,visit[0])
+		walk(visit[1],visit[2])
+		expect(s.hero.position.y<t.town.position.y+visit[0].y-230,"enter "+visit[3])
+		await snap(visit[3])
+		if visit[3]=="academy":
+			walk(KEY_W,10)
+			await snap("rock-garden")
+		round_trip()
 	t.restore(s,true,Vector2(5840,1180))
 	await snap("plaza")
 	round_trip()

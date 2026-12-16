@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://logic/jiangnan_block.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environment/liujin/A03.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "银杏寺"
+texture = ExtResource("2")
+buildings = [Rect2(76,236,186,314), Rect2(536,0,658,383), Rect2(1426,236,193,314), Rect2(1364,936,308,5)]
+lamps = PackedVector2Array(136, 460, 242, 400, 549, 318, 706, 263, 970, 263, 1126, 318, 1435, 400, 1526, 460)
+windows = PackedVector2Array(628, 310, 836, 300, 1040, 310)
+trees = PackedVector2Array(346, 533, 1316, 533)
+eaves = PackedVector2Array(676, 264, 836, 264, 996, 264, 166, 470, 1506, 470)

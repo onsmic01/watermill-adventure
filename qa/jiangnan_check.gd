@@ -23,13 +23,19 @@ func test_camera():
 	for node in town.get_children():
 		expect(not (node is Sprite2D or node is CharacterBody2D),"no character sprite")
 	expect(town.SIZE==Vector2(8360,2823),"world dimensions")
-	var covered:=0.
-	for i in town.view.AREAS.size():
-		var area:Rect2=town.view.AREAS[i]
-		expect(Rect2(Vector2.ZERO,town.SIZE).encloses(area),"area bounds")
-		for j in i: expect(not area.intersects(town.view.AREAS[j]),"no overlap")
-		covered+=area.get_area()
-	expect(covered==town.SIZE.x*town.SIZE.y,"15 blocks")
+	var grid=town.view.Grid
+	expect(grid.BLOCKS.size()==15,"15 blocks")
+	for i in grid.BLOCKS.size():
+		var block=grid.BLOCKS[i]
+		var id="ABC"[i/5]+"%02d"%(1+i%5)
+		expect(block.texture.get_size()==grid.TILE,"native "+id)
+		expect(block.texture.resource_path.ends_with("/"+id+".png"),"texture "+id)
+		expect(block.resource_path.ends_with("/"+id+".tres"),"data "+id)
+		expect(town.view.get_node(id).position==grid.origin(i),"placement "+id)
+		expect(grid.index(grid.origin(i)+grid.TILE-Vector2.ONE)==i,"corner "+id)
+		expect(not block.buildings.is_empty(),"footprints "+id)
+	expect(town.view.points("lamps").size()>75,"lamp migration")
+	expect(grid.wooden(town.view.PLAZA) and not grid.wooden(town.STREET),"deck")
 	expect(town.cam.position.is_equal_approx(town.STREET),"old street")
 	var center:=root.get_visible_rect().size*.5
 	town.magnify(2.,center)
@@ -180,6 +186,9 @@ func run():
 		await picture("liujin",10.,0,town.STREET,1.,false)
 		await picture("plaza",10.,0,town.view.PLAZA,1.)
 		await picture("plaza-night",22.,1,town.view.PLAZA,1.)
+		await picture("rockery",10.,0,Vector2(5852,470),1.)
+		await picture("pavilion",10.,0,Vector2(2508,2353),1.)
+		await picture("pottery",10.,0,Vector2(5852,2353),1.)
 		await picture("quay",10.,0,Vector2(2508,1850),.66)
 		await picture("southern",10.,3,Vector2(5850,2352),1.)
 		await picture("wide",10.,0,town.SIZE*.5,0.)

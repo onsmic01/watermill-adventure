@@ -10,30 +10,7 @@ const SHAPE=[
 	Vector2(8070,-3750),Vector2(8650,-3860),Vector2(9100,-3600),
 	Vector2(9890,-3940),Vector2(10480,-4680),Vector2(11250,-4720),
 	Vector2(11880,-5150),Vector2(12560,-5530),Vector2(13450,-5600)]
-# 仅登记实体建筑的落地范围。染坊晒布、庭院花木和路边小物不参与碰撞。
-const BUILDINGS=[
-	# 东区书院月门、桂园池岸和茶市
-	Rect2(5016,0,920,707),Rect2(6090,0,938,707),Rect2(5936,0,154,343),
-	Rect2(7050,0,1296,380),Rect2(7330,381,966,338),
-	Rect2(6556,877,1790,460),
-	# 南街五条巷道对齐石板路
-	Rect2(0,2032,792,507),Rect2(878,2032,1600,507),
-	Rect2(2564,2032,780,507),Rect2(3344,2025,835,508),
-	Rect2(4266,2025,1550,508),Rect2(5898,2025,790,508),
-	Rect2(6688,2035,802,450),Rect2(7563,2035,783,262),
-	Rect2(7563,2297,270,167),Rect2(8140,2297,206,167),
-	Rect2(252,150,230,210),Rect2(469,270,250,162),Rect2(700,382,299,156),
-	Rect2(992,483,261,149),Rect2(1231,100,205,228),Rect2(1845,0,235,426),
-	Rect2(1750,463,325,214),Rect2(2290,0,535,420),Rect2(2840,126,353,316),
-	Rect2(3110,525,169,193),Rect2(3420,236,186,314),Rect2(3880,0,658,383),
-	Rect2(4770,236,193,314),
-	Rect2(0,930,762,431),Rect2(920,932,405,430),Rect2(1330,995,250,366),
-	Rect2(1650,930,472,432),Rect2(2452,940,520,422),Rect2(3082,962,466,400),
-	Rect2(3665,945,362,418),Rect2(4060,966,480,397),Rect2(4708,936,308,426)]
-const POND=[Vector2(372,390),Vector2(688,318),Vector2(1040,291),
-	Vector2(1440,338),Vector2(1510,522),Vector2(1320,691),Vector2(905,751),
-	Vector2(655,660),Vector2(405,684)]
-var garden_water:=PackedVector2Array(POND)
+const Grid=preload("res://logic/jiangnan_grid.gd")
 var points:=PackedVector2Array()
 var miles:=PackedFloat32Array()
 var finish:Vector2
@@ -71,15 +48,7 @@ func sample(x:float)->Vector2:
 	return Vector2(lerpf(points[a].y,points[b].y,t),lerpf(miles[a],miles[b],t))
 
 func town_floor(p:Vector2)->bool:
-	if not Rect2(0,18,8346,2789).has_point(p): return false
-	if p.y>1480 and p.y<1768:
-		return (p.x>=784 and p.x<=887) or (p.x>=5780 and p.x<=5900)
-	for footprint in BUILDINGS:
-		if footprint.has_point(p): return false
-	if p.x<1520 and Geometry2D.is_point_in_polygon(p,garden_water):
-		# 荷园廊桥与东西两座亭台之间的走廊。
-		return Rect2(466,398,240,61).has_point(p) or Rect2(704,496,325,65).has_point(p) or Rect2(1030,573,204,77).has_point(p) or Rect2(1290,300,94,246).has_point(p)
-	return true
+	return Grid.allows(p)
 
 func building_at(p:Vector2)->bool:
 	# 北林矿口与河谷共用门前边界。木屋按底边固定，向上缩短占地。

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://logic/jiangnan_block.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environment/liujin/A04.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "假山书院"
+foreground = PackedVector2Array(650,569, 717,550, 834,548, 885,506, 928,475, 972,457, 1012,450, 1052,455, 1101,478, 1168,532, 1202,549, 1300,550, 1370,571, 1370,619, 1100,619, 1080,578, 1050,551, 1013,538, 979,544, 946,572, 929,619, 650,619)
+texture = ExtResource("2")
+buildings = [Rect2(0,0,1672,322), Rect2(630,322,290,68), Rect2(1074,322,300,68), Rect2(0,551,920,156), Rect2(1074,551,598,156), Rect2(198,322,409,142), Rect2(1340,322,256,142), Rect2(1540,877,132,64)]
+lamps = PackedVector2Array(778, 237, 894, 237, 1124, 237, 1240, 237)
+trees = PackedVector2Array(1510, 433)
+eaves = PackedVector2Array(750, 328, 1000, 328, 1250, 328)

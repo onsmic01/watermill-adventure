@@ -97,7 +97,7 @@ void fragment(){
 		float u=x;
 		if(y<1360.) u=abs(mod(x+23.,46.)-23.);
 		else if(y<1450.) u=mix(x,154.+abs(mod(x,260.)-130.),smoothstep(2.,30.,x));
-		sample_uv=vec2(u,y)*TEXTURE_PIXEL_SIZE;
+		sample_uv=vec2(u,y-origin.y)*TEXTURE_PIXEL_SIZE;
 	}
 	vec3 base=texture(TEXTURE,sample_uv).rgb;
 	vec2 city_uv=(origin+sample_uv*units/TEXTURE_PIXEL_SIZE)/map_size;
@@ -146,5 +146,5 @@ void fragment(){
 	mist+=rain*(.12*high+.045*drift);
 	vec3 air=mix(vec3(.82,.86,.86),vec3(.22,.33,.46),night);
 	col=mix(col,air,floor(mist*64.)/64.);
-	COLOR=vec4(col,alpha);
+	COLOR=vec4(col,alpha*COLOR.a);
 }
