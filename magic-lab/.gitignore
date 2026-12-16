@@ -1,0 +1,10 @@
+project/.godot/
+project/export_credentials.cfg
+dist-*/
+test-library.cfg
+before61/
+after61/
+reel6/
+show/
+focus/
+captures/

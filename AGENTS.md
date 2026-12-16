@@ -58,3 +58,7 @@
 
 ## 成长规则测试
 合并前在 Windows 上使用 README 中的 qa/check.ps1 -WithGut 同时跑单元与场景回归。遗物、天赋、配置和存档变化要同步补 qa/test_progress.gd。若新增依赖，更新 qa/check-progress.ps1 的隔离复制清单。不要把测试插件放进 game。
+
+## 魔法技能库
+
+独立工程入口为 `magic-lab/project/project.godot`。先读 [运行及验证说明](magic-lab/README.md)。技能筛选和快捷栏只使用本地训练场设置，未接入主游戏。

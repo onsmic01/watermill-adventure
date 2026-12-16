@@ -170,3 +170,7 @@ pwsh -File qa/check.ps1 -WithGut -Godot $g
 ```
 
 SWING_TEST 检查图集的 180 格不透明轮廓及手腕内填。JOINT_TEST 和 BONE_TEST 只统计仍由骨架绘制的部位。分帧图输出在 qa/v0.8.5。
+
+## 独立魔法技能库
+
+[魔法技能库 v0.6.1](magic-lab/README.md) 包含 31 个可试放技能。用 Godot 4.8 打开 `magic-lab/project/project.godot`，按 F5 运行，Tab 选技能，F 试放。与主游戏及人物试装间分开运行。
