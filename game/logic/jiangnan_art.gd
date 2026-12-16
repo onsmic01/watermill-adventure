@@ -53,9 +53,33 @@ func lights()->ImageTexture:
 		spot(img,Vector2(x,1406),Vector2(55,63),2,.69)
 	return ImageTexture.create_from_image(img)
 
+# 以街道地面为基准。红通道为树冠投影，绿通道为檐下，蓝通道为石柱。
+func shade_map()->ImageTexture:
+	var img:=Image.create(LIGHT_SIZE.x,LIGHT_SIZE.y,false,Image.FORMAT_RGB8)
+	for p in [Vector2(68,1410),Vector2(1540,1420),Vector2(1725,1410),
+			Vector2(3016,1420),Vector2(3580,1415),Vector2(170,737),
+			Vector2(1550,748),Vector2(2090,500),Vector2(3690,533),Vector2(4660,533)]:
+		spot(img,p,Vector2(224,96),0,1.4)
+		spot(img,p+Vector2(80,-23),Vector2(140,90),0,.95)
+	# 用独立门面定位檐下阴影，避开柳枝、月门与巷口。
+	for p in [Vector2(270,1294),Vector2(480,1294),Vector2(666,1294),
+			Vector2(1010,1290),Vector2(1190,1290),Vector2(1340,1290),
+			Vector2(1900,1295),Vector2(2020,1295),Vector2(2590,1290),
+			Vector2(2680,1290),Vector2(2840,1290),Vector2(3280,1290),
+			Vector2(3800,1290),Vector2(3920,1290),Vector2(4320,1260),
+			Vector2(4810,1290),Vector2(4940,1290),Vector2(1850,320),
+			Vector2(2430,323),Vector2(2670,323),Vector2(3030,328),
+			Vector2(4020,264),Vector2(4180,264),Vector2(4340,264),
+			Vector2(3510,470),Vector2(4850,470),Vector2(1340,216)]:
+		spot(img,p,Vector2(162,101),1,1.16)
+	for x in [215,445,699,990,1220,2120,2662,3460,3796,3982,4277,4634,4951]:
+		img.fill_rect(Rect2i((x-14)/4,444,7,5),Color.BLUE)
+	return ImageTexture.create_from_image(img)
+
 func _ready():
 	surface.shader=preload("res://logic/jiangnan.gdshader")
 	surface.set_shader_parameter("lighting",lights())
+	surface.set_shader_parameter("shade_map",shade_map())
 	var backdrop:=Sprite2D.new()
 	backdrop.texture=MAP
 	backdrop.centered=false
@@ -65,6 +89,7 @@ func _ready():
 	add_child(backdrop)
 func tick(t:float,climate):
 	surface.set_shader_parameter("phase",t)
+	surface.set_shader_parameter("solar",climate.sunlight())
 	surface.set_shader_parameter("night",climate.night)
 	surface.set_shader_parameter("gold",climate.gold)
 	surface.set_shader_parameter("sky",climate.sky)

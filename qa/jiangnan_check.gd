@@ -51,6 +51,13 @@ func test_camera():
 
 func test_climate():
 	var c=town.climate
+	expect(c.sky==Vector3.BACK and c.weather==3,"sun at launch")
+	c.hour=9.
+	var east:Vector2=c.sunlight()
+	c.hour=15.
+	expect(east.x>0. and c.sunlight().x<0. and is_equal_approx(east.y,c.sunlight().y),"sun direction")
+	c.hour=22.
+	expect(c.sunlight().y==0.,"no sunlight at night")
 	c.resume()
 	c.hour=10.
 	c.weather=0
@@ -100,6 +107,7 @@ func picture(label:String,hour:float,w:int,point:Vector2,zoom:float,ui:=false):
 	var pic=root.get_texture().get_image()
 	expect(pic.save_png(folder+label+".png")==OK,"capture "+label)
 	captures+=1
+	return pic
 
 func timelapse():
 	# Capture actual engine frames. Only weather and sun are accelerated.
@@ -136,12 +144,27 @@ func run():
 	test_camera()
 	test_climate()
 	if record:
-		await picture("overcast",10.,0,town.STREET,.76)
+		var cloudy:Image=await picture("overcast",10.,0,town.STREET,.76)
+		var sunny:Image=await picture("morning",10.,3,town.STREET,.76)
+		var bright:=0
+		var shade:=0
+		for y in range(0,sunny.get_height(),4):
+			for x in range(0,sunny.get_width(),4):
+				var diff:=sunny.get_pixel(x,y).get_luminance()-cloudy.get_pixel(x,y).get_luminance()
+				if diff>.08: bright+=1
+				if diff<-.04: shade+=1
+		expect(bright>2000 and shade>1000,"direct light and shadow")
+		print("SUN_TEST bright=",bright," shade=",shade)
+		await picture("afternoon",15.,3,town.STREET,.76)
+		await picture("garden-sun",9.,3,Vector2(836,470),.77)
+		await picture("sun-wide",10.,3,town.SIZE*.5,0.)
 		await picture("rain",13.,1,town.STREET,.76)
 		await picture("mist",6.,2,town.STREET,.76)
 		await picture("sun",11.5,3,town.STREET,.76)
 		await picture("dusk",17.75,3,town.STREET,.76)
-		await picture("lanterns",22.,0,town.STREET,.76)
+		var night_cloud:Image=await picture("lanterns",22.,0,town.STREET,.76)
+		var night_clear:Image=await picture("clear-night",22.,3,town.STREET,.76)
+		expect(night_clear.get_data()==night_cloud.get_data(),"sun off after dark")
 		await picture("landing",21.5,1,Vector2(4630,1570),1.12)
 		await picture("steps",14.,0,Vector2(830,1460),1.42,true)
 		root.size=Vector2i(1672,941)

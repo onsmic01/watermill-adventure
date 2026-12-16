@@ -27,7 +27,7 @@ try {
     if (!$Export) { return }
 
     # Isolated export with a strict asset list. Do not change the main preset or bundle any characters.
-    $base = 'build/Liujin-02'
+    $base = 'build/Liujin-03'
     if ((Test-Path $base) -or (Test-Path "$base.zip")) { $base += '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') }
     $out = (New-Item -Type Directory -Path $base).FullName
     $stage = (New-Item -Type Directory -Path ('tools/liujin-' + [guid]::NewGuid().ToString('N'))).FullName
@@ -38,15 +38,16 @@ try {
     Copy-Item game/assets/audio/brook.res,game/assets/audio/rain.res "$stage/assets/audio"
     Copy-Item game/logic/jiangnan* "$stage/logic"
     Copy-Item game/jiangnan.tscn $stage
-    $project = (Get-Content game/project.godot -Raw).Replace('res://village.tscn','res://jiangnan.tscn').Replace('水车村 · 风里的订单','水车村 · 烟雨柳津').Replace('0.8.5','0.2.0')
-    $preset = (Get-Content game/export_presets.cfg -Raw).Replace('Watermill-0.8.5/Watermill.exe','Liujin-02/Liujin.exe').Replace('Watermill','Liujin').Replace('0.8.5.0','0.2.0.0').Replace('config/*.json,bezier-easing-LICENSE.txt','')
+    $project = (Get-Content game/project.godot -Raw).Replace('res://village.tscn','res://jiangnan.tscn').Replace('水车村 · 风里的订单','水车村 · 烟雨柳津').Replace('0.8.5','0.3.0')
+    $preset = (Get-Content game/export_presets.cfg -Raw).Replace('Watermill-0.8.5/Watermill.exe','Liujin-03/Liujin.exe').Replace('Watermill','Liujin').Replace('0.8.5.0','0.3.0.0').Replace('config/*.json,bezier-easing-LICENSE.txt','')
     Set-Content "$stage/project.godot" $project -Encoding utf8NoBOM
     Set-Content "$stage/export_presets.cfg" $preset -Encoding utf8NoBOM
     $exe = Join-Path $out 'Liujin.exe'
     Invoke-TownEngine $engine "--headless --path `"$stage`" --import" 'local-import' 'Godot Engine'
     Invoke-TownEngine $engine "--headless --path `"$stage`" --export-release Windows `"$exe`"" 'local-export' 'Godot Engine'
     Invoke-TownEngine $exe '--quit-after 90' 'town-exe' 'LIUJIN_READY'
-    Compress-Archive -LiteralPath $exe -DestinationPath "$out.zip"
+    Copy-Item game/jiangnan-LICENSE.txt $out
+    Compress-Archive -LiteralPath $exe,"$out/jiangnan-LICENSE.txt" -DestinationPath "$out.zip"
     Expand-Archive -LiteralPath "$out.zip" -DestinationPath "$stage/unpacked"
     if ((Get-FileHash $exe).Hash -ne (Get-FileHash "$stage/unpacked/Liujin.exe").Hash) { throw 'ZIP verification failed' }
     Write-Output "Verified $exe and $out.zip"

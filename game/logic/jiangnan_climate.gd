@@ -10,12 +10,17 @@ var target:=-1.
 var manual_time:=false
 var manual_weather:=false
 var preset:=0
-var weather:int=WeatherKind.CLOUD
+var weather:int=WeatherKind.SUN
 var interval:=0.
 # x = rain, y = fog, z = direct sun
-var sky:=Vector3.ZERO
+var sky:=Vector3.BACK
 var night:=0.
 var gold:=0.
+
+# x 为太阳偏角对应的水平投影系数，y 为地平线上方的相对高度。
+func sunlight()->Vector2:
+	var angle:=(hour-6.)*PI/12.
+	return Vector2(cos(angle),maxf(0.,sin(angle)))
 
 func next_light():
 	manual_time=true

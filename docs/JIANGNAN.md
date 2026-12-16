@@ -1,6 +1,8 @@
-# 烟雨柳津 · 空景预览 02
+# 烟雨柳津 · 空景预览 03
 
 入口为 `game/jiangnan.tscn`。用 Godot 4.8 标准版导入 game，打开此场景并按 F6。F5 仍启动水车村。Windows 独立包可直接打开 Liujin.exe。未发布主游戏新版本。
+
+![上午十点](preview/jiangnan/morning.png)
 
 ![阴天全景](preview/jiangnan/wide.png)
 ![入夜全景](preview/jiangnan/night.png)
@@ -19,11 +21,18 @@
 | 空格 | 恢复两项自动变化 |
 | M、H、Esc | 静音或恢复、显隐界面、退出 |
 
-默认从阴天上午十点开始。预览暂定 240 秒走完一天，天气每 48 秒换一种，平滑过渡。两项可分别锁定。计时与存档、系统时钟无关。
+默认从晴天上午十点开始。按一次 T 等约两秒对照阴天，再按三次回到晴天。预览暂定 240 秒走完一天，天气每 48 秒换一种，平滑过渡。两项可分别锁定。计时与存档、系统时钟无关。
 
 | 清晨薄雾 | 午后降雨 | 入夜掌灯 |
 |---|---|---|
 | ![雾](preview/jiangnan/mist.png) | ![雨](preview/jiangnan/rain.png) | ![夜](preview/jiangnan/lanterns.png) |
+
+## 日照与开源来源
+
+- 参考 [PixelLight 的 light.gdshader](https://github.com/SalvaPixel/PixelLight/blob/c67f7b470c1cf93999b85c16387b3ca801d4c10e/shaders/light.gdshader)，移植 4×4 Bayer 抖动和分级亮度。以底图像素为坐标，保留原图色彩。
+- 参考 [godot-3d-pixel-art 的云影](https://github.com/Robert-K/godot-3d-pixel-art/blob/7dd89cff5e120334c481d5d2861d7fe10177fc1d/shaders/cloud_shadows.gdshaderinc)及[光束](https://github.com/Robert-K/godot-3d-pixel-art/blob/7dd89cff5e120334c481d5d2861d7fe10177fc1d/godrays/godray.gdshader)，将方向光投影、云层滚动和衰减改为二维计算。两个项目的 [MIT 许可](../game/jiangnan-LICENSE.txt) 随独立包分发。
+- jiangnan_climate.gd 根据游戏时间计算方向与高度。jiangnan_art.gd 的 shade_map 按树冠、门面与石柱标注二维遮光位置，换图需重标。阴雨雾在天气过渡后无直射光，夜里关闭日照。没有逐物件三维深度或人物投影。
+- 图形检查采样同一机位的晴阴对照，要求同时出现增亮与变暗区域，并逐像素核对同一时刻的夜间晴阴画面。重点复查上午、午后、园林和全图。
 
 ## 后续制作规范
 
@@ -40,7 +49,7 @@ pwsh -File qa/check-jiangnan.ps1 -Capture -Export
 pwsh -File qa/check-jiangnan.ps1 -Sequence
 ```
 
-默认无窗口检查。Capture 另存十四张图，Sequence 额外保存 120 帧加速画面，均在 `qa/local/town`。需目视检查街道、船舱、窗口及倒影中是否有人物，脚本检查不能判断底图内容。Export 在 tools 的独立副本打包，只带柳津底图、场景脚本、水声与雨声。验证 EXE 启动及 ZIP 解压哈希。本版输出到 `build/Liujin-02`，首包保存在 `build/Liujin-01`，重导出保留原包，另加时间后缀。
+默认无窗口检查。Capture 另存十九张图，Sequence 额外保存 120 帧加速画面，均在 `qa/local/town`。需目视检查街道、船舱、窗口及倒影中是否有人物，脚本检查不能判断底图内容。Export 在 tools 的独立副本打包，只带柳津底图、场景脚本、水声与雨声。验证 EXE 启动及 ZIP 解压哈希。本版输出到 `build/Liujin-03` 并附许可，02 版保存在 `build/Liujin-02`，首包保存在 `build/Liujin-01`，重导出保留原包，另加时间后缀。
 
 ## 复现交接动图
 
