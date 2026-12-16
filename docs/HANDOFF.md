@@ -1,0 +1,40 @@
+# 水车村 · 跨电脑交接
+
+## 可直接复制给下一位 AI
+
+> 用中文接手《水车村·异世界冒险》。克隆或同步 https://github.com/onsmic01/watermill-adventure ，保留本地修改，从最新 origin/main 开分支。先读 AGENTS.md、README.md 和 docs 下的 HANDOFF、GAME、HISTORY、WORKFLOW、JIANGNAN、OPENBONE、WEAPONS。用 Godot 4.8 标准版打开 game/project.godot，选 game/jiangnan.tscn 按 F6，实看昼夜和天气，再按我的最新要求继续。场景统一水车村斜俯视，真实像素，地区可独立配色，底图无人。柳津保留横河、连排街屋和垂柳。暂不加 NPC，人物试装间待我验收，不接主游戏。每次修改追加交接日志，实机自查并跑回归，核对最新提交后经 PR 合并。
+
+## 完成情况
+
+| 模块 | 可运行内容 | 边界 |
+|---|---|---|
+| [主游戏 v0.8.5](https://github.com/onsmic01/watermill-adventure/tree/v0.8.5) | 水车村、河谷、矿井、任务、战斗、装备和存读档，打开 game 工程后按 F5 | 原版入口不变 |
+| [烟雨柳津 01](JIANGNAN.md) · [PR #16](https://github.com/onsmic01/watermill-adventure/pull/16) | 空景、昼夜、晴阴雨雾、灯影、波纹和环境音。N 切时辰，T 切天气，空格恢复自动，H 隐藏界面 | 无玩家、NPC、碰撞、寻路或主地图连接 |
+| [独立试装间 R5](OPENBONE.md) · [PR #15](https://github.com/onsmic01/watermill-adventure/pull/15) | 48×64 男女、八向动作、四套原型与换装。R2 至 R5 依次处理弯肘与握点、斜向遮挡、南向挥剑和施法 | 等待负责人复验，保留升级版 2C 和脚底锚点 (24,64) |
+| [溪光样稿](WEAPONS.md) · [PR #12](https://github.com/onsmic01/watermill-adventure/pull/12) | 四组 PNG、SVG 和独立检查图 | 仍是美术候选，未装备给人物 |
+
+## 换电脑
+
+- **只试玩**　使用有仓库访问权的账号打开 [GitHub 交接包](https://github.com/onsmic01/watermill-adventure/releases/tag/handoff-567ef14)。Windows x64 下按需下载并完整解压。运行 Liujin.exe、Watermill.exe 或 BoneLab.exe，试装间须保留同目录 DLL 和许可。R2 仅作历史对照。按 [SHA-256 清单](handoff-567ef14.sha256) 核对文件，电脑间不传玩家存档。
+- **继续开发**　可在任意有写权限的目录运行下列命令。已有仓库则跳过前两行，先检查本地工作区与远端地址。交接标签固定在 `567ef14`，开发始终从最新主线开始。若只需离线浏览，选 GitHub 的 Source code (zip) 并按 UTF-8 解压，避免旧版 tar 误读中文文件名。新克隆按 [分支流程](WORKFLOW.md) 检查仓库钩子。
+
+```sh
+git clone https://github.com/onsmic01/watermill-adventure.git
+cd watermill-adventure
+git status -sb
+git remote -v
+git fetch origin --tags
+git log -1 --oneline origin/main
+```
+
+安装 Godot 4.8 标准版。仅运行主游戏或柳津无需 OpenBone。人物工程另用 `lab/project.godot`，先按 [OpenBone 安装步骤](OPENBONE.md) 准备 0.4.20 插件。自动化脚本使用 PowerShell 7，导出需要对应的 Windows 模板。项目不依赖原机盘符。
+
+在 Windows 仓库根目录运行以下检查。若控制台引擎不在 tools 下，按实际位置修改第一行。
+
+```powershell
+$g = './tools/Godot_v4.8-stable_win64_console.exe'
+pwsh -File qa/check-jiangnan.ps1 -Godot $g -Capture
+pwsh -File qa/check.ps1 -WithGut -Godot $g
+```
+
+任务改动后运行 `pwsh -File qa/check-handoff.ps1` 核对暂存区，提交后用 `-Revision HEAD` 再核对。人物修改另跑 `qa/check-bone.ps1` 并实看慢放和逐帧。未获明确验收前，保留各独立入口，不改主游戏战斗、地图、镜头和存档。

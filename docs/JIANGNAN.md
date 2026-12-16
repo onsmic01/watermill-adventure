@@ -37,3 +37,14 @@ pwsh -File qa/check-jiangnan.ps1 -Sequence
 ```
 
 默认无窗口检查。Capture 另存九张图，Sequence 额外保存 120 帧加速画面，均在 `qa/local/town`。需目视检查街道、船舱、窗口及倒影中是否有人物，脚本检查不能判断底图内容。Export 在 tools 的独立副本打包，只带柳津底图、场景脚本、水声与雨声。验证 EXE 启动及 ZIP 解压哈希。首包保存在 `build/Liujin-01`，重导出保留原包，另加时间后缀。
+
+## 复现交接动图
+
+可直接在 [GitHub 交接附件](https://github.com/onsmic01/watermill-adventure/releases/tag/handoff-567ef14) 下载 `Liujin-day.gif`。如需重做，先按上文执行 `-Sequence`，再在仓库根目录用 Node.js 24 运行以下命令。无需安装人物插件。
+
+```sh
+npm install --prefix tools/ob --ignore-scripts --no-audit --no-fund pngjs@7.0.0 gifenc@1.0.3
+node qa/jiangnan_preview.cjs
+```
+
+结果为 `qa/local/town/Liujin-day.gif`，120 帧、800×450、约 12 秒。画面取自加速采集的实机序列，预览程序中的完整一天仍为 240 秒。
