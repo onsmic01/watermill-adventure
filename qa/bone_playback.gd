@@ -30,9 +30,10 @@ func run():
 	await RenderingServer.frame_post_draw
 	var start = Time.get_ticks_msec()
 	for batch in repetitions:
-		for i in (192 if matrix else 4):
-			var mode = i%4
-			var v = ((i/4)%8 if matrix else [2,1,7,6][mode])
+		var cases = [[0,2],[1,1],[2,7],[3,6],[0,0],[3,0]]
+		for i in (192 if matrix else cases.size()):
+			var mode = i%4 if matrix else cases[i][0]
+			var v = (i/4)%8 if matrix else cases[i][1]
 			var body = (i/32)%2 if matrix else mode%2
 			var gait = ["idle","walk","run"][i/64] if matrix else "idle"
 			doll.set_body_type(body)
@@ -42,7 +43,7 @@ func run():
 			lab.select_mode(mode)
 			lab.face(v)
 			doll.play_action(gait)
-			await play(mode,not matrix)
+			await play(mode,not matrix,i)
 			cycles+=1
 			elapsed_ms = Time.get_ticks_msec()-start
 			if cycles%32==0:
@@ -52,7 +53,7 @@ func run():
 		" duration_ms=",elapsed_ms," max_gap_ms=",max_gap," failures=",failures)
 	quit(int(failures>0))
 
-func play(mode,record):
+func play(mode,record,index):
 	var keys := []
 	var expected := []
 	for action in [["slash","return","finish"],["draw"],["cast"],["slash","return","finish"]][mode]:
@@ -83,7 +84,7 @@ func play(mode,record):
 	await RenderingServer.frame_post_draw
 	if record:
 		put(strip,expected.size()+1)
-		strip.save_png(folder+"slow%d.png"%mode)
+		strip.save_png(folder+"slow%d.png"%index)
 	exposures+=keys.size()
 	if keys!=expected or doll.queued or doll.elapsed!=0 or not lab.slow:
 		failures+=1

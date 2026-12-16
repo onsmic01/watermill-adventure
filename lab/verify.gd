@@ -23,6 +23,10 @@ func measure():
 		slots.append(entry.slot)
 		check(entry.type=="region","non-region")
 	var bow = doll.parts.off=="bow"
+	if doll.view==0 and doll.action in doll.CHAIN:
+		check(doll.last_tracks[5]=="main_sword","south cut length")
+		var behind = "slot_weapon_off" if doll.parts.off=="shield" else "slot_arm_back"
+		check(slots.find("slot_weapon_main")>slots.find(behind),"south cut occlusion")
 	if doll.view in [1,7]:
 		var far = "off" if doll.view==1 else "main"
 		var near = "main" if doll.view==1 else "off"
@@ -113,10 +117,11 @@ func run(scene):
 		check(scene.mode==code-KEY_1,"prototype key")
 	check(sprite.get_texture_sampling_filter("prop_sword_right")==1,"nearest")
 	scene.face(0)
+	check(doll.last_tracks[5]=="main_sword_oblique","idle silhouette")
 	scene.attack()
-	check(doll.last_tracks[5]=="main_sword","side silhouette")
+	check(doll.last_tracks[5]=="main_sword","start silhouette")
 	doll.advance(.18)
-	check(doll.last_tracks[5]=="main_sword_front","front silhouette")
+	check(doll.last_tracks[5]=="main_sword","mid-swing silhouette")
 	scene.face(1)
 	check(doll.last_tracks[5]=="main_sword","turn reset")
 	doll.stop_action()

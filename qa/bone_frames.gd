@@ -10,6 +10,10 @@ var captures := 0
 var seams := 0
 var leaks := 0
 var lost_grips := 0
+var south_cuts := 0
+var short_cuts := 0
+var reversed := 0
+var previous_tip := 0.0
 
 func _initialize():
 	run.call_deferred()
@@ -43,6 +47,8 @@ func run():
 						if frame in [9,13] and mode in [0,3]: lab.attack()
 						await RenderingServer.frame_post_draw
 						var pic = lab.canvas.get_texture().get_image()
+						if mode in [0,3] and v==0 and doll.action!="":
+							check_south_cut(lab,pic)
 						if mode in [0,2] and v in [1,7] and frame<8:
 							# Column 17, row 37 stays clear of the near sword guard during running.
 							var origin = lab.ANCHOR + doll.sprite.get_bone_transform("body").origin
@@ -62,6 +68,8 @@ func run():
 				var name = "%d-%d-%s.png"%[body,mode,gait]
 				save(sheet,folder+name)
 	var ok = missing+drift+leaks+lost_grips==0 and captures==28 and pixels==2520 and arrows==96 and seams==192
+	ok = ok and south_cuts==156 and short_cuts==0 and reversed==0
+	print("SOUTH_CUT_TEST frames=",south_cuts," length_errors=",short_cuts," direction_errors=",reversed)
 	print("DEPTH_TEST samples=",seams," leaks=",leaks," covered_bow_grips=",lost_grips)
 	print("FRAME_TEST ",ok," samples=",2*4*3*8*23," palm_pixels=",pixels,
 		" missing=",missing," diagonal_shots=",arrows," drift=",drift)
@@ -79,6 +87,27 @@ func center(lab,hand):
 	if lab.doll.view in [1,2,3]:
 		p.x-=1
 	return Vector2i(p.round())
+
+func check_south_cut(lab,pic):
+	var tr: Transform2D = lab.doll.get_grip_transform()
+	var grip: Vector2 = lab.ANCHOR+tr.origin
+	var reach := 0.0
+	# Sample the actual blade colours along its axis, including the tip across the shield.
+	for y in range(int(grip.y)-31,int(grip.y)+32):
+		for x in range(int(grip.x)-31,int(grip.x)+32):
+			var offset := Vector2(x+.5,y+.5)-grip
+			if absf(offset.cross(tr.x))>3.0: continue
+			if pic.get_pixel(x,y).to_rgba32() in [0xefffffff,0x84e3ffff,0x32577cff]:
+				reach=maxf(reach,offset.dot(tr.x))
+	south_cuts+=1
+	if reach<27.5 or reach>30.5 or lab.doll.last_tracks[5]!="main_sword":
+		short_cuts+=1
+		if short_cuts<4: print("South projection ",reach," ",lab.doll.last_tracks)
+	var tip_x := tr.origin.x+tr.x.x*reach
+	var tick: int = lab.doll.tick
+	if (tick==1 and tip_x<=0) or (tick>1 and tip_x>=previous_tip) or (tick==lab.doll.COUNTS[lab.doll.action]-1 and tip_x>=0):
+		reversed+=1
+	previous_tip=tip_x
 
 func check_palm(lab,pic):
 	var p = center(lab,"main")
