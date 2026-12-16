@@ -41,17 +41,13 @@ func leave():
 	scene.room.bake(true)
 	scene.interior.texture=preload("res://assets/environment/mill.png")
 	scene.interior.scale=Vector2(1280,720)/scene.interior.texture.get_size()
-	scene.interior.material=scene.get_node("Village").pixel_material(scene.interior.texture,scene.interior.scale.x,false,0.)
 	scene.change_room(false)
 	scene.battle.message_time=0.
-	scene.hero.position=scene.DOORS[3]+Vector2(0,16)
-	scene.cam.position=scene.hero.position-Vector2(0,34)
-	scene.cam.force_update_scroll()
 	scene.msg="重返水晶矿口   ·   沿路向南返回水车村"
 
 func enter():
 	if stage==3: stage=0
-	scene.change_room(true)
+	scene.change_room(true,true)
 	scene.room.mine=true
 	scene.room.bake(true)
 	active=true

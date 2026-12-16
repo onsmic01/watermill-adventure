@@ -22,6 +22,7 @@ float zone(float d,float start,float end){
 void fragment(){
 	vec2 p=floor(world/2.)*2.;
 	vec2 line=texture(profile,vec2((clamp(p.x/span,0.,1.)*4095.+.5)/4096.,.5)).rg;
+	if(p.x< -24. && p.y> -540.) discard;
 	float d=line.y;
 	float field=zone(d,4970.,6450.);
 	float rock=zone(d,3450.,4640.);
@@ -98,5 +99,20 @@ void fragment(){
 	float cool=shade*(1.-smoothstep(.31,.53,canopy*.43+clear*.57));
 	ground*=.86+.22*clear+.05*patch;
 	ground*=1.+sun*(vec3(.091,.061,.01)*smoothstep(.45,.8,clear)-vec3(.26,.18,.07)*cool);
-	COLOR=vec4(ground,1.);
+	// 西口的石堤顺着横河收进柳林，与街边石板路齐平。
+	float west=span-p.x;
+	float bank_y=p.y-line.x;
+	float inlet=abs(bank_y-224.)+max(west-40.,0.)*.31+noise(p/23.)*9.;
+	if(west<390. && inlet<147.){
+		vec3 pool=mix(vec3(.13,.24,.21),vec3(.31,.41,.32),noise(p/vec2(46.,8.)+clock*.24));
+		pool+=.19*step(.82,noise(p/vec2(21.,4.)-clock*.46));
+		vec3 wall=slab*vec3(.61,.65,.60);
+		ground=mix(mix(pool,wall,smoothstep(83.,92.,inlet)),ground,smoothstep(117.,147.,inlet));
+	}
+	if(west<530.) ground*=mix(vec3(.66,.71,.78),vec3(1.),smoothstep(0.,500.,west));
+	// 路肩先从北林小径长出，越过旧地图边界前完全覆盖旧草地。
+	float border=max(p.x-948.,-788.-p.y);
+	float fork=smoothstep(-24.,128.,p.x)*(1.-smoothstep(34.+max(0.,p.x)*.45,127.+max(0.,p.x)*.86,edge));
+	float blend=max(fork,smoothstep(-248.,-12.,border));
+	COLOR=vec4(ground,blend);
 }

@@ -20,7 +20,8 @@ func collect(s)->Dictionary:
 	if s.trip.active:
 		data.x=s.trip.path.GATE.x
 		data.y=s.trip.path.GATE.y
-		data.liujin=[s.trip.in_town,s.hero.position.x,s.hero.position.y]
+		var local:Vector2=s.trip.path.local_point(s.hero.position)
+		data.liujin=[s.trip.in_town,local.x,local.y]
 	return data
 
 func valid(s,d:Variant)->bool:
@@ -63,7 +64,7 @@ func valid(s,d:Variant)->bool:
 
 func save(s)->String:
 	confirm_until=0
-	if s.battle.down>0.: return "倒下时无法记录，回村后再试。"
+	if s.battle.down>0.: return "倒下时无法记录，醒来后再试。"
 	var data=collect(s)
 	if not valid(s,data): return "暂时无法记录当前位置。"
 	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))!=OK: return "无法创建存档目录。"
@@ -157,5 +158,5 @@ func load_latest(s)->String:
 	s.animate(false)
 	s.expiry=0.
 	s.vitals.queue_redraw()
-	if d.has("liujin"): s.trip.enter(s,d.liujin[0],Vector2(d.liujin[1],d.liujin[2]))
+	if d.has("liujin"): s.trip.restore(s,d.liujin[0],Vector2(d.liujin[1],d.liujin[2]))
 	return "已读取旅程   ·   位置、装备与订单已恢复"

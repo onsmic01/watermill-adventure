@@ -5,6 +5,7 @@ const STOPS=[830.,2460.,4110.,5650.,7150.,8540.,9850.,11620.,13400.,14820.]
 const NAMES=["松林木屋","古树湾","青岩坡","金盏花甸","青溪桥","杉林隘口","桃花谷","紫藤驿","垂柳堤","柳津西口"]
 var shade:=ShaderMaterial.new()
 var shadows:Array[Vector3]=[]
+var town_edge:float
 var rng:=RandomNumberGenerator.new()
 
 func region(d:float)->String:
@@ -13,6 +14,8 @@ func region(d:float)->String:
 	return NAMES[-1]
 
 func plant(id:int,p:Vector2,w:float):
+	# 河谷与镇内已有布景，接壤处只保留一套植被。
+	if p.x<350 or p.x>=town_edge-42: return
 	var s:=Sprite2D.new()
 	s.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	s.texture=ART if id<6 else Land.TREES
@@ -27,6 +30,7 @@ func plant(id:int,p:Vector2,w:float):
 	shadows.append(Vector3(p.x,p.y-w*(.072 if id<6 else .045),w))
 
 func setup(path):
+	town_edge=path.finish.x
 	rng.seed=64817
 	var strip:=Image.create(4096,1,false,Image.FORMAT_RGF)
 	for i in 4096:
@@ -38,10 +42,10 @@ func setup(path):
 	shade.set_shader_parameter("span",path.finish.x)
 	shade.set_shader_parameter("brook",path.stream)
 	var field:=Polygon2D.new()
-	var end:Vector2=path.finish+Vector2(1100,-950)
+	var end:Vector2=path.finish+Vector2(1100,-1650)
 	field.polygon=PackedVector2Array([Vector2(-1100,950),Vector2(-1100,end.y),end,Vector2(end.x,950)])
 	field.material=shade
-	field.z_index=-2
+	field.z_index=-3510
 	add_child(field)
 	y_sort_enabled=true
 	# 远景成簇，路边留白。近景树冠下缘避开角色脚点。
@@ -77,6 +81,9 @@ func setup(path):
 		plant(info[0],path.at(info[1])-Vector2(55 if info[0] in [2,3] else 0,94),info[2])
 	for i in 5:
 		plant(4,path.at(12600+i*355)-Vector2(0,117+i%3*56),174+i%3*52)
+	for item in [[4,24,-66,212],[6,48,-335,238],[7,61,-484,222],
+			[4,279,429,292],[10,12,432,125],[9,169,100,90],[10,256,133,119]]:
+		plant(item[0],path.finish+Vector2(-item[1]-42,item[2]),item[3])
 	var bridge:=Sprite2D.new()
 	bridge.texture=Land.HOUSES
 	bridge.region_enabled=true

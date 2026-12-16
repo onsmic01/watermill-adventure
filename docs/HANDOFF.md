@@ -2,14 +2,14 @@
 
 ## 可直接复制给下一位 AI
 
-> 用中文接手《水车村·异世界冒险》。克隆或同步 https://github.com/onsmic01/watermill-adventure ，保留本地修改，从最新 origin/main 开分支。先读 AGENTS.md、README.md 和 docs 下的 HANDOFF、GAME、HISTORY、WORKFLOW、JIANGNAN、OPENBONE、WEAPONS。用 Godot 4.8 标准版打开 game/project.godot，选 game/jiangnan.tscn 按 F6，实看昼夜和天气，再按我的最新要求继续。场景统一水车村斜俯视，真实像素，地区可独立配色，底图无人。柳津保留横河、连排街屋和垂柳。暂不加 NPC，人物试装间待我验收，不接主游戏。每次修改追加交接日志，实机自查并跑回归，核对最新提交后经 PR 合并。
+> 用中文接手《水车村·异世界冒险》。克隆或同步 https://github.com/onsmic01/watermill-adventure ，保留本地修改，从最新 origin/main 开分支。先读 AGENTS.md、README.md 和 docs 下的 HANDOFF、GAME、HISTORY、WORKFLOW、JIANGNAN、OPENBONE、WEAPONS。用 Godot 4.8 标准版打开 game/project.godot，选 game/jiangnan.tscn 按 F6，实看昼夜和天气，再按我的最新要求继续。同一维度的场景必须自然衔接，只有跨维度才可传送。场景统一水车村斜俯视，真实像素，地区可独立配色，底图无人。柳津保留横河、连排街屋和垂柳。暂不加 NPC，人物试装间待我验收，不接主游戏。每次修改追加交接日志，实机自查并跑回归，核对最新提交后经 PR 合并。
 
 ## 完成情况
 
 | 模块 | 可运行内容 | 边界 |
 |---|---|---|
 | [主游戏 v0.8.5](https://github.com/onsmic01/watermill-adventure/tree/v0.8.5) | 水车村、河谷、矿井、任务、战斗、装备和存读档，打开 game 工程后按 F5 | 原版入口不变 |
-| [东北驿道](JIANGNAN.md) | 主游戏 L 或 Tab 右上入口，经过北林驿道到柳津西口，支持步行和存读档 | 观景分区，沿用主游戏旅人，无 NPC 或战斗 |
+| [东北驿道](JIANGNAN.md) | 主游戏 L 或 Tab 右上入口，驿道 02 从北林连续步行到柳津西口，支持沿途存读档。磨坊和矿井跟随过门，星碑改为疾行 | 驿道与柳津供观景，沿用主游戏旅人，无 NPC 或战斗 |
 | [烟雨柳津 03](JIANGNAN.md) · [首版 PR #16](https://github.com/onsmic01/watermill-adventure/pull/16) | 晴天日照、树影与云隙光，5016×1882，R 全景、F 老街。空景、昼夜、晴阴雨雾、灯影、波纹和环境音。N 切时辰，T 切天气，空格恢复自动，H 隐藏界面 | F6 空景无人，主游戏复用其底图与环境层 |
 | [独立试装间 R5](OPENBONE.md) · [PR #15](https://github.com/onsmic01/watermill-adventure/pull/15) | 48×64 男女、八向动作、四套原型与换装。R2 至 R5 依次处理弯肘与握点、斜向遮挡、南向挥剑和施法 | 等待负责人复验，保留升级版 2C 和脚底锚点 (24,64) |
 | [溪光样稿](WEAPONS.md) · [PR #12](https://github.com/onsmic01/watermill-adventure/pull/12) | 四组 PNG、SVG 和独立检查图 | 仍是美术候选，未装备给人物 |

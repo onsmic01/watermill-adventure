@@ -3,6 +3,7 @@ render_mode unshaded;
 uniform sampler2D lighting : filter_linear, repeat_disable;
 uniform sampler2D shade_map : filter_nearest, repeat_disable;
 uniform vec2 solar;
+uniform bool extend_west=false;
 uniform float phase;
 uniform float night;
 uniform float gold;
@@ -76,8 +77,27 @@ vec3 daylight(vec3 base, vec2 p, vec2 pixel, float amount, float water, float gl
 
 void fragment(){
 	vec2 p=floor(UV/TEXTURE_PIXEL_SIZE);
-	vec3 base=texture(TEXTURE,UV).rgb;
-	vec3 lamps=texture(lighting,UV).rgb;
+	float alpha=1.;
+	vec2 sample_uv=UV;
+	if(extend_west && p.x<0.){
+		float x=-p.x;
+		float irregular=cloud(p/23.)*22.+hash(floor(p/3.))*5.;
+		// 岸线随西侧距离收拢，街面向西铺入草地，石岸和树冠各自收边。
+		float k=smoothstep(0.,420.,x);
+		float y=p.y+max(0.,p.y-1450.)*.13*k;
+		float reach=48.+irregular;
+		reach+=350.*smoothstep(1340.,1395.,y)*(1.-smoothstep(1440.,1500.,y));
+		reach+=270.*smoothstep(1440.,1505.,y)*(1.-smoothstep(1760.,1825.,y));
+		reach+=105.*smoothstep(1500.,1540.,y)*(1.-smoothstep(1750.,1800.,y));
+		if(y<1330.) reach+=56.*cloud(p/65.);
+		alpha=1.-smoothstep(reach*.42,reach+1.,x);
+		float u=x;
+		if(y<1360.) u=abs(mod(x+23.,46.)-23.);
+		else if(y<1450.) u=mix(x,150.+mod(x,153.),smoothstep(2.,24.,x));
+		sample_uv=vec2(u,y)*TEXTURE_PIXEL_SIZE;
+	}
+	vec3 base=texture(TEXTURE,sample_uv).rgb;
+	vec3 lamps=texture(lighting,sample_uv).rgb;
 	float sun=sky.z, rain=sky.x, fog=sky.y;
 	float drift=cloud(floor(p/3.)*vec2(.009,.030)+vec2(phase*.087,0.));
 	float soft=1.-.56*rain-.34*fog;
@@ -119,5 +139,5 @@ void fragment(){
 	mist+=rain*(.12*high+.045*drift);
 	vec3 air=mix(vec3(.82,.86,.86),vec3(.22,.33,.46),night);
 	col=mix(col,air,floor(mist*64.)/64.);
-	COLOR=vec4(col,1.);
+	COLOR=vec4(col,alpha);
 }

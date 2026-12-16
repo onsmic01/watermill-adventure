@@ -156,10 +156,7 @@ func hurt(amount:int,source:Vector2)->bool:
 	return true
 
 func revive():
-	if scene.mine.active: scene.mine.leave()
-	scene.hero.position=scene.START
-	scene.cam.position=scene.START-Vector2(0,34)
-	scene.cam.force_update_scroll()
+	scene.cancel_trip()
 	scene.step=0.
 	scene.stride=0.
 	scene.facing=1
@@ -172,10 +169,10 @@ func revive():
 	mana=Rules.player.mana
 	rest=0.
 	heat=0.
-	guard=1.
+	guard=3.
 	words.clear()
 	rings.clear()
-	say("已在村桥醒来   ·   订单与金币已保留",3.)
+	say("已原地醒来   ·   订单与金币已保留",3.)
 	scene.sounds.play_fx("ice")
 
 func damage(foe,amount:int,ice:bool,dir:Vector2,proc:=true):

@@ -43,7 +43,7 @@ func _draw():
 		draw_rect(Rect2(0,0,1280,720),Color("19213e8a"))
 		plaque(Vector2(442,205),Vector2(396,91))
 		draw_string(font,Vector2(442,245),"旅人失去了意识",HORIZONTAL_ALIGNMENT_CENTER,396,25,Color("ffdbad"))
-		draw_string(font,Vector2(442,275),"即将在村桥醒来",HORIZONTAL_ALIGNMENT_CENTER,396,17,Color("fff2e4"))
+		draw_string(font,Vector2(442,275),"即将在原地醒来",HORIZONTAL_ALIGNMENT_CENTER,396,17,Color("fff2e4"))
 		return
 	if scene.sprite.art.hit: draw_rect(Rect2(0,0,1280,720),Color(1,.19,.2,.08))
 	plaque(Vector2(24,22),Vector2(284,85))
