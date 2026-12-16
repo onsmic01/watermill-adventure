@@ -42,6 +42,8 @@
 
 负责人要求武器和人物模型分开开发。武器任务先在 game/weapon_lab.tscn 验收，暂不改人物图集、骨架、动作或 traveler_art.gd。新模型通过握点和角度接入，保留原有收剑、分层与镜像行为。qa/check.ps1 已包含 qa/weapon_check.gd，检查 WEAPON_TEST true 及主游戏回归。模型变动后再单独联调。
 
+溪光系列为独立外观样稿，保存在 art/creek。用 qa/creek_art.cjs 和 qa/creek_check.gd 生成与复核，具体命令见 [武器记录](docs/WEAPONS.md)。不自动进入游戏或试装间。
+
 ## 当前任务已确认
 
 优先读 [OpenBone 纸娃娃交接](docs/OPENBONE.md)。先看 2026-12-16 首轮试玩反馈，R2 已独立修正，尚未获得负责人复验。阶段 1–4 已实现，独立工程 lab/project.godot，动作关键帧在 qa/bone_motion.cjs，执行 qa/check-bone.ps1 -Capture -Export，详见交接页。负责人验收后再联调主游戏。
