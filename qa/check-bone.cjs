@@ -142,9 +142,25 @@ for(const [action,ticks] of Object.entries(south)){
   for(const [k,suffix] of ticks.entries()){
     const angle=-keys.get('pose_'+action+'_0_'+k)['angle_main.rotation']
     if(['draw','aim'].includes(action)) continue
+    if(['slash','return','finish'].includes(action)){
+      assert.equal(suffix,'','Short south sword '+action+' '+k)
+      continue
+    }
     if(Math.abs(angle-90)<35) assert.equal(suffix,'_front')
     if(angle>165) assert.equal(suffix,'')
   }
+}
+assert.equal(south.idle[0],'_oblique')
+assert.equal(south.hold[0],'_oblique')
+for(const action of ['slash','return','finish']){
+  const tips=south[action].map((_,k)=>{
+    const p=keys.get('pose_'+action+'_0_'+k)
+    const wrist=plus(point(p,'fore_main'),point(p,'palm_main'))
+    return -8+wrist[0]+29*Math.cos(p['angle_main.rotation']*Math.PI/180)
+  })
+  // The first exposure gathers the arm. Each cut starts at the right extreme.
+  assert(tips[1]>20 && tips.at(-1)<-30 && tips.slice(2).every((x,k)=>x<tips[k+1]),action+' direction')
+  console.log('SOUTH_SWEEP',action,tips.map(Math.round))
 }
 for(const id of ['sword','wand']){
   const extents=['_front','_oblique',''].map(suffix=>{

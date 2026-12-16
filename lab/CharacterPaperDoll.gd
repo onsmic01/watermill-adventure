@@ -164,7 +164,7 @@ func apply_pose():
 	elif view == 1 and off == "bow":
 		off = "bow_se"
 	var tracks := [
-		"view_%d_%d" % [view,2 if bow else int(shield)],
+		"view_0_3" if view==0 and action in CHAIN else "view_%d_%d" % [view,2 if bow else int(shield)],
 		"base_%d_%d" % [body,d],
 		"hair_%d_%d_%d" % [body,int(item("hair")=="lilac"),d] if item("hair")!="none" else "no_hair",
 		"coat_%d_%d_%d" % [body,int(skin=="forest"),d] if coat!="none" else "no_coat",

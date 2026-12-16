@@ -2,8 +2,9 @@
 const fs=require('fs'), path=require('path')
 const {createCanvas,loadImage}=require('../tools/ob/node_modules/@napi-rs/canvas')
 const {GIFEncoder,quantize,applyPalette}=require('../tools/ob/node_modules/gifenc')
+const {PNG}=require('./bone_lib.cjs')
 const source=process.argv[2]||'qa/local/review'
-const before=process.argv[3]||'build/Review-R2-c1bce71/review'
+const before=process.argv[3]||'build/Review-R3-758ee6e/review'
 const dest=path.join(source,'gallery')
 fs.mkdirSync(dest,{recursive:true})
 const names=['单手剑','弓箭','魔杖','剑盾']
@@ -50,19 +51,68 @@ async function eight(body){
   }
   p.save(body?'male-eight':'female-eight')
 }
+// With an R3 capture available, compare the unquantized RGBA wall-to-wall.
+function verifyUnchanged(){
+  let same=0,changed=0
+  for(const b of [0,1]) for(let m=0;m<4;m++) for(const gait of gaits){
+    const file=[b,m,gait].join('-')+'.png'
+    const [old,now]=[before,source].map(dir=>PNG.sync.read(fs.readFileSync(path.join(dir,file))))
+    for(let v=0;v<8;v++) for(let k=0;k<23;k++){
+      const cut=(m===0||m===3)&&v===0&&k>=8&&k<=20
+      let equal=true
+      for(let y=v*112;y<(v+1)*112;y++){
+        const offset=(y*old.width+k*128)*4
+        if(!old.data.subarray(offset,offset+512).equals(now.data.subarray(offset,offset+512))){
+          equal=false
+          break
+        }
+      }
+      if(!equal&&!cut) throw Error('Unexpected frame change '+[file,v,k])
+      if(!cut) same++
+      else if(!equal) changed++
+    }
+  }
+  console.log('R3_PARITY unchanged='+same+' changed_south_cuts='+changed)
+}
 async function compare(id,cols){
   const p=panel(112+432*cols.length,932)
-  p.title('水车村   /   '+(id==='depth'?'斜前方远手遮挡':'南向道具透视'),'同朝向  ·  同动作帧     /     4 ×')
+  p.title('水车村   /   南向挥刀   ·   '+names[id],'角色自身左 → 右    /    画面右 → 左    /    4 ×')
   for(const [i,[note,b,m,v,k,gait]] of cols.entries()){
     const x=94+432*i
     p.label(x+216,98,note,21,paper,'center')
     for(const [j,folder] of [before,source].entries()){
       const y=115+400*j
       p.cell(await read(folder,b,m,gait),v,k,x,y,4,i%2)
-      if(!i)p.label(46,y+196,j?'R3':'R2',20,j?mint:gold,'center')
+      if(!i)p.label(46,y+196,j?'R4':'R3',20,j?mint:gold,'center')
     }
   }
-  p.save('compare-'+id)
+  p.save('compare-'+ids[id])
+}
+async function southReview(){
+  const p=panel(972,700),gif=GIFEncoder()
+  const rows=await Promise.all([before,source].map(dir=>Promise.all(
+    [read(dir,0,0),read(dir,1,3)])))
+  let remainder=0
+  for(let k=7;k<=21;k++){
+    const phase=k===7?'待机':k===21?'收势':k<12?'第一击':k<16?'第二击':'第三击'
+    p.title('水车村   /   南向挥刀','画面右 → 左     /     '+phase+'     /     ¼ 速')
+    for(let row=0;row<2;row++){
+      const y=70+row*310
+      p.label(50,y+156,row?'R4':'R3',25,row?mint:gold,'center')
+      for(let col=0;col<2;col++){
+        const x=100+432*col
+        p.cell(rows[row][col],0,k,x,y,3,col!==row)
+        p.label(x+18,y+32,col?'剑盾':'单手剑',17)
+      }
+    }
+    const raw=p.raw(),palette=quantize(raw,256)
+    const ms=k===7||k===21?800:k<12?345:k<16?348:392
+    const delay=Math.round((ms+remainder)/10)*10
+    remainder+=ms-delay
+    gif.writeFrame(applyPalette(raw,palette),p.width,p.height,{palette,delay})
+  }
+  gif.finish()
+  fs.writeFileSync(path.join(dest,'south.gif'),gif.bytes())
 }
 async function slow(mode){
   const p=panel(1296,726),gif=GIFEncoder()
@@ -97,8 +147,13 @@ async function slow(mode){
 async function main(){
   for(const body of [0,1]) await eight(body)
   if(fs.existsSync(path.join(before,'0-0-idle.png'))){
-    await compare('depth',[['东南 · 跑步',0,0,1,6,'run'],['西南 · 跑步',1,2,7,2,'run'],['东南 · 剑盾',1,3,1,9],['西南 · 拉满',0,1,7,12],['东南 · 拉满',1,1,1,12]])
-    await compare('south',[['南 · 待机',0,0,0,0],['南 · 侧挥',0,0,0,8],['南 · 回锋',0,3,0,12],['南 · 释放',1,2,0,13],['南 · 离弦',1,1,0,13]])
+    for(const m of [0,3]){
+      const b=m===3?1:0
+      const labels=['待机','蓄势','画面右侧','正前方','画面左侧','收势']
+      await compare(m,[0,8,9,10,11,21].map((k,i)=>[labels[i],b,m,0,k]))
+    }
+    await southReview()
+    verifyUnchanged()
   }
   if(process.argv.includes('--stills'))return
   for(let i=0;i<4;i++)await slow(i)
