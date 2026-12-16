@@ -10,7 +10,7 @@ func collect(s)->Dictionary:
 	for f in s.mine.outside:
 		enemies.append([f.hp,f.respawn])
 	var data:={
-		"format":FORMAT,"layout":2,"orders":s.taken.duplicate(),"delivered":s.delivered,"cave":s.found_cave,
+		"format":FORMAT,"layout":2,"free_travel":s.towers.free,"orders":s.taken.duplicate(),"delivered":s.delivered,"cave":s.found_cave,
 		"health":s.battle.health,"mana":s.battle.mana,"coins":s.battle.coins,"kills":s.battle.killed,
 		"owned":s.bag.owned,"worn":s.bag.equipped,"hidden":s.bag.concealed,"hair":s.bag.hair,
 		"model":s.bag.model,"cloth":s.bag.cloth,"stowed":s.sprite.stowed,"zoom":s.zoom_level,"time":s.time,"hour":s.world_clock.hour,
@@ -26,6 +26,7 @@ func collect(s)->Dictionary:
 
 func valid(s,d:Variant)->bool:
 	if not d is Dictionary or d.get("format")!=FORMAT: return false
+	if typeof(d.get("free_travel",false))!=TYPE_BOOL: return false
 	if typeof(d.get("model",0)) not in [TYPE_INT,TYPE_FLOAT] or d.get("model",0) not in [0,1,0.,1.]: return false
 	if typeof(d.get("boots",false))!=TYPE_BOOL or d.get("stage",0) not in [0,1,2,3,0.,1.,2.,3.]: return false
 	if d.has("beacons") and not s.beacons.valid(d.beacons): return false
@@ -142,6 +143,7 @@ func load_latest(s)->String:
 		return "再次按 F9 或点读取，确认放弃未保存的进度。"
 	confirm_until=0
 	s.restart()
+	s.towers.free=d.get("free_travel",false)
 	if d.indoor: s.change_room(true)
 	for i in 3: s.taken[i]=d.orders[i]
 	s.delivered=d.delivered
