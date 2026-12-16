@@ -2,7 +2,9 @@
 
 ## 继续开发
 
-**下一个会话先读 [OpenBone 人物系统交接](docs/OPENBONE.md)**。独立试装间 R5 已修正南向魔杖施法，等待负责人复验，主游戏仍为 v0.8.5。
+**[跨电脑交接与下一位 AI 提示词](docs/HANDOFF.md)** · [Windows 试玩包、动图和对照资料](https://github.com/onsmic01/watermill-adventure/releases/tag/handoff-567ef14)
+
+[烟雨柳津](docs/JIANGNAN.md)已完成第一版独立空景。[OpenBone 人物系统](docs/OPENBONE.md)的独立试装间 R5 已修正南向魔杖施法，等待负责人复验，主游戏仍为 v0.8.5。
 
 [游戏目标与进度表](docs/GAME.md) · [接力日志](docs/HISTORY.md) · [分支、验收及回退](docs/WORKFLOW.md) · [AI 工作约定](AGENTS.md)
 
