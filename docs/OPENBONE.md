@@ -1,6 +1,15 @@
 # 水车村 · OpenBone 人物系统交接
 
-**独立试装间 R4 待负责人复验。** 请先运行 [人物试装间](../人物试装间.cmd)，阅读 [接力日志](HISTORY.md) 末尾。主游戏仍用 v0.8.5。验收前不要联调。
+**独立试装间 R5 待负责人复验。** 请先运行 [人物试装间](../人物试装间.cmd)，阅读 [接力日志](HISTORY.md) 末尾。主游戏仍用 v0.8.5。验收前不要联调。
+
+## 2026-12-16 · R5 魔杖施法
+
+[四倍逐帧对比](preview/r5/compare-wand.png) · [男女四分之一速对比](preview/r5/cast.gif) · [释放时的试装间](preview/r5/scene2.png)
+
+- R4 南向施法第 6、7 帧换成正面短杖，第 8 帧又换成斜持图。宝石中心距握点从 21 像素变为 10、16 像素，闪光也跟着跳。R5 的 8 帧均使用原完整杖图，宝石中心距握点保持 21 像素。动作结束才恢复原站立或移动外观。未改人物、动作时间和其他装备。
+- [动作生成器](../qa/bake_bone.cjs) 只允许非出招姿势使用透视后缀。新增武器和动作默认沿用各自完整图，挥动中不按角度换图。同步检查 lab/south.json、完整动画和运行时轨道。新增装备时补上对应的图和定位点检查。
+- 选“南”，按 3、Tab，再点击出招。用空格暂停、句点逐帧看释放、余光、收势和回位。4 倍可以看清整个闪光，6 倍时闪光会与底部快捷键提示重叠。真实慢放连续帧在 qa/local/playback/slow6.png。
+- WAND_TEST 核对男女、八向、三种步态共 384 帧的杖图和定位点，并检查南向宝石像素。R4 有 18 帧模型或定位点不符、12 帧预期位置未见宝石，R5 两项均为 0。与 R4 比较，只有南向施法最后三帧的 18 个样本变化，其余 4398 帧像素一致。
 
 ## 2026-12-16 · R4 南向挥刀
 
@@ -62,10 +71,10 @@
 - 主副手按 1–4 选择单剑、左手持弓右手拉弦、魔杖、剑盾。分别可显隐，切换原型时重设手持物。点击八向缩略图转身，B 查看主手金色和副手绿色骨架以及当前从后到前的槽序。先按住方向与 Shift，再暂停并逐帧可看跑动；暂停时点击出招并逐帧检查遮挡。双吸附为默认，可切换仅变换吸附作对照。缩放 2–6 倍。
 - 人物修复由 [PR #11](https://github.com/onsmic01/watermill-adventure/pull/11) 合并到 `4bdb23f`。后续 [溪光系列样稿](WEAPONS.md) 单独放在 art/creek，未进入 lab/props，R2 继续展示原四套动作和道具。不提前联调。
 - 同握法新增装备放在 lab/props，文件名如 sword_amber_right.png。类别可用 sword、wand、bow、shield，ID 用小写字母数字，朝右、64×64、中心 (32,32) 必须有像素。重烘焙后可用 equip_part("main","amber") 调用。内置检查器枚举本次四种原型，扩展物品需补 UI 和用例。变更握法、弓梢尺寸或杖端位置要另配动作或定位点。
-- 导出用 Godot 4.8 Windows x64 模板。新包为 build/BoneLab-R4/BoneLab.exe，与同目录 DLL 和许可一起分发。R3 及更早的目录保留。测试报告与 lab.png、inspect.png、single.png、transparent.png、eight-large.png、actions.gif 在 qa/local 下。负载数字取本机实测，绘制完成信号不包含鼠标硬件、显示扫描和系统输入排队。
+- 导出用 Godot 4.8 Windows x64 模板。新包为 build/BoneLab-R5/BoneLab.exe，与同目录 DLL 和许可一起分发。R4 及更早的目录保留。测试报告与 lab.png、inspect.png、single.png、transparent.png、eight-large.png、actions.gif 在 qa/local 下。负载数字取本机实测，绘制完成信号不包含鼠标硬件、显示扫描和系统输入排队。
 
 - `-Capture` 另存 qa/local/review 下的 24 张原始帧表、4 张场景截图，gallery 内有男女八向图、轨迹 SVG、四种 ¼ 速 GIF。GIF 按原各段时长乘四并取整到百分之一秒，回位处留停顿，使用逐帧采集图。qa/local/playback 则是按实际经过时间播放的记录。与 `-Export` 联用还比较 EXE 和源码的八向图、连续动作和透明帧哈希。
-- R4 的对照基线为 7b60277。用 git archive 将该提交的 lab 提取至单独目录，准备插件并导入。用新脚本绝对路径运行 `& $g --path <旧lab> --script (Resolve-Path qa/bone_frames.gd) -- before`，R3 应报 FRAME_TEST false。将旧工程同级的 qa/local/before 帧表复制到本工程 build/Review-R3-758ee6e/review，再运行 `node qa/bone_gallery.cjs`。也可用两个参数分别指定新旧帧表目录。重建 R3 对 R2 的比较请使用 7b60277 的脚本。新切片随 .import 提交，重烘焙不会自动删除旧资源。
+- R5 的对照基线为 f72d503。用 git archive 将该提交的 lab 提取至单独目录，准备插件并导入。用新脚本绝对路径运行 `& $g --path <旧lab> --script (Resolve-Path qa/bone_frames.gd) -- before`，R4 应报 FRAME_TEST false，确认 WAND_TEST 的 changed_models 为 18。将旧工程同级的 qa/local/before 帧表复制到本工程 build/Review-R4-3af6b6f/review，再运行 `node qa/bone_gallery.cjs`。也可用两个参数分别指定新旧帧表目录。重建 R4 对 R3 的比较请使用 f72d503 的脚本。重建 R3 对 R2 的比较请使用 7b60277 的脚本。新切片随 .import 提交，重烘焙不会自动删除旧资源。
 
 ```powershell
 pwsh -File qa/setup-bone.ps1

@@ -2,7 +2,7 @@ param([string]$Godot='./tools/Godot_v4.8-stable_win64_console.exe',[switch]$Capt
 $ErrorActionPreference='Stop'
 Push-Location "$PSScriptRoot/.."
 try {
-    New-Item -ItemType Directory -Force qa/local,build/BoneLab-R4 | Out-Null
+    New-Item -ItemType Directory -Force qa/local,build/BoneLab-R5 | Out-Null
     $g=(Get-Command $Godot -CommandType Application).Source
     function Invoke-LabCheck([string]$name,[string[]]$options,[string]$expected='') {
         $log="qa/local/bone-$name.log"
@@ -26,7 +26,7 @@ try {
     if($Capture){
         Invoke-LabCheck 'screen' @('--quit-after','480','--','--capture') 'SNAP_COMPARE'
         Invoke-LabCheck 'frames' @('--disable-vsync','--script','../qa/bone_frames.gd','--quit-after','5000') 'FRAME_TEST true'
-        Invoke-LabCheck 'playback' @('--max-fps','24','--script','../qa/bone_playback.gd','--quit-after','800') 'PLAYBACK_TEST true'
+        Invoke-LabCheck 'playback' @('--max-fps','24','--script','../qa/bone_playback.gd','--quit-after','1000') 'PLAYBACK_TEST true'
         node qa/bone_preview.cjs
         if($LASTEXITCODE){ throw 'Preview' }
         node qa/bone_gallery.cjs
@@ -35,10 +35,10 @@ try {
         if($LASTEXITCODE){ throw 'Motion diagram' }
     }
     if($Export){
-        $package='build/BoneLab-R4'
+        $package='build/BoneLab-R5'
         if(Test-Path "$package/BoneLab.exe"){
             $old=(Get-FileHash "$package/BoneLab.exe").Hash.Substring(0,12)
-            $archive="build/BoneLab-R4-$old"
+            $archive="build/BoneLab-R5-$old"
             if(!(Test-Path $archive)){ Copy-Item -Recurse $package $archive }
         }
         Invoke-LabCheck 'export' @('--headless','--export-release','Windows')

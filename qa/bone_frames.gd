@@ -14,6 +14,9 @@ var south_cuts := 0
 var short_cuts := 0
 var reversed := 0
 var previous_tip := 0.0
+var casts := 0
+var changed_wands := 0
+var missed_gems := 0
 
 func _initialize():
 	run.call_deferred()
@@ -30,10 +33,11 @@ func run():
 	await RenderingServer.frame_post_draw
 	lab.command("slow")
 	lab.command("pause")
-	lab.command("plus")
 	for body in 2:
 		doll.set_body_type(body)
 		for mode in 4:
+			# Fit the downward flare above the lab's keyboard hints in scene2.
+			lab.zoom = 4 if mode==2 else 6
 			lab.select_mode(mode)
 			for gait in ["idle","walk","run"]:
 				var sheet = Image.create(128*23,112*8,false,Image.FORMAT_RGBA8)
@@ -47,6 +51,8 @@ func run():
 						if frame in [9,13] and mode in [0,3]: lab.attack()
 						await RenderingServer.frame_post_draw
 						var pic = lab.canvas.get_texture().get_image()
+						if mode==2 and doll.action=="cast":
+							check_wand(lab,pic)
 						if mode in [0,3] and v==0 and doll.action!="":
 							check_south_cut(lab,pic)
 						if mode in [0,2] and v in [1,7] and frame<8:
@@ -62,13 +68,15 @@ func run():
 						if mode==1 and v in [1,7] and doll.action=="draw":
 							check_arrow(lab,pic)
 						sheet.blit_rect(pic,Rect2i(0,0,128,112),Vector2i(frame*128,v*112))
-						if body==mode%2 and gait=="idle" and v==[2,1,7,6][mode] and frame==[9,12,13,10][mode]:
+						if body==mode%2 and gait=="idle" and v==[2,1,0,6][mode] and frame==[9,12,13,10][mode]:
 							save(root.get_texture().get_image(),folder+"scene%d.png"%mode)
 						lab.step_pose()
 				var name = "%d-%d-%s.png"%[body,mode,gait]
 				save(sheet,folder+name)
 	var ok = missing+drift+leaks+lost_grips==0 and captures==28 and pixels==2520 and arrows==96 and seams==192
 	ok = ok and south_cuts==156 and short_cuts==0 and reversed==0
+	ok = ok and casts==384 and changed_wands==0 and missed_gems==0
+	print("WAND_TEST casts=",casts," changed_models=",changed_wands," missing_south_gems=",missed_gems)
 	print("SOUTH_CUT_TEST frames=",south_cuts," length_errors=",short_cuts," direction_errors=",reversed)
 	print("DEPTH_TEST samples=",seams," leaks=",leaks," covered_bow_grips=",lost_grips)
 	print("FRAME_TEST ",ok," samples=",2*4*3*8*23," palm_pixels=",pixels,
@@ -87,6 +95,21 @@ func center(lab,hand):
 	if lab.doll.view in [1,2,3]:
 		p.x-=1
 	return Vector2i(p.round())
+
+func check_wand(lab,pic):
+	casts+=1
+	var tr: Transform2D = lab.doll.get_grip_transform()
+	var gem := tr.origin+tr.x*21
+	if lab.doll.last_tracks[5]!="main_wand" or not lab.doll.sprite.get_bone_transform("tip").origin.is_equal_approx(gem):
+		changed_wands+=1
+	# In the front view the gem stays visible even during the flash.
+	if lab.doll.view!=0: return
+	var point := Vector2i((lab.ANCHOR+gem).round())
+	for y in range(point.y-2,point.y+3):
+		for x in range(point.x-2,point.x+3):
+			if pic.get_pixel(x,y).to_rgba32() in [0xd791feff,0x583f87ff]:
+				return
+	missed_gems+=1
 
 func check_south_cut(lab,pic):
 	var tr: Transform2D = lab.doll.get_grip_transform()

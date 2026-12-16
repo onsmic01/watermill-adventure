@@ -30,7 +30,7 @@ func run():
 	await RenderingServer.frame_post_draw
 	var start = Time.get_ticks_msec()
 	for batch in repetitions:
-		var cases = [[0,2],[1,1],[2,7],[3,6],[0,0],[3,0]]
+		var cases = [[0,2],[1,1],[2,7],[3,6],[0,0],[3,0],[2,0]]
 		for i in (192 if matrix else cases.size()):
 			var mode = i%4 if matrix else cases[i][0]
 			var v = (i/4)%8 if matrix else cases[i][1]
