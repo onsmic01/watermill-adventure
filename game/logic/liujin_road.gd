@@ -77,7 +77,7 @@ func setup(path):
 		var side:=1. if i%2 and p.x<path.finish.x-2450 else -1.
 		p.y+=side*rng.randf_range(104,310)
 		plant(10 if rng.randf()<.5 else 9,p,rng.randf_range(27,64))
-	for info in [[1,830,630],[0,2460,375],[2,4110,310],[3,11620,638],[5,14820,325]]:
+	for info in [[1,830,472.5],[0,2460,375],[2,4110,310],[3,11620,478.5],[5,14820,325]]:
 		plant(info[0],path.at(info[1])-Vector2(125 if info[0]==3 else (55 if info[0]==2 else 0),118 if info[0] in [1,3] else 94),info[2])
 	for i in 5:
 		plant(4,path.at(12600+i*355)-Vector2(0,117+i%3*56),174+i%3*52)

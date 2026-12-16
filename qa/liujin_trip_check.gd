@@ -98,6 +98,13 @@ func walk(code:Key,steps:int):
 func check_warps():
 	var m=s.atlas
 	var towers=s.towers
+	var land=s.get_node("Village")
+	var widths:=[216.,465.,194.,267.,342.]
+	for i in widths.size():
+		var prop:Sprite2D=land.things[i]
+		var ratio:=1. if i==2 else 1.5
+		expect(is_equal_approx(prop.region_rect.size.x*prop.scale.x,widths[i]*ratio) and prop.scale.is_equal_approx(Vector2.ONE*prop.scale.x),"building scale %d"%i)
+	expect(land.wheel.scale.is_equal_approx(Vector2(2.025,2.5)*1.5),"wheel scale")
 	expect(s.creator.visible,"creation screen")
 	await snap("creation")
 	s.click(Vector2(485,365))
@@ -122,7 +129,20 @@ func check_warps():
 		s.click(m.WARP.get_center())
 		expect(not m.visible and s.hero.position.distance_to(target)<.1,"tower arrival %d"%i)
 		expect(s.world_clock.hour==hour and not s.trip.auto_dir and s.route.is_empty(),"warp clock")
-		if i in [3,5,0]: await snap("tower-%d"%i)
+		var gate:Node2D=towers.get_child(i)
+		for x in [-40.,0.,40.]:
+			for y in [-156.,-80.,0.]:
+				expect(towers.region(gate.global_position+Vector2(x,y))!=towers.Region.BLOCKED,"tower clearance %d"%i)
+		await snap("tower-%d"%i)
+		for dir in [Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]:
+			expect(towers.region(target+dir*18.)!=towers.Region.BLOCKED,"tower exit %d"%i)
+		if i==5:
+			expect(not s.trip.in_town,"west tower outside town")
+			key(KEY_L)
+			for j in 120:
+				s._process(.05)
+				if s.trip.in_town and not s.trip.auto_dir: break
+			expect(s.trip.in_town and not s.trip.auto_dir,"walk in from west tower")
 	key(KEY_ESCAPE)
 	key(KEY_R)
 	s.click(Vector2(760,365))
@@ -149,6 +169,7 @@ func check_warps():
 	s.click(m.project(towers.points[5]))
 	s.click(m.WARP.get_center())
 	key(KEY_TAB)
+	s.click(m.TOWN.get_center())
 	s.click(m.project(s.trip.town.position+Vector2(610,1412)))
 	dest=m.destination
 	s.click(m.WARP.get_center())

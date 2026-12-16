@@ -9,12 +9,14 @@ var scene:Node
 func setup(s):
 	scene=s
 	var t=s.trip
-	points=PackedVector2Array([Vector2(100,524),Vector2(1435,-146),Vector2(480,1300),
-		t.road.position+t.path.at(5650.),t.road.position+t.path.at(9850.),
-		t.town.position+Vector2(285,1412),t.town.position+Vector2(4170,1412)])
+	# 塔在聚落边缘、林间空地或路肩，地图标记和旅人落点取塔前一侧。
+	points=PackedVector2Array([Vector2(24,491),Vector2(1160,-174),Vector2(322,1128),
+		t.road.position+t.path.at(5650.)+Vector2(0,-164),
+		t.road.position+t.path.at(9850.)+Vector2(0,170),
+		t.town.position+Vector2(-490,1310),t.town.position+Vector2(4600,884)])
 	for i in points.size():
 		var gate:=Node2D.new()
-		gate.position=points[i]-Vector2(0,42)
+		gate.position=points[i]-Vector2(61,35)
 		gate.z_index=int(gate.position.y) if i<3 else 40
 		gate.draw.connect(paint.bind(gate))
 		add_child(gate)
