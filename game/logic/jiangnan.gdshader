@@ -1,6 +1,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D lighting : filter_linear, repeat_disable;
+uniform sampler2D shade_map : filter_nearest, repeat_disable;
+uniform vec2 solar;
 uniform float phase;
 uniform float night;
 uniform float gold;
@@ -20,6 +22,58 @@ float cloud(vec2 p){
 		mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
 }
 
+// PixelLight 的 4x4 Bayer 分级，锚在地图像素上。许可见 jiangnan-LICENSE.txt。
+float light_steps(vec2 px, float value){
+	const float bayer[16] = float[](
+		 0.,  8.,  2., 10.,
+		12.,  4., 14.,  6.,
+		 3., 11.,  1.,  9.,
+		15.,  7., 13.,  5.);
+	ivec2 cell=ivec2(px)%4;
+	float s=clamp(value,0.,1.)*7.;
+	float threshold=(bayer[cell.y*4+cell.x]+.5)/16.;
+	return (floor(s)+step(threshold,fract(s)))/7.;
+}
+
+// 将 Robert-K 的云层投影和光束衰减换算到固定俯角下的世界坐标。
+vec3 daylight(vec3 base, vec2 p, vec2 pixel, float amount, float water, float glint){
+	vec2 grid=floor(p*.5)*2.;
+	float tilt=solar.x;
+	float elevation=solar.y;
+	vec2 dir=vec2(tilt*1.18,.35+.65*elevation);
+	vec2 wind=phase*vec2(.032,.009);
+	vec2 uv=(grid+dir*112.)*vec2(.0021,.0034)+wind;
+	float cover=cloud(uv)*.73+cloud(uv*2.8)*.27;
+	float clear=1.-smoothstep(.36,.74,cover);
+
+	// 树冠随太阳高度移动。树干附近保留接触阴影，树影边缘透光。
+	vec2 cast=vec2(tilt*185.,22.+(1.-elevation)*48.);
+	vec2 leaf=(grid-cast)*vec2(.059,.105);
+	float gaps=cloud(leaf+vec2(.23*sin(phase*1.6+leaf.y),0.))*.68+cloud(leaf*2.8)*.32;
+	float canopy=texture(shade_map,(grid-floor(cast))*pixel).r;
+	float shade=smoothstep(.36,.57,canopy*.68+gaps*.52);
+	vec3 fixed_mask=texture(shade_map,grid*pixel).rgb;
+	float eaves=texture(shade_map,(grid-floor(vec2(tilt*43.,elevation*16.)))*pixel).g;
+	float post=texture(shade_map,(grid-floor(vec2(tilt*42.,9.)))*pixel).b;
+	shade=max(shade,max(fixed_mask.r*.67,max(post,max(fixed_mask.g,eaves)*.86)));
+
+	// 顺光向采样，宽束和窄束共享云层空隙，避免镜头移动造成漂移。
+	float axis=grid.x-grid.y*dir.x/dir.y;
+	float bands=cloud(vec2(axis*.006+phase*.024,3.4));
+	float fine=cloud(vec2(axis*.032+phase*.063,1.2));
+	float beam=smoothstep(.48,.84,bands)*(.18+.82*smoothstep(.26,.76,fine));
+	float rays=beam*(.24+.76*clear)*(1.-shade*.8);
+	float lit=light_steps(p,(.23+.77*clear)*(1.-shade)+.38*rays);
+	vec3 warm=mix(vec3(1.,.61,.28),vec3(1.,.89,.64),elevation);
+	vec3 light=base*mix(vec3(.64,.76,.91),vec3(1.)+warm*vec3(.49,.40,.26),lit);
+	light+=warm*(lit*.027+rays*.21)*(1.-base*.75);
+	// 亮部保留白墙与浅色花瓣的层次。
+	vec3 gain=max(light-base,vec3(0.));
+	light-=gain*smoothstep(vec3(.44),vec3(.96),base)*.94;
+	light+=water*glint*warm*lit*lit*.29;
+	return mix(base,light,amount*smoothstep(0.,.38,elevation));
+}
+
 void fragment(){
 	vec2 p=floor(UV/TEXTURE_PIXEL_SIZE);
 	vec3 base=texture(TEXTURE,UV).rgb;
@@ -29,9 +83,9 @@ void fragment(){
 	float soft=1.-.56*rain-.34*fog;
 	float side=morning ? 1.-UV.x : UV.x;
 	vec3 amber=morning ? vec3(1.,.64,.49) : vec3(1.,.47,.16);
-	vec3 day=base*(1.+sun*(.04+drift*.34)*vec3(1.2,.94,.53));
+	vec3 day=base;
 	day*=mix(vec3(1.),vec3(.68,.80,.90),rain);
-	day+=sun*max(0.,drift-.36)*vec3(.118,.09,.035);
+
 	day*=mix(vec3(1.),vec3(1.16,.94,.78),gold*soft);
 	vec3 moon=base*vec3(.23,.37,.57)+vec3(.012,.028,.065);
 	vec3 col=mix(day,moon,night);
@@ -46,6 +100,9 @@ void fragment(){
 	vec2 q=floor(p/vec2(4.,2.));
 	float wave=sin(q.y*8.3+q.x*.32+phase*1.73+sin(q.x*.21-phase*.76));
 	float glint=step(.81,wave)*step(.48,hash(floor(q/vec2(6.,1.))));
+	if(sun>0. && solar.y>0.){
+		col=daylight(col,p,TEXTURE_PIXEL_SIZE,sun*(1.-night),water,glint);
+	}
 	col+=vec3(.74,.91,.94)*water*(glint*.083+wave*.026)*(1.-.44*night);
 	// The original warm window pixels are emissive. Blue stone remains cool.
 	float warm=smoothstep(.05,.35,base.r-base.b)*smoothstep(.003,.095,base.r-base.g);
