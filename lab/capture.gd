@@ -49,6 +49,21 @@ func run(scene):
 			var pic = await sample()
 			frames.blit_rect(pic,Rect2i(0,0,128,112),Vector2i(mode*128,k*112))
 			doll.advance(.1)
+	var motion = Image.create(128*8,112*4,false,Image.FORMAT_RGBA8)
+	lab.select_mode(0)
+	doll.equip_part("cape","none")
+	for row in 4:
+		doll.set_body_type(row%2)
+		doll.equip_part("coat","forest" if row%2 else "linen")
+		lab.face([2,0,1,6][row])
+		doll.stop_action()
+		doll.phase = 0
+		doll.play_action("run" if row<2 else "idle")
+		if row>=2: doll.play_action("jump")
+		for k in 8:
+			motion.blit_rect(await sample(),Rect2i(0,0,128,112),Vector2i(k*128,row*112))
+			doll.advance(1.0/12 if row<2 else doll.DURATIONS.jump/8)
+	motion.save_png(ProjectSettings.globalize_path(OUT+"motion.png"))
 	times.sort()
 	print("RENDER samples=96 mean_ms=", (Time.get_ticks_usec()-start)/96000.0,
 		" input_to_post_draw_us_median=",times[16]," max=",times.back())

@@ -55,13 +55,29 @@ function angles(view,d,i,out,action,k) {
     if(action==='guard') return [[72,123,0],[94,169,0],[83,164,0],[149,209,0],[242,311,0]][d]
     return [[71,116,0],[93,149,0],[102,184,0],[159,203,0],[254,304,0]][d]
   }
-  const run=action==='run'
-  const swing=run||action==='walk' ? Math.sin(k*Math.PI/4)*(run?32:18)*(i?-1:1) : 0
   const rest=[135,155,165,193,18][d]
+  if(action==='jump'){
+    const lift=[0,14,35,47,40,23,6,0][k]
+    if(profile) {
+      const base=view===6&&!i?126:88
+      return [base+lift*(i?-.65:1),base+45+lift*(i?-.45:1),rest+lift*.45]
+    }
+    return [90-out*(10+lift),90+out*(10-lift),rest+lift*.16]
+  }
+  if(action==='run'){
+    const t=(k+(i?4:0))%8
+    const drive=[-1,-.6,.12,.78,1,.6,-.12,-.78][t]
+    if(profile){
+      const base=view===6&&!i?109:83
+      return [base+drive*26,base+62+drive*19,rest+drive*10]
+    }
+    return [90-out*(15+drive*6),90+out*(25+drive*22),rest+drive*7]
+  }
+  const swing=action==='walk'?Math.sin(k*Math.PI/4)*18*(i?-1:1):0
   if(profile) {
     if(view===6 && !i) return [126+swing*.18,161+swing*.25,rest+swing*.35]
     const lift=i ? 0 : d===2?9:5
-    return [81+lift+swing,116+lift+(run?20:0)+swing,rest+swing*.35]
+    return [81+lift+swing,116+lift+swing,rest+swing*.35]
   }
   // Keep the elbow just outside the seam, relaxed wrists close to the side.
   return [90-10*out+swing*.32,90+10*out+swing*.45,rest+swing*.45]

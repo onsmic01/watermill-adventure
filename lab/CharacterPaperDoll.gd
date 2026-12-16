@@ -1,7 +1,7 @@
 extends Node2D
 ## Design pixels, local origin at (24,64) in the source cell.
-const DURATIONS = {"slash":0.345, "return":0.348, "finish":0.49, "draw":0.8, "cast":0.8}
-const COUNTS = {"slash":4, "return":4, "finish":5, "draw":8, "cast":8}
+const DURATIONS = {"jump":0.68, "slash":0.345, "return":0.348, "finish":0.49, "draw":0.8, "cast":0.8}
+const COUNTS = {"jump":8, "slash":4, "return":4, "finish":5, "draw":8, "cast":8}
 const CHAIN = ["slash","return","finish"]
 var sprite = OpenBoneSprite.new()
 var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://catalog.json"))
@@ -15,6 +15,7 @@ var action := ""
 var elapsed := 0.0
 var phase := 0.0
 var queued := false
+var full_chain := false
 var tick := 0
 var load_us := 0
 var equip_us := 0
@@ -80,6 +81,8 @@ func equip_part(slot_type: String, item_id: String) -> bool:
 	return true
 
 func compatible() -> bool:
+	if action == "jump":
+		return true
 	if action == "draw":
 		return kind(parts.off) == "bow"
 	if action == "cast":
@@ -101,9 +104,15 @@ func get_grip_transform(hand: String = "main") -> Transform2D:
 	return sprite.get_bone_transform("angle_" + hand)
 
 func stop_action():
+	full_chain = false
 	action = ""
 	elapsed = 0
 	queued = false
+
+func play_sequence():
+	if action != "": return
+	play_action("attack")
+	full_chain = action == "slash"
 
 func play_action(action_name: String):
 	if action_name in ["idle","walk","run"]:
@@ -120,6 +129,8 @@ func play_action(action_name: String):
 			action = "cast"
 		elif kind(parts.main) == "sword":
 			action = "slash"
+	elif action_name == "jump" and action != "":
+		return
 	elif DURATIONS.has(action_name):
 		action = action_name
 		elapsed = 0
@@ -127,12 +138,14 @@ func play_action(action_name: String):
 	apply_pose()
 
 func advance(delta: float):
-	phase = fposmod(phase+delta*(0.5 if gait=="idle" else 1.2 if gait=="run" else 1.0),0.8)
+	# Hold the current breathing frame through the entire standing cut.
+	if gait != "idle" or action not in CHAIN:
+		phase = fposmod(phase+delta*(0.5 if gait=="idle" else 1.2 if gait=="run" else 1.0),0.8)
 	if action != "":
 		elapsed += delta
 		while action != "" and elapsed + 0.000001 >= DURATIONS[action]:
 			elapsed -= DURATIONS[action]
-			if queued and action in CHAIN:
+			if (queued or (full_chain and action!="finish")) and action in CHAIN:
 				action = CHAIN[(CHAIN.find(action)+1)%3]
 				queued = false
 			else:
@@ -154,24 +167,37 @@ func apply_pose():
 	if action != "":
 		arms = action
 		tick = clampi(int(elapsed*COUNTS[action]/DURATIONS[action]+0.000001),0,COUNTS[action]-1)
+	var movement := gait
+	if action == "jump":
+		movement = "jump"
+		step = tick
+		if bow:
+			arms = "aim"
+	elif gait == "run" and shield and action == "":
+		arms = "run"
+		tick = step
+	var arm_frame := 0 if arms == "aim" else tick
 	var main := item("main")
 	var off := item("off")
 	if view == 0:
 		if main in ["sword","wand"]:
-			main += south[arms][tick]
+			main += south[arms][arm_frame]
 		if off in ["bow","shield"]:
 			off += "_front"
 	elif view == 1 and off == "bow":
 		off = "bow_se"
+	var base := "base_%d_%d" % [body,d]
+	if movement in ["run","jump"]:
+		base += "_%s_%d" % [movement,step]
 	var tracks := [
 		"view_0_3" if view==0 and action in CHAIN else "view_%d_%d" % [view,2 if bow else int(shield)],
-		"base_%d_%d" % [body,d],
+		base,
 		"hair_%d_%d_%d" % [body,int(item("hair")=="lilac"),d] if item("hair")!="none" else "no_hair",
 		"coat_%d_%d_%d" % [body,int(skin=="forest"),d] if coat!="none" else "no_coat",
 		"cape_%d"%d if item("cape")=="ruby" else "no_cape",
 		"main_"+main, "off_"+off,
-		"step_%d_%s_%d" % [view,gait,step],
-		"pose_%s_%d_%d" % [arms,view,tick],
+		"step_%d_%s_%d" % [view,movement,step],
+		("pose_m_" if body and arms in CHAIN else "pose_") + "%s_%d_%d" % [arms,view,arm_frame],
 		"block_%d"%view if shield and action in CHAIN else "unmask",
 		"mask_bow" if bow and not shown.off else "mask_wand" if not shown.main else "unmask"]
 	if tracks == last_tracks and last_tick == tick and last_skin == skin:

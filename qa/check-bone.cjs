@@ -86,7 +86,7 @@ for(let v=0;v<8;v++){
     const [x,y]=delta(hand(rest,s),point(view,'shoulder_'+s))
     assert(Math.abs(x)<=1&&y>=10,'Splayed '+s)
   }
-  for(const [name,n] of Object.entries({idle:1,hold:1,walk:8,run:8,slash:4,return:4,finish:5,cast:8})){
+  for(const [name,n] of Object.entries({idle:1,hold:1,walk:8,run:8,jump:8,slash:4,return:4,finish:5,cast:8})){
     for(let k=0;k<n;k++){
       const p=pose(name,k), upper=point(p,'fore_main'), fore=point(p,'palm_main')
       if(v!==0&&v!==4) {
@@ -141,7 +141,7 @@ const south=JSON.parse(fs.readFileSync('lab/south.json'))
 for(const [action,ticks] of Object.entries(south)){
   for(const [k,suffix] of ticks.entries()){
     const angle=-keys.get('pose_'+action+'_0_'+k)['angle_main.rotation']
-    if(!['idle','walk','run','hold','guard'].includes(action)){
+    if(!['idle','walk','run','jump','hold','guard'].includes(action)){
       assert.equal(suffix,'','Weapon changed mid-action '+action+' '+k)
       continue
     }
@@ -183,3 +183,22 @@ for(const id of ['sword','wand']){
   assert(extents[0]<extents[1] && extents[1]<extents[2],id+' perspective')
   console.log('PROJECTION_TEST',id,...extents)
 }
+
+// A static sleeve must never remain outside the torso when the arm lifts.
+for(let d=0;d<5;d++) for(let m=0;m<2;m++) for(let dye=0;dye<2;dye++){
+  const p=images.get(keys.get('coat_'+m+'_'+dye+'_'+d)['slot_outfit.attachment'])
+  const [lo,hi]=[[17,30],[16,29],[13,28],[16,29],[17,30]][d]
+  for(let y=29;y<(m?46:50);y++) for(let x=0;x<48;x++)
+    if(x<lo||x>hi) assert.equal(p.data[4*(48*y+x)+3],0,'Sleeve remnant '+[m,d,x,y])
+}
+for(let v=0;v<8;v++)for(let k=0;k<8;k++){
+  const step=(mode,t)=>keys.get('step_'+v+'_'+mode+'_'+t)
+  const run=step('run',k),jump=step('jump',k)
+  assert.deepEqual(point(run,'leg_a'),point(step('run',(k+4)%8),'leg_b'))
+  assert.equal(run['leg_a.y']>0&&run['leg_b.y']>0,k%4===3)
+  for(const leg of ['leg_a','leg_b']){
+    assert.equal(jump[leg+'.y']>0,k>=1&&k<=5)
+    if(k===7)assert.deepEqual(point(jump,leg),point(step('idle',0),leg))
+  }
+}
+console.log('SLEEVE_GAIT_TEST true outfits=20 steps=64')

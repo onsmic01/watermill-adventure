@@ -65,6 +65,41 @@ function cell(m,d,n,dye=false) {
       }
     }
   }
+  // Crop the resting sleeves and glove fragments on the coat layer only.
+  // The moving upper arm owns the sleeve, including its outside contour.
+  if(n===3) {
+    const [left,right]=[[17,30],[16,29],[13,28],[16,29],[17,30]][d]
+    for(let y=29;y<(m?46:50);y++){
+      for(let x=0;x<48;x++) if(x<left||x>right)
+        p.data.writeUInt32BE(0,4*(y*48+x))
+      if(y>=33 && y<40) for(const x of [left,right]){
+        if(p.data[4*(y*48+x)+3]) pixel(p,x-24,y-32,'502d34')
+      }
+    }
+  }
+  // Underpaint the exposed side of the blouse once. No hand-coloured
+  // fragments, belt gaps or per-frame patches on the moving sleeve.
+  if(n===3 && d===0){
+    const belt=m?43:41
+    for(let y=33;y<belt;y++){
+      for(let x=17;x<=20;x++){
+        const cloth=['d5b398','f2dcc1','f5e1c9','f5e1c9']
+        const waist=['916050','d3ac91','e4c5a6','edd5b9']
+        pixel(p,x-24,y-32,(y>=belt-1?waist:cloth)[x-17])
+      }
+    }
+    if(!m)for(let y=41;y<=48;y++){
+      const row=y===41?['4c2831','683529','693729']:y===42?['4c2831','905838','915a3b']:
+        ['4c2831','d6b598','f0d9bd']
+      row.forEach((tone,k)=>pixel(p,k-7,y-32,tone))
+    }
+  }
+  if(n===3 && d===1){
+    // The seam is inside the silhouette between the far arm and chest.
+    for(let y=33;y<=39;y++)pixel(p,-8,y-32,y<38?'dfbda1':'bf917a')
+    for(let y=33;y<=40;y++)for(let x=26;x<=29;x++)
+      pixel(p,x-24,y-32,['f1dec3','f1dec3','dfbc9f','c8957c'][x-26])
+  }
   const palette=n<2?['3a3050','634777','9975ac','d5b1dc','ffedf8']:['224352','226869','3a9790','84ceb0','dcf6ce']
   if(dye) for(let i=0;i<p.data.length;i+=4) {
     const [r,g,b,a]=p.data.subarray(i,i+4)
@@ -198,7 +233,8 @@ function cape(d) {
   return p
 }
 // Paint one continuous outline. Split the interior at overlapping, unoutlined seams for archery.
-function arm(j,h,dye,split) {
+const sleeves=require('./sleeves.cjs')
+function arm(j,h,dye,split,style) {
   const p=blank(32),o=[0,0],c=j.map(v=>v*.56)
   path(p,[o,j,h],ink,2)
   line(p,o,c,ink,2.8)
@@ -218,6 +254,7 @@ function arm(j,h,dye,split) {
   line(p,wrist,h,'ffdbc3',.85)
   pixel(p,h[0],h[1]-1,'fff0d8')
   pixel(p,h[0]+1,h[1]+1,'de927c')
+  if(style) sleeves.finish(p,j,h,dye,style)
   if(!split) return [p]
   const parts=[blank(32),blank(32),blank(32)]
   for(let y=-16;y<16;y++) for(let x=-16;x<16;x++){
@@ -265,6 +302,24 @@ module.exports.underlay=function(m,d,head) {
     const w=d===2?5:d===1?6:7
     for(let y=32;y<52;y++) for(let x=-w;x<w;x++)
       pixel(p,cx+x,y-32,y>=(m?45:49)?'363449':Math.abs(x)===w?'bb8f78':'f0d9b9')
+  }
+  return p
+}
+
+// Anchor the hip to the tunic, bend the knee forward and keep each boot rigid.
+// The bone places the sole. Only the trouser rows need a new silhouette.
+module.exports.flexLeg=function(m,d,n,dx,dy,bodyY,bend){
+  const src=cell(m,d,n), p=blank(48,64)
+  const top=m?46:50, boot=m?56:57
+  const hip=top+bodyY-dy
+  const knee=Math.round((hip+boot)/2)
+  for(let y=hip;y<64;y++){
+    const t=Math.min(1,(y-hip)/(boot-hip))
+    const from=y>=boot?y:Math.round(top+t*(boot-top))
+    const curve=y<=knee?(y-hip)/(knee-hip):Math.max(0,(boot-y)/(boot-knee))
+    const shift=Math.round(-dx*(1-t)-bend*curve)
+    const start=from*192
+    src.data.copy(p.data,y*192+Math.max(0,shift)*4,start+Math.max(0,-shift)*4,start+192+Math.min(0,shift)*4)
   }
   return p
 }

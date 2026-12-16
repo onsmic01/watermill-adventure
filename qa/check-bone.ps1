@@ -2,7 +2,7 @@ param([string]$Godot='./tools/Godot_v4.8-stable_win64_console.exe',[switch]$Capt
 $ErrorActionPreference='Stop'
 Push-Location "$PSScriptRoot/.."
 try {
-    New-Item -ItemType Directory -Force qa/local,build/BoneLab-R5 | Out-Null
+    New-Item -ItemType Directory -Force qa/local,build/BoneLab-R12 | Out-Null
     $g=(Get-Command $Godot -CommandType Application).Source
     function Invoke-LabCheck([string]$name,[string[]]$options,[string]$expected='') {
         $log="qa/local/bone-$name.log"
@@ -35,10 +35,10 @@ try {
         if($LASTEXITCODE){ throw 'Motion diagram' }
     }
     if($Export){
-        $package='build/BoneLab-R5'
+        $package='build/BoneLab-R12'
         if(Test-Path "$package/BoneLab.exe"){
             $old=(Get-FileHash "$package/BoneLab.exe").Hash.Substring(0,12)
-            $archive="build/BoneLab-R5-$old"
+            $archive="build/BoneLab-R12-$old"
             if(!(Test-Path $archive)){ Copy-Item -Recurse $package $archive }
         }
         Invoke-LabCheck 'export' @('--headless','--export-release','Windows')
@@ -58,13 +58,13 @@ try {
             $process=Start-Process -FilePath "$package/BoneLab.exe" -WindowStyle Hidden -Wait -PassThru -ArgumentList "--log-file `"$log`" --disable-vsync --quit-after 500 -- --capture"
             $report=Get-Content $log -Raw
             if($process.ExitCode -or $report -match 'ERROR:|FAIL ' -or $report -notmatch 'SNAP_COMPARE'){throw 'Windows capture'}
-            foreach($id in 'eight','poses','transparent'){
+            foreach($id in 'eight','poses','transparent','motion'){
                 $file=Get-Item (Join-Path $dir "$id.png")
                 if($file.LastWriteTime -lt $started -or (Get-FileHash $file).Hash -ne (Get-FileHash "qa/local/$id.png").Hash){
                     throw "Missing or different package capture $id"
                 }
             }
-            Write-Output 'PACKAGE_PIXELS true eight poses transparent'
+            Write-Output 'PACKAGE_PIXELS true eight poses transparent motion'
         }
     }
 } finally {

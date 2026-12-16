@@ -33,6 +33,7 @@ func run():
 	await RenderingServer.frame_post_draw
 	lab.command("slow")
 	lab.command("pause")
+	var side_changes = 0
 	for body in 2:
 		doll.set_body_type(body)
 		for mode in 4:
@@ -71,9 +72,26 @@ func run():
 						if body==mode%2 and gait=="idle" and v==[2,1,0,6][mode] and frame==[9,12,13,10][mode]:
 							save(root.get_texture().get_image(),folder+"scene%d.png"%mode)
 						lab.step_pose()
+				if gait=="idle" and mode in [0,3]:
+					# Back edge of the east-facing tunic and the resting west sleeve.
+					for region in [Rect2i(55,2*112+51,8,15),Rect2i(63,6*112+51,9,15)]:
+						var rest = sheet.get_region(region).get_data()
+						for k in range(8,21):
+							var cut = Rect2i(region.position+Vector2i(128*k,0),region.size)
+							if sheet.get_region(cut).get_data()!=rest:
+								side_changes+=1
+					if mode==0:
+						# Mirror the west shoulder and sleeve, excluding the moving forearm.
+						var west = sheet.get_region(Rect2i(62,6*112+52,6,10))
+						west.flip_x()
+						for k in range(8,21):
+							var east = sheet.get_region(Rect2i(60+128*k,2*112+52,6,10))
+							if east.get_data()!=west.get_data():
+								side_changes+=1
 				var name = "%d-%d-%s.png"%[body,mode,gait]
 				save(sheet,folder+name)
-	var ok = missing+drift+leaks+lost_grips==0 and captures==28 and pixels==2520 and arrows==96 and seams==192
+	print("SIDE_CUT_TEST changed_regions=",side_changes)
+	var ok = side_changes==0 and missing+drift+leaks+lost_grips==0 and captures==28 and pixels==2520 and arrows==96 and seams==192
 	ok = ok and south_cuts==156 and short_cuts==0 and reversed==0
 	ok = ok and casts==384 and changed_wands==0 and missed_gems==0
 	print("WAND_TEST casts=",casts," changed_models=",changed_wands," missing_south_gems=",missed_gems)

@@ -63,8 +63,13 @@ func measure():
 	for name in ["body","head","leg_a","leg_b"]:
 		var tr = sprite.get_bone_transform(name)
 		check(tr.x.is_equal_approx(Vector2.LEFT if mirrored else Vector2.RIGHT) and tr.y.is_equal_approx(Vector2.DOWN),"fixed "+name)
-		check(tr.origin.is_equal_approx(tr.origin.round()) and absf(tr.origin.y)<=2 and absf(tr.origin.x)<=2,"offset")
-		if name.begins_with("leg") and doll.gait=="idle":
+		var jumping = doll.action=="jump"
+		var running_leg = doll.gait=="run" and name.begins_with("leg")
+		var bound = 16 if jumping else 4 if running_leg else 2
+		check(tr.origin.is_equal_approx(tr.origin.round()) and absf(tr.origin.y)<=bound and absf(tr.origin.x)<=(3 if running_leg else 2),"offset")
+		if jumping and name=="body":
+			check(tr.origin.y==[2,-4,-9,-12,-11,-7,1,0][doll.tick],"jump arc")
+		if name.begins_with("leg") and doll.gait=="idle" and not jumping:
 			check(tr.origin==Vector2.ZERO,"foot drift")
 	for hand in ["main","off"]:
 		var whole = "slot_arm_front" if hand=="main" else "slot_arm_back"
@@ -90,6 +95,41 @@ func measure():
 			check((a.x<0)==(doll.view in [0,1,6,7]),"hand")
 			var reach = {"main_wand_front":10,"main_wand_oblique":16}.get(doll.last_tracks[5],21)
 			check(sprite.get_bone_transform("tip").origin.distance_to(c+tr.x*reach)<.001,"tip")
+
+# These bones cannot move between a standing rest pose and a cut.
+func resting_bones():
+	var sample := []
+	for bone in ["body","head","leg_a","leg_b","shoulder_main","shoulder_off","fore_off","palm_off","angle_off"]:
+		sample.append(sprite.get_bone_transform(bone))
+	return sample
+
+func check_standing_cuts(scene):
+	var count := 0
+	for template in 2:
+		doll.set_body_type(template)
+		for mode in [0,3]:
+			scene.select_mode(mode)
+			for direction in 8:
+				scene.face(direction)
+				for start in [0.39,0.79]:
+					doll.phase = start
+					doll.play_action("idle")
+					var rest = resting_bones()
+					scene.command("sequence")
+					# R6 raises the rear-facing shield once, then holds it still.
+					var active = rest.duplicate()
+					if mode==3 and direction in [3,4,5]:
+						active = rest.slice(0,6) + resting_bones().slice(6)
+					for part in doll.CHAIN:
+						for i in doll.COUNTS[part]:
+							check(doll.action==part and doll.tick==i,"sequence pose")
+							check(resting_bones()==active,"body or off-hand drift")
+							count += 1
+							doll.advance(doll.DURATIONS[part]/doll.COUNTS[part])
+					check(resting_bones()==rest and doll.action=="","recovery drift")
+	print("STANDING_CUT_TEST frames=",count)
+	scene.select_mode(0)
+	doll.set_body_type(0)
 
 func run(scene):
 	doll = scene.doll
@@ -117,6 +157,15 @@ func run(scene):
 		key.keycode = code
 		scene._input(key)
 		check(scene.mode==code-KEY_1,"prototype key")
+	for index in 4:
+		scene.select_mode(index)
+		key.keycode = KEY_F
+		scene._input(key)
+		for part in [["slash","return","finish"],["draw"],["cast"],["slash","return","finish"]][index]:
+			check(doll.action==part,"full sequence")
+			doll.advance(doll.DURATIONS[part])
+		check(doll.action=="" and not doll.full_chain,"sequence completion")
+	scene.select_mode(0)
 	check(sprite.get_texture_sampling_filter("prop_sword_right")==1,"nearest")
 	scene.face(0)
 	check(doll.last_tracks[5]=="main_sword_oblique","idle silhouette")
@@ -156,6 +205,7 @@ func run(scene):
 	check(doll.last_tracks[5]=="main_wand","restored wand")
 	doll.advance(.28)
 	check(doll.action=="" and doll.last_tracks[5]=="main_wand_oblique","wand recovery")
+	check_standing_cuts(scene)
 	for m in 2:
 		doll.set_body_type(m)
 		for hair in ["natural","lilac"]:
@@ -187,6 +237,14 @@ func run(scene):
 										prev = pt
 										doll.advance(doll.DURATIONS[attack]/doll.COUNTS[attack])
 									check(doll.action=="","duration")
+							doll.play_action("jump")
+							for k in 8:
+								doll.play_action("idle" if k>4 else "run")
+								doll.play_action("jump")
+								check(doll.tick==k and doll.action=="jump","jump interrupted")
+								measure()
+								doll.advance(doll.DURATIONS.jump/8)
+							check(doll.action=="" and doll.gait=="idle","landing")
 							for hand in ["main","off"]:
 								doll.set_part_visible(hand,false)
 								for entry in sprite.get_draw_items():

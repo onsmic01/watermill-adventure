@@ -3,7 +3,7 @@ const Doll = preload("res://CharacterPaperDoll.gd")
 const SOURCE = preload("res://reference.png")
 const DIRS = ["南","东南","东","东北","北","西北","西","西南"]
 const MODES = ["单手剑","弓箭","魔杖","剑盾"]
-const NAMES = {"idle":"待机","walk":"行走","run":"奔跑","slash":"挥击","return":"回锋","finish":"收势","draw":"拉弓","cast":"施法"}
+const NAMES = {"idle":"待机","walk":"行走","run":"奔跑","jump":"跳跃","slash":"挥击","return":"回锋","finish":"收势","draw":"拉弓","cast":"施法"}
 const PAPER = Color("f6eed6")
 const TEAL = Color("86e1c1")
 const GOLD = Color("f9ca79")
@@ -40,6 +40,7 @@ func _ready():
 	add_child(canvas)
 	canvas.add_child(doll)
 	doll.position = ANCHOR
+	face(1)
 	RenderingServer.frame_post_draw.connect(after_draw)
 	var args := OS.get_cmdline_user_args()
 	if "--smoke" in args:
@@ -57,6 +58,7 @@ func after_draw():
 		request_time = 0
 
 func select_mode(index: int):
+	if mode != index and doll.action != "jump": doll.stop_action()
 	mode = index
 	doll.equip_part("off","none")
 	doll.equip_part("main",["sword","none","wand","sword"][index])
@@ -92,6 +94,8 @@ func command(id: String):
 			canvas.snap_2d_vertices_to_pixel = double_snap
 		"minus": zoom = maxi(2,zoom-1)
 		"plus": zoom = mini(6,zoom+1)
+		"jump": doll.play_action("jump")
+		"sequence": doll.play_sequence()
 		"attack": attack()
 		"reset": get_tree().reload_current_scene()
 		_:
@@ -114,6 +118,8 @@ func _input(event):
 			if STAGE.has_point(event.position): attack()
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_F: command("sequence")
+			KEY_J: command("jump")
 			KEY_SPACE: command("pause")
 			KEY_PERIOD: command("step")
 			KEY_R: command("reset")
@@ -161,7 +167,7 @@ func _draw():
 	buttons.clear()
 	draw_rect(Rect2(0,0,1280,720),INK)
 	draw_rect(Rect2(30,29,5,33),GOLD)
-	label(51,55,"水车村   /   旅人试装间",26)
+	label(51,55,"水车村   /   动作实验室   R12",26)
 	label(565,53,"OPENBONE    ·    48 × 64    /    "+DIRS[doll.view]+"    /    "+str(zoom)+"×",16,TEAL)
 	draw_rect(STAGE,Color("1b3339"))
 	for i in range(40,868,24):
@@ -174,7 +180,7 @@ func _draw():
 	draw_texture_rect(canvas.get_texture(),Rect2(pos-ANCHOR*zoom,Vector2(canvas.size)*zoom),false)
 	if debug: draw_bones(pos)
 	label(50,124,MODES[mode]+"     /     "+NAMES[doll.gait]+("  ·  "+NAMES[doll.action] if doll.action else ""),17,GOLD)
-	label(50,534,"WASD  移动      Shift  跑步      左键  出招      空格  暂停      .  逐帧      Tab  慢放",15,DIM)
+	label(50,534,"WASD  移动      Shift  跑步      J  跳跃      左键  单段     F  完整动作      空格  暂停      .  逐帧      Tab  慢放",15,DIM)
 	label(32,587,"原图对照    /    点击切换朝向",17,PAPER)
 	label(502,587,"加载 %d ms    换装 %d μs    更新 %d μs" % [doll.load_us/1000,doll.equip_us,doll.pose_us],14,DIM)
 	for i in 8:
@@ -195,7 +201,8 @@ func _draw():
 	for i in 4: button("mode"+str(i),926+(i%2)*162,228+(i/2)*50,152 if i%2==0 else 161,str(i+1)+"   "+MODES[i],mode==i)
 	button("main",926,328,152,"主手   "+("显示" if doll.shown.main else "隐藏"))
 	button("off",1088,328,161,"副手   "+("显示" if doll.shown.off else "隐藏"))
-	button("attack",926,378,323,"出招   /   "+["连续点击三连击","拉弓与释放","引导与释放","持盾三连击"][mode],true,46)
+	button("jump",1160,378,89,"跳跃 J",doll.action=="jump",46)
+	button("sequence",926,378,224,["三连挥","拉弓与释放","引导与释放","持盾三连挥"][mode]+"    F",true,46)
 	label(926,465,"03    动作检查",19,GOLD)
 	button("pause",926,485,100,"继续" if paused else "暂停",paused)
 	button("step",1036,485,100,"下一帧")

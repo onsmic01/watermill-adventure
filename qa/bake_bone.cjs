@@ -141,17 +141,17 @@ function order(d,mir,guard) {
   list.splice(list.indexOf('weapon_main'),0,'effect')
   return [...list,'gloves'].map(s=>'slot_'+s)
 }
-function armPose(i,j,h,split) {
+function armPose(i,j,h,split,style) {
   const s=sides[i],id=armNames[i]
   const frame={...xy('fore_'+s,j),...xy('palm_'+s,sub(h,j))}
   const names=[id,'upper_'+s,'fore_'+s,'palm_'+s]
   for(const n of names) frame[S(n)]=null
-  const base=art.arm(j,h,false,split),forest=art.arm(j,h,true,split)
+  const base=art.arm(j,h,false,split,style),forest=art.arm(j,h,true,split,style)
   for(const [k,p] of base.entries()){
     const n=names[split?k+1:k], a='slot_'+n
-    const code=[...j,...h].join('x').replaceAll('-','m')
+    const code=(style?style.code+'_':'')+[...j,...h].join('x').replaceAll('-','m')
     const key=region(n,n+'_'+code+'_left',p)
-    if(!key) throw Error('Empty segment '+n)
+    if(!key) throw Error('Empty segment '+n+JSON.stringify({j,h,style}))
     frame[S(n)]=key
     if(k===0) {
       const tex=region(n,n+'_green'+code+'_left',forest[k])
@@ -173,20 +173,47 @@ for(const d of range(5)){
       [B('root','scaleX')]:mir?-1:1,'drawOrder.skeleton.order':order(d,mir,guard),
       ...xy('shoulder_main',shoulder[0]),...xy('shoulder_off',shoulder[1])
     })
-    for(const mode of ['idle','walk','run']){
+    for(const mode of ['idle','walk','run','jump']){
       const frames=range(8).map(k=>{
+        // Stance, passing, push-off, flight. Opposite legs share a half-cycle delay.
+        if(mode==='run'){
+          const foot=t=>[Math.round((d===2?1:side*.58)*[-3,-1,1,3,3,1,-1,-3][t]),[0,0,0,-2,-4,-4,-3,-1][t]]
+          return {...xy('leg_a',foot(k)),...xy('leg_b',foot((k+4)%8)),
+            [B('body','y')]:[-1,0,-1,-2][k%4]}
+        }
+        if(mode==='jump'){
+          const y=[2,-4,-9,-12,-11,-7,1,0][k]
+          const stride=Math.round(side*[0,1,2,2,2,1,0,0][k])
+          const floor=Math.min(0,y)
+          return {...xy('leg_a',[-stride,floor-[0,0,1,2,2,1,0,0][k]]),
+            ...xy('leg_b',[stride,floor-[0,1,3,4,3,1,0,0][k]]),[B('body','y')]:y}
+        }
         const sign=[0,1,1,1,0,-1,-1,-1][k]
-        const stride=mode==='idle'?0:sign*(mode==='run'?2:1)
+        const stride=mode==='idle'?0:sign
         const step=Math.round(side*stride)
-        const lift=mode==='idle'?0:mode==='run'?2:1
+        const lift=mode==='idle'?0:1
         return {...xy('leg_a',[step,k===2?-lift:0]),...xy('leg_b',[-step,k===6?-lift:0]),
           [B('body','y')]:mode==='idle'?(k<4?0:-1):k%4===2?-lift:0}
+      })
+      if(!mir && (mode==='run'||mode==='jump')) frames.forEach((frame,k)=>{
+        for(const m of [0,1]){
+          const base={...sample('base_'+m+'_'+d)}
+          for(const i of [0,1]){
+            const leg=i?'leg_b':'leg_a', slot=i?'leg_b':'legs'
+            const dx=frame[B(leg,'x')],dy=frame[B(leg,'y')],bodyY=frame[B('body','y')]
+            const bend=side*(mode==='jump'?[1,1,2,3,3,2,1,0][k]:[0,1,0,0,1,2,3,2][(k+4*i)%8])
+            const png=art.flexLeg(m,d,i+6,dx,dy,bodyY,bend)
+            base[S(slot)]=region(slot,[slot,m,d,mode,k].join('_'),png,0,-32)
+          }
+          pose(['base',m,d,mode,k].join('_'),base)
+        }
       })
       clip(mode+'_'+d+'_'+mir,frames)
       frames.forEach((p,k)=>pose('step_'+view+'_'+mode+'_'+k,p))
     }
-    for(const action of ['idle','walk','run','slash','return','finish','cast','draw','guard','hold','aim']){
+    for(const male of [false,true]) for(const action of ['idle','walk','run','jump','slash','return','finish','cast','draw','guard','hold','aim']){
       const sword=['slash','return','finish'].includes(action)
+      if(male && !sword) continue
       const bow=['draw','aim'].includes(action)
       const count=sword?(action==='finish'?5:4):action==='idle'||action==='hold'||action==='aim'?1:8
       const frames=range(count).map(k=>{
@@ -195,9 +222,19 @@ for(const d of range(5)){
         const hands=[]
         for(const i of [0,1]){
           const s=sides[i]
+          // Keep R6 joint transforms. The resting sleeve stays identical throughout a cut.
           const {j,h,rot}=motion.solve(view,d,i,shoulder[i],action,k)
+          const rest=d===0 && (action==='idle'||action==='hold'||(sword&&i===1))
+          // On SW the stationary off arm is the near sleeve. On SE it is the main arm.
+          const diagonal=d===1 && i===(mir?0:1) && (sword||action==='idle'||action==='hold')
+          const profile=d===2 && i===(mir?0:1) && (sword||action==='idle'||action==='hold')
+          const style=rest || diagonal || profile || (sword && i===0 && view===0) ? {
+            rest,
+            male,d,view,out:Math.sign(shoulder[i][0]),near:true,
+            code:rest?'rest'+i:'cut'+view+(male?'m':'f')
+          } : null
           hands.push(add(shoulder[i],h))
-          Object.assign(frame,armPose(i,j,h,bow))
+          Object.assign(frame,armPose(i,j,h,bow,style))
           frame[B('angle_'+s,'rotation')]=rot
         }
         if(bow){
@@ -207,16 +244,16 @@ for(const d of range(5)){
         }
         return frame
       })
-      if(view===0) south[action]=frames.map(frame=>{
+      if(view===0&&!male) south[action]=frames.map(frame=>{
         // Only non-attacking poses may use perspective art. New actions
         // default to the equipped region for the entire swing or cast.
-        if(!['idle','walk','run','hold','guard'].includes(action)) return ''
+        if(!['idle','walk','run','jump','hold','guard'].includes(action)) return ''
         const angle=frame[B('angle_main','rotation')]
         const distance=Math.abs(angle-90)
         return distance<=36?'_front':distance<=65?'_oblique':''
       })
-      clip(action+'_arms_'+view,frames)
-      frames.forEach((frame,k)=>pose('pose_'+action+'_'+view+'_'+k,frame))
+      if(!male) clip(action+'_arms_'+view,frames)
+      frames.forEach((frame,k)=>pose((male?'pose_m_':'pose_')+action+'_'+view+'_'+k,frame))
 
     }
   }
@@ -224,7 +261,7 @@ for(const d of range(5)){
 fs.writeFileSync('lab/south.json',JSON.stringify(south,null,2)+'\n')
 // The shield uses a dedicated off-hand hold, including during all three swings.
 for(const v of range(8)){
-  const hold=sample('pose_guard_'+v+'_0')
+  const hold=sample(([3,4,5].includes(v)?'pose_guard_':'pose_hold_')+v+'_0')
   const off=Object.fromEntries(Object.entries(hold).filter(([key])=>key.includes('_off.')||key===S('arm_back')))
   pose('block_'+v,off)
 }
@@ -235,7 +272,7 @@ function sample(id,k=0) {
 }
 for(const d of range(5)){
   const v=(8-d)%8
-  for(const action of ['idle','walk','run','attack','cast','draw','guard']){
+  for(const action of ['idle','walk','run','jump','attack','cast','draw','guard']){
     const weapon=action==='cast'?'wand':action==='draw'?'none':'sword'
     const off=action==='guard'?'shield':action==='draw'?'bow':'none'
     const frames=range(8).map(k=>{
@@ -244,10 +281,10 @@ for(const d of range(5)){
       const projection=v===0 && weapon!=='none'?south[arm][tick]:''
       const orderId=v===0 && ['attack','guard'].includes(action)?3:action==='draw'?2:Number(action==='guard')
       return {
-        ...sample('base_0_'+d),...sample('coat_0_0_'+d),...sample('hair_0_0_'+d),
+        ...sample('base_0_'+d+(['run','jump'].includes(action)?'_'+action+'_'+k:'')),...sample('coat_0_0_'+d),...sample('hair_0_0_'+d),
         ...sample('view_'+v+'_'+orderId),
         ...sample('main_'+weapon+projection),...sample('off_'+off+(v===0 && off!=='none'?'_front':'')),
-        ...sample((['walk','run'].includes(action)?action:'idle')+'_'+d+'_0',k),
+        ...sample((['walk','run','jump'].includes(action)?action:'idle')+'_'+d+'_0', ['attack','guard'].includes(action)?0:k),
         ...sample(arm+'_arms_'+v,tick),
         ...(action==='guard'?sample('block_'+v):{})
       }
