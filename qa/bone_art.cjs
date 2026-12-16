@@ -30,6 +30,25 @@ function cell(m,d,n,dye=false) {
     if(d===2&&n===6) for(let y=46;y<=50;y++) for(let x=22;x<29;x++)
       p.data.writeUInt32BE(x>26?0:x===26?0x221c2dff:0x363449ff,4*(y*48+x))
   }
+  // The diagonal source assigns columns 15–17 to the old sleeve. Finish the
+  // newly exposed seam and carry the belt through it before dyeing the coat.
+  if(d===1 && n===3) {
+    for(let y=36;y<=(m?45:49);y++){
+      const belt=y-(m?43:41)
+      const start=y===36||y===37?15:16
+      for(let x=start;x<18;x++){
+        let color=x===16?'d3ad92':'f4dec4'
+        if(belt>=0 && belt<(m?3:2)) color=['643328','935938','542924'][belt]
+        if(!m && y===49) color='39222e'
+        pixel(p,x-24,y-32,x===start?'502d34':color)
+      }
+    }
+    // Original glove highlights along the opposite seam belong to the moving arm.
+    if(!m) for(let y=40;y<=44;y++){
+      pixel(p,5,y-32,'472636')
+      pixel(p,6,y-32,'472636')
+    }
+  }
   // The side-view source stops at column 21 under the resting sleeve.
   // Continue only the covered cloth, belt and hem, before applying the dye.
   if(d===2 && n===3) {
@@ -56,7 +75,7 @@ function cell(m,d,n,dye=false) {
   }
   return p
 }
-function weapon(id) {
+function weapon(id,exposeGrip=false) {
   const p=blank(64), o=[0,0]
   if(id==='sword') {
     line(p,[-4,0],[4,0],dark,1)
@@ -91,6 +110,10 @@ function weapon(id) {
       line(p,[-4,s*17],[-4,s*18],mint,1)
     }
     line(p,[0,-3],[0,3],'714335',1)
+    // The SE bow crosses the tunic, but fingers outside the seam are behind
+    // its centre. Leave just the knuckle area clear in this rigid region.
+    if(exposeGrip) for(let y=-1;y<=1;y++) for(let x=-1;x<=1;x++)
+      p.data.writeUInt32BE(0,4*((y+32)*64+x+32))
   } else {
     for(let i=0;i<8;i++){
       const a=i*Math.PI/4
@@ -98,6 +121,66 @@ function weapon(id) {
     }
     line(p,o,o,'f1acff',2)
     line(p,o,o,'ffffff',1)
+  }
+  return p
+}
+// Draw the near facets explicitly on the same 64 px grip canvas.
+const gem={oblique:16,front:10}
+function projected(id,depth) {
+  const close=depth==='front'
+  const p=blank(64)
+  if(id==='sword'){
+    const tip=close?12:20
+    line(p,[-3,0],[3,0],dark,1)
+    for(const s of [-1,1]){
+      const rail=[[3,0],[3,3*s],[4,4*s]]
+      path(p,rail,'35436a',1)
+      path(p,rail,'a1ddff')
+    }
+    for(let x=4;x<=tip;x++){
+      const w=Math.min(close?3:2,tip-x)
+      for(let y=-w;y<=w;y++){
+        const edge=Math.abs(y)===w
+        const face=tip-x<=3-Math.abs(y)
+        pixel(p,x,y,edge?'335d86':face?'b5f6ff':y<0?'84e3ff':'419ecc')
+      }
+      pixel(p,x,0,'efffff')
+    }
+    pixel(p,4,0,'39c6ee')
+    pixel(p,tip-2,-1,'ffffff')
+    pixel(p,tip-2,1,'82eaff')
+  } else if(id==='wand'){
+    const x=gem[depth]
+    line(p,[-4,0],[x,0],dark,1)
+    line(p,[-3,0],[x,0],gold)
+    for(const s of [-1,1]){
+      const arc=[[x-5,0],[x-3,4*s],[x+1,5*s],[x+4,3*s],[x+5,0]]
+      path(p,arc,'764559',1)
+      path(p,arc,gold)
+      pixel(p,x,5*s,'fff4be')
+    }
+    for(let i=-3;i<=3;i++) for(let j=-3;j<=3;j++){
+      const r=Math.abs(i)+Math.abs(j)
+      if(r<=4) pixel(p,x+i,j,r>=4?'583f87':j>0?'9258cb':'d791fe')
+    }
+    line(p,[x-1,-1],[x,-2],'fffbee')
+  } else if(id==='bow'){
+    for(const s of [-1,1]){
+      const limb=[[0,0],[1,6*s],[-1,12*s],[-4,18*s]]
+      path(p,limb,dark,1)
+      path(p,limb,gold)
+      line(p,[-4,17*s],[-4,18*s],mint,1)
+      line(p,[1,5*s],[1,7*s],'fff4be')
+    }
+    line(p,[0,-3],[0,3],'714335',1)
+  } else {
+    // Raised central boss and a lit upper rim when the shield faces the viewer.
+    const shield=weapon('shield')
+    line(shield,[-5,-9],[5,-9],'fff2bf')
+    for(const s of [-1,1]) path(shield,[[s*7,-6],[s*7,2],[s*3,7]],s<0?'5eacbc':'23445e')
+    path(shield,[[-2,0],[0,-3],[2,0],[0,3],[-2,0]],mint)
+    pixel(shield,0,-1,'ffffff')
+    return shield
   }
   return p
 }
@@ -149,21 +232,25 @@ function arm(j,h,dye,split) {
   }
   return parts
 }
-function string(hand,angle,released) {
+function string(hand,angle,released,front=false) {
   const p=blank(80)
   const vec=(x,y)=>[Math.round(Math.cos(angle)*x-Math.sin(angle)*y),Math.round(Math.sin(angle)*x+Math.cos(angle)*y)]
   const nock=released?vec(-4,0):hand
   path(p,[vec(-4,-18),nock,vec(-4,18)],'fff1ce',.21)
-  // Taut, released, clear of the bow, then an empty string. Fixed shaft length.
+  // Keep the nock on the same lane. Paint a shorter shaft and a visible end face.
   if(released<3) {
     const tail=released===2?vec(10,0):nock
-    const tip=vec(24,0).map((v,i)=>v+tail[i])
+    const tip=vec(front?16:24,0).map((v,i)=>v+tail[i])
     line(p,tail,tip,'bc7a47')
-    line(p,tip,tip,mint,1)
+    line(p,tip,tip,mint,front?2:1)
+    if(front){
+      pixel(p,tip[0],tip[1]+1,'3986a4')
+      pixel(p,tip[0],tip[1]-1,'ffffff')
+    }
   }
   return p
 }
-module.exports={cell,arm,string,cape,weapon}
+module.exports={cell,arm,string,cape,weapon,projected,gem}
 
 // Underpaint only within the contours of the source head and coat.
 module.exports.underlay=function(m,d,head) {
@@ -175,7 +262,7 @@ module.exports.underlay=function(m,d,head) {
       if(r<=11.6) pixel(p,cx+x,y-14,r>10.8?ink:y>6?'e6a38d':'ffdbc3')
     }
   } else {
-    const w=d===2?5:7
+    const w=d===2?5:d===1?6:7
     for(let y=32;y<52;y++) for(let x=-w;x<w;x++)
       pixel(p,cx+x,y-32,y>=(m?45:49)?'363449':Math.abs(x)===w?'bb8f78':'f0d9b9')
   }

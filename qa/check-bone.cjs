@@ -128,10 +128,34 @@ for(let v=0;v<8;v++){
     else {
       const tail=Math.min(...shaft)
       assert(Math.abs(tail-(k<5?-last:k===5?-4:10))<.75,'Arrow tail '+[v,k])
-      assert(Math.abs(Math.max(...shaft)-tail-22)<1.5,'Shaft length '+[v,k])
+      assert(Math.abs(Math.max(...shaft)-tail-(v===0?13:22))<1.5,'Shaft length '+[v,k])
       if(k<=5) assert(shaft.includes(0),'Missed centre '+[v,k])
     }
     bows++
   }
 }
 console.log('MOTION_TEST true bends='+bends+' bow_frames='+bows)
+
+// Check the rendered extent around the grip, independent of the bake thresholds.
+const south=JSON.parse(fs.readFileSync('lab/south.json'))
+for(const [action,ticks] of Object.entries(south)){
+  for(const [k,suffix] of ticks.entries()){
+    const angle=-keys.get('pose_'+action+'_0_'+k)['angle_main.rotation']
+    if(['draw','aim'].includes(action)) continue
+    if(Math.abs(angle-90)<35) assert.equal(suffix,'_front')
+    if(angle>165) assert.equal(suffix,'')
+  }
+}
+for(const id of ['sword','wand']){
+  const extents=['_front','_oblique',''].map(suffix=>{
+    const track=keys.get('main_'+id+suffix)
+    const png=images.get(track['slot_weapon_main.attachment'])
+    if(id==='wand') assert.equal(track['tip.x'],suffix==='_front'?10:suffix?16:21)
+    let end=0
+    for(let x=32;x<64;x++) for(let y=0;y<64;y++)
+      if(png.data[(y*64+x)*4+3]) end=Math.max(end,x-32)
+    return end
+  })
+  assert(extents[0]<extents[1] && extents[1]<extents[2],id+' perspective')
+  console.log('PROJECTION_TEST',id,...extents)
+}

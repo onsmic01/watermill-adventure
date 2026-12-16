@@ -1,6 +1,17 @@
 # 水车村 · OpenBone 人物系统交接
 
-**独立试装间 R2 已完成首轮动作修复与开发自测，负责人尚未复验。** 请先运行 [人物试装间](../人物试装间.cmd)，阅读 [接力日志](HISTORY.md) 末尾。主游戏仍用 v0.8.5。验收前不要联调。下文保留原方案、风险和验收清单。
+**独立试装间 R3 待负责人复验。** 请先运行 [人物试装间](../人物试装间.cmd)，阅读 [接力日志](HISTORY.md) 末尾。主游戏仍用 v0.8.5。验收前不要联调。
+
+## 2026-12-16 · R2 复验与 R3 修正
+
+[东南和西南遮挡对比](preview/r3/compare-depth.png) · [南向透视对比](preview/r3/compare-south.png) · [R3 待机](preview/r3/lab.png) · [东南握点放大](preview/r3/scene1.png)
+
+- 东南的副手和西南的主手是远手。R2 在衣层之后绘制远臂，拉弓又将双掌都提到最前。R3 在 qa/bake_bone.cjs 中把远臂、分段手掌和远侧盾放到躯干后。弓与弦保持同层相邻，东南弓心给手指留出窗口。qa/bone_art.cjs 补齐旧袖下的衣缝和腰带。身体轮廓外仍能看到手指，轮廓内应被遮住。
+- 南向道具过去仅旋转侧视图。新切片保留 64×64 画布与原握点。单剑和剑盾共用剑形，朝镜头、斜向、侧展三档从握点向前分别为 12、20、29 像素。魔杖宝石中心分别为 10、16、21 像素，特效跟随。南向弓梢与弦端保持原位置，箭杆投影从 24 缩到 16 像素，盾面补亮边和中心。qa/bake_bone.cjs 从南向帧角生成 lab/south.json，控制器只给内置道具换图，换向、隐藏、收势时按当前轨道重选。无骨骼缩放或新增战斗判定。
+- 复验时用 Shift 加 S+D 或 S+A 跑步，再停下切换四种原型。按 B 核对远臂次序，关闭骨架观察腰带。朝南按 Tab 慢放三连击与施法，空格暂停、句点逐帧，检查侧挥展开、回锋缩短和杖光中心。双吸附与单吸附的旋转像素仍有差异，保留双吸附。
+- 新增 DEPTH_TEST 在默认衣色的单剑与魔杖下检查男女两向三步态共 192 个衣缝像素，另查东南拉弓指节。运行时另查全套组合的远近层级。R2 在该衣缝处为袖色，R3 全部为衣色。此采样不能覆盖整条轮廓，需结合截图复核。
+
+### R2 历史画面
 
 [站姿与抬手对比](preview/r2/compare-arms.png) · [弓箭对比](preview/r2/compare-bow.png) · [肩肘与瞄准线](preview/r2/paths.svg) · [女八向](preview/r2/female-eight.png) · [男八向](preview/r2/male-eight.png) · [实机](preview/r2/lab.png) · [骨骼与槽位](preview/r2/inspect.png)
 
@@ -42,10 +53,10 @@
 - 主副手按 1–4 选择单剑、左手持弓右手拉弦、魔杖、剑盾。分别可显隐，切换原型时重设手持物。点击八向缩略图转身，B 查看主手金色和副手绿色骨架以及当前从后到前的槽序。先按住方向与 Shift，再暂停并逐帧可看跑动；暂停时点击出招并逐帧检查遮挡。双吸附为默认，可切换仅变换吸附作对照。缩放 2–6 倍。
 - 人物修复由 [PR #11](https://github.com/onsmic01/watermill-adventure/pull/11) 合并到 `4bdb23f`。后续 [溪光系列样稿](WEAPONS.md) 单独放在 art/creek，未进入 lab/props，R2 继续展示原四套动作和道具。不提前联调。
 - 同握法新增装备放在 lab/props，文件名如 sword_amber_right.png。类别可用 sword、wand、bow、shield，ID 用小写字母数字，朝右、64×64、中心 (32,32) 必须有像素。重烘焙后可用 equip_part("main","amber") 调用。内置检查器枚举本次四种原型，扩展物品需补 UI 和用例。变更握法、弓梢尺寸或杖端位置要另配动作或定位点。
-- 导出用 Godot 4.8 Windows x64 模板。新包为 build/BoneLab-R2/BoneLab.exe，与同目录 DLL 和许可一起分发。旧目录 build/BoneLab 保留。测试报告与 lab.png、inspect.png、single.png、transparent.png、eight-large.png、actions.gif 在 qa/local 下。负载数字取本机实测，绘制完成信号不包含鼠标硬件、显示扫描和系统输入排队。
+- 导出用 Godot 4.8 Windows x64 模板。新包为 build/BoneLab-R3/BoneLab.exe，与同目录 DLL 和许可一起分发。保留旧目录 build/BoneLab-R2 与 build/BoneLab。测试报告与 lab.png、inspect.png、single.png、transparent.png、eight-large.png、actions.gif 在 qa/local 下。负载数字取本机实测，绘制完成信号不包含鼠标硬件、显示扫描和系统输入排队。
 
 - `-Capture` 另存 qa/local/review 下的 24 张原始帧表、4 张场景截图，gallery 内有男女八向图、轨迹 SVG、四种 ¼ 速 GIF。GIF 按原各段时长乘四并取整到百分之一秒，回位处留停顿，使用逐帧采集图。qa/local/playback 则是按实际经过时间播放的记录。与 `-Export` 联用还比较 EXE 和源码的八向图、连续动作和透明帧哈希。
-- 重建对照时将 441c652 的 lab 源码提取至单独目录，按同样方式准备插件和导入。用新脚本绝对路径配合旧工程运行 `& $g --path <旧lab> --script (Resolve-Path qa/bone_frames.gd) -- before`，旧版应当报 FRAME_TEST false。将旧工程同级的 qa/local/before 帧表放在本工程 qa/local/before，再运行 `node qa/bone_gallery.cjs`。无旧帧时仅生成当前图。新切片随 .import 提交，重烘焙不会自动删除旧资源，归档前核对两个文档的图片引用。
+- R3 的对照基线为 c1bce71。用 git archive 将该提交的 lab 提取至单独目录，准备插件并导入。用新脚本绝对路径运行 `& $g --path <旧lab> --script (Resolve-Path qa/bone_frames.gd) -- before`，R2 应报 FRAME_TEST false。将旧工程同级的 qa/local/before 帧表复制到本工程 build/Review-R2-c1bce71/review，再运行 `node qa/bone_gallery.cjs`。也可用两个参数分别指定新旧帧表目录。完整重建 R2 对首轮 441c652 的比较请使用 c1bce71 的脚本。新切片随 .import 提交，重烘焙不会自动删除旧资源。
 
 ```powershell
 pwsh -File qa/setup-bone.ps1

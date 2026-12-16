@@ -5,6 +5,7 @@ const COUNTS = {"slash":4, "return":4, "finish":5, "draw":8, "cast":8}
 const CHAIN = ["slash","return","finish"]
 var sprite = OpenBoneSprite.new()
 var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://catalog.json"))
+var south: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://south.json"))
 var parts := {"hair":"natural","coat":"linen","main":"sword","off":"none","cape":"none"}
 var shown := {"hair":true,"coat":true,"main":true,"off":true,"cape":true}
 var body := 0
@@ -153,13 +154,22 @@ func apply_pose():
 	if action != "":
 		arms = action
 		tick = clampi(int(elapsed*COUNTS[action]/DURATIONS[action]+0.000001),0,COUNTS[action]-1)
+	var main := item("main")
+	var off := item("off")
+	if view == 0:
+		if main in ["sword","wand"]:
+			main += south[arms][tick]
+		if off in ["bow","shield"]:
+			off += "_front"
+	elif view == 1 and off == "bow":
+		off = "bow_se"
 	var tracks := [
 		"view_%d_%d" % [view,2 if bow else int(shield)],
 		"base_%d_%d" % [body,d],
 		"hair_%d_%d_%d" % [body,int(item("hair")=="lilac"),d] if item("hair")!="none" else "no_hair",
 		"coat_%d_%d_%d" % [body,int(skin=="forest"),d] if coat!="none" else "no_coat",
 		"cape_%d"%d if item("cape")=="ruby" else "no_cape",
-		"main_"+item("main"), "off_"+item("off"),
+		"main_"+main, "off_"+off,
 		"step_%d_%s_%d" % [view,gait,step],
 		"pose_%s_%d_%d" % [arms,view,tick],
 		"block_%d"%view if shield and action in CHAIN else "unmask",

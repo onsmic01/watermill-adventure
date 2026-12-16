@@ -3,7 +3,7 @@ const fs=require('fs'), path=require('path')
 const {createCanvas,loadImage}=require('../tools/ob/node_modules/@napi-rs/canvas')
 const {GIFEncoder,quantize,applyPalette}=require('../tools/ob/node_modules/gifenc')
 const source=process.argv[2]||'qa/local/review'
-const before=process.argv[3]||'qa/local/before'
+const before=process.argv[3]||'build/Review-R2-c1bce71/review'
 const dest=path.join(source,'gallery')
 fs.mkdirSync(dest,{recursive:true})
 const names=['单手剑','弓箭','魔杖','剑盾']
@@ -52,14 +52,14 @@ async function eight(body){
 }
 async function compare(id,cols){
   const p=panel(112+432*cols.length,932)
-  p.title('水车村   /   '+(id==='bow'?'弓心与离弦':'站姿与抬手'),'同朝向  ·  同动作帧     /     4 ×')
-  for(const [i,[note,b,m,v,k]] of cols.entries()){
+  p.title('水车村   /   '+(id==='depth'?'斜前方远手遮挡':'南向道具透视'),'同朝向  ·  同动作帧     /     4 ×')
+  for(const [i,[note,b,m,v,k,gait]] of cols.entries()){
     const x=94+432*i
     p.label(x+216,98,note,21,paper,'center')
     for(const [j,folder] of [before,source].entries()){
       const y=115+400*j
-      p.cell(await read(folder,b,m),v,k,x,y,4,i%2)
-      if(!i)p.label(46,y+196,j?'修复后':'修复前',20,j?mint:gold,'center')
+      p.cell(await read(folder,b,m,gait),v,k,x,y,4,i%2)
+      if(!i)p.label(46,y+196,j?'R3':'R2',20,j?mint:gold,'center')
     }
   }
   p.save('compare-'+id)
@@ -97,9 +97,10 @@ async function slow(mode){
 async function main(){
   for(const body of [0,1]) await eight(body)
   if(fs.existsSync(path.join(before,'0-0-idle.png'))){
-    await compare('arms',[['南 · 单手剑待机',0,0,0,0],['东南 · 单手剑待机',1,0,1,0],['东 · 单手剑起手',0,0,2,8],['西 · 魔杖引导',1,2,6,11],['西 · 剑盾挥出',0,3,6,9]])
-    await compare('bow',[['东南 · 拉满',1,1,1,12],['东南 · 松弦',1,1,1,13],['东南 · 离弦后',1,1,1,14],['西南 · 拉满',0,1,7,12],['西南 · 离弦后',0,1,7,14]])
+    await compare('depth',[['东南 · 跑步',0,0,1,6,'run'],['西南 · 跑步',1,2,7,2,'run'],['东南 · 剑盾',1,3,1,9],['西南 · 拉满',0,1,7,12],['东南 · 拉满',1,1,1,12]])
+    await compare('south',[['南 · 待机',0,0,0,0],['南 · 侧挥',0,0,0,8],['南 · 回锋',0,3,0,12],['南 · 释放',1,2,0,13],['南 · 离弦',1,1,0,13]])
   }
+  if(process.argv.includes('--stills'))return
   for(let i=0;i<4;i++)await slow(i)
 }
 main().catch(e=>{console.error(e);process.exitCode=1})
