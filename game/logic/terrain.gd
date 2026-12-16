@@ -211,6 +211,7 @@ func setup(g):
 	meadow.z_index=-3600
 	add_child(meadow)
 	meadow.setup(paths)
+	prop(11,Vector2(1668,-389),83)
 	ground.bake()
 
 func tick(t:float,hero:Vector2,cam:Vector2,delta:float):

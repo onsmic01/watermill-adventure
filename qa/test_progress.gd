@@ -86,3 +86,13 @@ func test_progress_config_bounds():
 	table.relics.drop_percent = 100
 	table.guild.promotion[2] = table.guild.promotion[1]
 	assert_false(Rules.valid_progress(table))
+
+func test_liujin_save_bounds():
+	var path=preload("res://logic/liujin_path.gd").new()
+	assert_true(path.valid([false,0.,0.]))
+	assert_true(path.valid([true,836.,1630.]))
+	assert_false(path.valid([true,1300.,1630.]))
+	assert_false(path.valid([false,0.0,999.]))
+	assert_false(path.valid([false,INF,0.]))
+	assert_false(path.valid([0,0,0]))
+	assert_false(path.valid([]))
