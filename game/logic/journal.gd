@@ -99,8 +99,7 @@ func adapt_layout(s,d:Dictionary):
 		if typeof(loc[1]) not in [TYPE_FLOAT,TYPE_INT] or typeof(loc[2]) not in [TYPE_FLOAT,TYPE_INT]: return
 		if not is_finite(loc[1]) or not is_finite(loc[2]) or loc[1]<0 or loc[1]>s.trip.path.finish.x: return
 		var pos:=Vector2(loc[1],loc[2])
-		var cabin:Vector2=s.trip.path.at(830.)
-		if Rect2(cabin-Vector2(258,400),Vector2(514,258)).has_point(pos) or Rect2(0,-631,333,286).has_point(pos):
+		if s.trip.path.building_at(pos):
 			loc[2]=s.trip.path.sample(loc[1]).x
 		return
 	var pos:=Vector2(d.x,d.y)

@@ -71,6 +71,10 @@ func town_floor(p:Vector2)->bool:
 		return Rect2(466,398,240,61).has_point(p) or Rect2(704,496,325,65).has_point(p) or Rect2(1030,573,204,77).has_point(p) or Rect2(1290,300,94,246).has_point(p)
 	return true
 
+func building_at(p:Vector2)->bool:
+	# 北林矿口与河谷共用门前边界。木屋按底边固定，向上缩短占地。
+	return Rect2(0,-559.5,252.75,214.5).has_point(p) or Rect2(at(830.)-Vector2(193.5,335.5),Vector2(385.5,193.5)).has_point(p)
+
 func allows(town:bool,p:Vector2)->bool:
 	if town: return town_floor(p)
 	if p.x<0. or p.x>finish.x: return false
@@ -87,9 +91,7 @@ func allows(town:bool,p:Vector2)->bool:
 	var west:=finish.x-p.x
 	if west<390. and absf(dy-212.)+maxf(west-40.,0.)*.31<116.: return false
 	if west<950. and p.y>finish.y+456.: return false
-	if Rect2(0,-631,333,286).has_point(p): return false
-	if line.y<1250. and Rect2(at(830.)-Vector2(258,400),Vector2(514,258)).has_point(p): return false
-	return true
+	return not building_at(p)
 
 func city_origin()->Vector2:
 	return GATE+finish-Vector2(0,1412)
