@@ -1,0 +1,80 @@
+{
+  "idle": [
+    "_oblique"
+  ],
+  "walk": [
+    "_oblique",
+    "_oblique",
+    "_oblique",
+    "_oblique",
+    "_oblique",
+    "_oblique",
+    "_oblique",
+    "_oblique"
+  ],
+  "run": [
+    "_oblique",
+    "_oblique",
+    "_oblique",
+    "_oblique",
+    "_oblique",
+    "_front",
+    "_front",
+    "_front"
+  ],
+  "slash": [
+    "",
+    "_oblique",
+    "_front",
+    "_front"
+  ],
+  "return": [
+    "_front",
+    "_oblique",
+    "",
+    ""
+  ],
+  "finish": [
+    "",
+    "",
+    "_oblique",
+    "_front",
+    "_front"
+  ],
+  "cast": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "_front",
+    "_front",
+    "_oblique"
+  ],
+  "draw": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "guard": [
+    "_oblique",
+    "_oblique",
+    "_oblique",
+    "_oblique",
+    "_oblique",
+    "_oblique",
+    "_oblique",
+    "_oblique"
+  ],
+  "hold": [
+    "_oblique"
+  ],
+  "aim": [
+    ""
+  ]
+}

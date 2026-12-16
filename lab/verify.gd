@@ -23,6 +23,17 @@ func measure():
 		slots.append(entry.slot)
 		check(entry.type=="region","non-region")
 	var bow = doll.parts.off=="bow"
+	if doll.view in [1,7]:
+		var far = "off" if doll.view==1 else "main"
+		var near = "main" if doll.view==1 else "off"
+		var torso = slots.find("slot_torso")
+		if bow:
+			check(slots.find("slot_weapon_off")>slots.find("slot_outfit") and slots.find("slot_string")>slots.find("slot_weapon_off"),"bow plane")
+		for hand in [far,near]:
+			var whole = "slot_arm_front" if hand=="main" else "slot_arm_back"
+			var pieces = ["slot_upper_"+hand,"slot_fore_"+hand,"slot_palm_"+hand] if bow else [whole]
+			for piece in pieces:
+				check(slots.has(piece) and (slots.find(piece)<torso)==(hand==far),"diagonal depth "+piece)
 	check(slots.has("slot_string")==bow,"string")
 	check(slots.has("slot_cape")==(doll.parts.cape=="ruby"),"cape")
 	check(slots.has("slot_weapon_main")==not bow,"main")
@@ -71,7 +82,8 @@ func measure():
 			direction_tests+=1
 		if hand=="main":
 			check((a.x<0)==(doll.view in [0,1,6,7]),"hand")
-			check(sprite.get_bone_transform("tip").origin.distance_to(c+tr.x*21)<.001,"tip")
+			var reach = {"main_wand_front":10,"main_wand_oblique":16}.get(doll.last_tracks[5],21)
+			check(sprite.get_bone_transform("tip").origin.distance_to(c+tr.x*reach)<.001,"tip")
 
 func run(scene):
 	doll = scene.doll
@@ -100,6 +112,14 @@ func run(scene):
 		scene._input(key)
 		check(scene.mode==code-KEY_1,"prototype key")
 	check(sprite.get_texture_sampling_filter("prop_sword_right")==1,"nearest")
+	scene.face(0)
+	scene.attack()
+	check(doll.last_tracks[5]=="main_sword","side silhouette")
+	doll.advance(.18)
+	check(doll.last_tracks[5]=="main_sword_front","front silhouette")
+	scene.face(1)
+	check(doll.last_tracks[5]=="main_sword","turn reset")
+	doll.stop_action()
 	scene.face(2)
 	scene.attack()
 	doll.advance(.14)

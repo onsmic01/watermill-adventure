@@ -56,7 +56,7 @@ function angles(view,d,i,out,action,k) {
   }
   const run=action==='run'
   const swing=run||action==='walk' ? Math.sin(k*Math.PI/4)*(run?32:18)*(i?-1:1) : 0
-  const rest=[162,155,165,193,18][d]
+  const rest=[135,155,165,193,18][d]
   if(profile) {
     if(view===6 && !i) return [126+swing*.18,161+swing*.25,rest+swing*.35]
     const lift=i ? 0 : d===2?9:5

@@ -7,6 +7,9 @@ var missing := 0
 var arrows := 0
 var drift := 0
 var captures := 0
+var seams := 0
+var leaks := 0
+var lost_grips := 0
 
 func _initialize():
 	run.call_deferred()
@@ -40,6 +43,14 @@ func run():
 						if frame in [9,13] and mode in [0,3]: lab.attack()
 						await RenderingServer.frame_post_draw
 						var pic = lab.canvas.get_texture().get_image()
+						if mode in [0,2] and v in [1,7] and frame<8:
+							# Column 17, row 37 stays clear of the near sword guard during running.
+							var origin = lab.ANCHOR + doll.sprite.get_bone_transform("body").origin
+							var seam = Vector2i(origin) + Vector2i(6 if v==1 else -7,-27)
+							seams+=1
+							if pic.get_pixelv(seam).to_rgba32()!=0xf4dec4ff:
+								leaks+=1
+								if leaks<4: print("Seam mismatch ",seam," ",doll.last_tracks)
 						if mode in [0,2] and v in [1,2,6,7] and doll.action!="":
 							check_palm(lab,pic)
 						if mode==1 and v in [1,7] and doll.action=="draw":
@@ -50,7 +61,8 @@ func run():
 						lab.step_pose()
 				var name = "%d-%d-%s.png"%[body,mode,gait]
 				save(sheet,folder+name)
-	var ok = missing+drift==0 and captures==28 and pixels==2520 and arrows==96
+	var ok = missing+drift+leaks+lost_grips==0 and captures==28 and pixels==2520 and arrows==96 and seams==192
+	print("DEPTH_TEST samples=",seams," leaks=",leaks," covered_bow_grips=",lost_grips)
 	print("FRAME_TEST ",ok," samples=",2*4*3*8*23," palm_pixels=",pixels,
 		" missing=",missing," diagonal_shots=",arrows," drift=",drift)
 	quit(int(not ok))
@@ -79,6 +91,12 @@ func check_palm(lab,pic):
 
 func check_arrow(lab,pic):
 	var p = center(lab,"off")
+	if lab.doll.view==1:
+		var fingers := 0
+		for offset in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+			if pic.get_pixelv(p+offset).to_rgba32() in [0xffdbc3ff,0xfff0d8ff,0xde927cff,0xe6a38dff]:
+				fingers+=1
+		if fingers<2: lost_grips+=1
 	var dir = Vector2i(1 if lab.doll.view==1 else -1,1)
 	var found := false
 	var bad := false

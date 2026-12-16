@@ -94,8 +94,21 @@ if(fs.existsSync(extras)) for(const file of fs.readdirSync(extras).sort()){
   catalog[kind].push(id)
 }
 fs.writeFileSync('lab/catalog.json',JSON.stringify(catalog,null,2)+'\n')
-for(const id of ['none',...catalog.sword,...catalog.wand]) pose('main_'+id,{[S('weapon_main')]:items[id]??null})
+// Front views use separate pixel paintings, never scale the grip or its parent.
+for(const id of ['none',...catalog.sword,...catalog.wand]) pose('main_'+id,{[S('weapon_main')]:items[id]??null,[B('tip','x')]:21})
 for(const id of ['none',...catalog.shield,...catalog.bow]) pose('off_'+id,{[S('weapon_off')]:items[id]??null})
+for(const id of ['sword','wand','bow','shield']){
+  const hand=['bow','shield'].includes(id)?'off':'main'
+  for(const depth of hand==='main'?['oblique','front']:['front']){
+    const key=id+'_'+depth, slot='weapon_'+hand
+    const attachment=region(slot,'prop_'+key,art.projected(id,depth))
+    const frame={[S(slot)]:attachment}
+    if(hand==='main') frame[B('tip','x')]=id==='wand'?art.gem[depth]:21
+    pose(hand+'_'+key,frame)
+  }
+}
+const south={}
+pose('off_bow_se',{[S('weapon_off')]:region('weapon_off','prop_bow_se',art.weapon('bow',true))})
 const armNames=['arm_front','arm_back']
 function order(d,mir,guard) {
   const arm=i=>{
@@ -107,20 +120,22 @@ function order(d,mir,guard) {
   const back=d>=3
   const list=['hair_back','legs','leg_b','pants','boots','torso','outfit','head','face','hair_front','hat','hair_accessory']
   list.splice(back?7:0,0,'cape')
-  if(d===1 || (d===2 && guard===2)) list.splice(list.indexOf('head'),0,...arm(far))
+  if(d===1) list.splice(list.indexOf('legs'),0,...arm(far))
+  else if(d===2 && guard===2) list.splice(list.indexOf('head'),0,...arm(far))
   else if(d!==0) list.unshift(...arm(far))
   else list.push(...arm(far))
   if(d===4) list.unshift(...arm(near))
   else if(d===3) list.splice(list.indexOf('hair_front'),0,...arm(near))
   else list.push(...arm(near))
-  // On front diagonals a far grip crosses the chest. Keep the bowstring ahead
-  // of the coat, just behind the hands, instead of burying it behind the torso.
+  // On diagonals only the bow and string cross the coat. The distant hand
+  // stays with its sleeve behind the body, including after root reflection.
   if(guard===2 && (d===1||d===2)) {
-    // Hold the arc clear of the face. The shaft runs over the sleeves, under both fists.
-    const late=['weapon_off','palm_off','palm_main']
+    // Keep both bow tips and the string in the same plane, below the face.
+    const late=d===1?['palm_'+sides[near]]:['palm_off','palm_main']
     for(const key of late) list.splice(list.indexOf(key),1)
+    list.splice(list.indexOf('weapon_off'),1)
     list.splice(list.indexOf('head'),0,'weapon_off','string')
-    list.push('palm_off','palm_main')
+    list.push(...late)
   } else list.splice(list.indexOf('weapon_off'),0,'string')
   list.splice(list.indexOf('weapon_main'),0,'effect')
   return [...list,'gloves'].map(s=>'slot_'+s)
@@ -187,9 +202,14 @@ for(const d of range(5)){
         if(bow){
           const delta=sub(hands[0],hands[1])
           const shot=action==='draw'?Math.max(0,k-4):0
-          frame[S('string')]=region('string','string_'+view+'x'+k+'_'+dirs[d],art.string(delta,a,shot))
+          frame[S('string')]=region('string','string_'+view+'x'+k+'_'+dirs[d],art.string(delta,a,shot,d===0))
         }
         return frame
+      })
+      if(view===0) south[action]=frames.map(frame=>{
+        const angle=frame[B('angle_main','rotation')]
+        const distance=Math.abs(angle-90)
+        return distance<=36?'_front':distance<=65?'_oblique':''
       })
       clip(action+'_arms_'+view,frames)
       frames.forEach((frame,k)=>pose('pose_'+action+'_'+view+'_'+k,frame))
@@ -197,6 +217,7 @@ for(const d of range(5)){
     }
   }
 }
+fs.writeFileSync('lab/south.json',JSON.stringify(south,null,2)+'\n')
 // The shield uses a dedicated off-hand hold, including during all three swings.
 for(const v of range(8)){
   const hold=sample('pose_guard_'+v+'_0')
@@ -213,13 +234,19 @@ for(const d of range(5)){
   for(const action of ['idle','walk','run','attack','cast','draw','guard']){
     const weapon=action==='cast'?'wand':action==='draw'?'none':'sword'
     const off=action==='guard'?'shield':action==='draw'?'bow':'none'
-    const frames=range(8).map(k=>({
-      ...sample('base_0_'+d),...sample('coat_0_0_'+d),...sample('hair_0_0_'+d),
-      ...sample('view_'+v+'_'+(action==='draw'?2:Number(action==='guard'))),...sample('main_'+weapon),...sample('off_'+off),
-      ...sample((['walk','run'].includes(action)?action:'idle')+'_'+d+'_0',k),
-      ...sample((['attack','guard'].includes(action)?(k<4?'slash':'return'):action)+'_arms_'+v,['attack','guard'].includes(action)?k%4:k),
-      ...(action==='guard'?sample('block_'+v):{})
-    }))
+    const frames=range(8).map(k=>{
+      const arm=['attack','guard'].includes(action)?(k<4?'slash':'return'):action
+      const tick=action==='idle'?0:['attack','guard'].includes(action)?k%4:k
+      const projection=v===0 && weapon!=='none'?south[arm][tick]:''
+      return {
+        ...sample('base_0_'+d),...sample('coat_0_0_'+d),...sample('hair_0_0_'+d),
+        ...sample('view_'+v+'_'+(action==='draw'?2:Number(action==='guard'))),
+        ...sample('main_'+weapon+projection),...sample('off_'+off+(v===0 && off!=='none'?'_front':'')),
+        ...sample((['walk','run'].includes(action)?action:'idle')+'_'+d+'_0',k),
+        ...sample(arm+'_arms_'+v,tick),
+        ...(action==='guard'?sample('block_'+v):{})
+      }
+    })
     clip(action+'_'+dirs[d],frames)
   }
 }
