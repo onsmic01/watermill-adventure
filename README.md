@@ -2,6 +2,8 @@
 
 ## 继续开发
 
+[场景开发日志](docs/SCENE_LOG.md) · [简短交接提示词](docs/HANDOFF.md#场景开发交接提示词)
+
 **[跨电脑交接与下一位 AI 提示词](docs/HANDOFF.md)** · [Windows 试玩包、动图和对照资料](https://github.com/onsmic01/watermill-adventure/releases/tag/handoff-567ef14)
 
 [烟雨柳津](docs/JIANGNAN.md)现为 5 列 × 3 排，共 15 个可独立替换的像素块。每块在 [柳津目录](game/assets/environment/liujin) 有同名 PNG 和配置文件。空景按 G 看柳津广场、R 看全景、F 看旧街。主游戏沿北岸向东经过戏台即可到广场，过桥可走到瓷窑。[OpenBone 人物系统](docs/OPENBONE.md)的独立试装间 R5 已修正南向魔杖施法，等待负责人复验，主游戏仍为 v0.8.5。
