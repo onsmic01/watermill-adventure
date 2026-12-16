@@ -208,7 +208,9 @@ for(const d of range(5)){
         return frame
       })
       if(view===0) south[action]=frames.map(frame=>{
-        if(sword) return '' // Same full-length region as all other directions.
+        // Only non-attacking poses may use perspective art. New actions
+        // default to the equipped region for the entire swing or cast.
+        if(!['idle','walk','run','hold','guard'].includes(action)) return ''
         const angle=frame[B('angle_main','rotation')]
         const distance=Math.abs(angle-90)
         return distance<=36?'_front':distance<=65?'_oblique':''

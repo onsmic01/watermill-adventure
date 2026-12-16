@@ -141,9 +141,8 @@ const south=JSON.parse(fs.readFileSync('lab/south.json'))
 for(const [action,ticks] of Object.entries(south)){
   for(const [k,suffix] of ticks.entries()){
     const angle=-keys.get('pose_'+action+'_0_'+k)['angle_main.rotation']
-    if(['draw','aim'].includes(action)) continue
-    if(['slash','return','finish'].includes(action)){
-      assert.equal(suffix,'','Short south sword '+action+' '+k)
+    if(!['idle','walk','run','hold','guard'].includes(action)){
+      assert.equal(suffix,'','Weapon changed mid-action '+action+' '+k)
       continue
     }
     if(Math.abs(angle-90)<35) assert.equal(suffix,'_front')
@@ -152,6 +151,15 @@ for(const [action,ticks] of Object.entries(south)){
 }
 assert.equal(south.idle[0],'_oblique')
 assert.equal(south.hold[0],'_oblique')
+assert.equal(south.cast.length,8)
+const casts=doc.animations.filter(a=>a.id.startsWith('cast_')&&!a.id.startsWith('cast_arms_'))
+assert.equal(casts.length,5)
+for(const clip of casts){
+  const weapon=clip.timelines.find(t=>t.id==='slot_weapon_main'&&t.property==='attachment')
+  const tip=clip.timelines.find(t=>t.id==='tip'&&t.property==='x')
+  assert.deepEqual(weapon.keys.map(k=>k.value),['prop_wand_right'],clip.id)
+  assert.deepEqual(tip.keys.map(k=>k.value),[21],clip.id)
+}
 for(const action of ['slash','return','finish']){
   const tips=south[action].map((_,k)=>{
     const p=keys.get('pose_'+action+'_0_'+k)

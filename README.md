@@ -2,7 +2,7 @@
 
 ## 继续开发
 
-**下一个会话先读 [OpenBone 人物系统交接](docs/OPENBONE.md)**。独立试装间 R4 已调整南向挥刀，等待负责人复验，主游戏仍为 v0.8.5。
+**下一个会话先读 [OpenBone 人物系统交接](docs/OPENBONE.md)**。独立试装间 R5 已修正南向魔杖施法，等待负责人复验，主游戏仍为 v0.8.5。
 
 [游戏目标与进度表](docs/GAME.md) · [接力日志](docs/HISTORY.md) · [分支、验收及回退](docs/WORKFLOW.md) · [AI 工作约定](AGENTS.md)
 
@@ -16,7 +16,9 @@
 
 ## 旅人试装间（独立验收）
 
-双击 [人物试装间.cmd](人物试装间.cmd)。优先打开 `build/BoneLab-R4/BoneLab.exe`，请保留同目录 DLL 和许可。R3 及更早版本留作对照。新克隆需在 tools 下准备 Godot 4.8 标准版，首次启动用 PowerShell 7 下载并校验官方 OpenBone 0.4.20。详见[准备、重烘焙和验证](docs/OPENBONE.md)。
+双击 [人物试装间.cmd](人物试装间.cmd)。优先打开 `build/BoneLab-R5/BoneLab.exe`，请保留同目录 DLL 和许可。R4 及更早版本留作对照。新克隆需在 tools 下准备 Godot 4.8 标准版，首次启动用 PowerShell 7 下载并校验官方 OpenBone 0.4.20。详见[准备、重烘焙和验证](docs/OPENBONE.md)。
+
+复验 R5 时选“南”，按 3 选择魔杖，按 Tab 慢放后出招。观察[释放到收势的杖身和宝石](docs/preview/r5/cast.gif)，回到待机时才恢复原来的斜持外观。
 
 复验 R4 时点击下方“南”，按 1 或 4，按 Tab 慢放后连续出招。每一击从画面右侧挥到左侧，剑在动作期间保持全长。待机沿用 R3 的斜持姿势。
 
