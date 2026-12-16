@@ -120,7 +120,6 @@ void fragment(){
 	water*=1.-step(600.,p.x)*step(p.x,1060.);
 	water*=1.-step(2000.,p.x)*step(p.x,2410.)*step(p.y,1631.);
 	water*=1.-step(4480.,p.x)*step(p.x,4920.)*step(p.y,1620.);
-	water*=1.-step(1659.,p.y)*max(step(abs(p.x-1672.),285.),step(abs(p.x-3344.),170.));
 	water*=1.-step(5650.,p.x)*step(p.x,6030.);
 	water*=1.-step(6500.,p.x)*step(p.x,6870.)*step(p.y,1640.);
 	water*=1.-step(7850.,p.x)*step(p.x,8280.)*step(p.y,1640.);

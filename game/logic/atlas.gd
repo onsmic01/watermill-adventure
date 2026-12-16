@@ -280,7 +280,9 @@ func chart(c:Control):
 	if MAP.intersects(town):
 		for i in Art.Grid.BLOCKS.size():
 			var area:=Rect2(Art.Grid.origin(i),Art.Grid.TILE)
-			var dest:=Rect2(town.position+area.position*z,area.size*z)
+			# 相邻块共用同一个取整后的边界，防止缩放时露出背景。
+			var corner:Vector2=(town.position+area.position*z).round()
+			var dest:=Rect2(corner,(town.position+area.end*z).round()-corner)
 			var tex:Texture2D=Art.Grid.BLOCKS[i].texture
 			if town_mini.size()<=i:
 				var image:Image=tex.get_image()

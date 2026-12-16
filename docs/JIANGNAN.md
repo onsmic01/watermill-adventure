@@ -1,4 +1,4 @@
-# 烟雨柳津 · 东北驿道与空景预览 05a
+# 烟雨柳津 · 东北驿道与空景预览 06
 
 ## 柳津十五块
 
@@ -10,14 +10,18 @@
 | 中 | 桥市 | 旧街 | 戏台瓷埠 | 柳津广场 | 茶市 |
 | 南 | 绸市 | 会馆茶亭 | 药铺 | 晒坯场 | 竹院琴坊 |
 
-![柳津十五块](preview/jiangnan/blocks-wide.png)
+![柳津十五块](preview/jiangnan/joins-wide.png)
 
 主游戏沿北岸东行到戏台以东，广场正中可自由走动。广场南桥和桥市石桥均可过河。南岸五条巷道连通南街。商铺只开放外景。空景按 G 定位柳津广场，F 返回旧街，R 查看全景。
 
-![柳津广场](preview/jiangnan/timber.png)
+![柳津广场](preview/jiangnan/deck-bridge.png)
 
+
+[修改前全景](preview/jiangnan/blocks-wide.png) · [原木地板](preview/jiangnan/timber.png) · [书院西墙](preview/jiangnan/west-wall.png) · [瓷铺与晒坯场](preview/jiangnan/kiln-edge.png)
 
 ## 单独修改一个像素块
+
+局部重画时保留相邻边缘。需要改到边缘时，把左右或上下两块放在同一坐标系中跨缝补绘，再从原位置拆回。检查墙线和屋脊的延续、树冠轮廓、路缘高差、船体和水面反光。交点同时看四块。运行 qa/check-jiangnan.ps1 -Capture 后，qa/local/town/edges 生成 22 张以接缝居中的对照图，如 C03-C04.png。测试检查文件写入和数量，视觉连贯性需要看图确认。
 
 编号从北到南为 A、B、C，从西到东为 01 至 05。以 B04 为例，修改 [B04.png](../game/assets/environment/liujin/B04.png) 即可更换底图。尺寸保持 1672×941，四边和邻块的路面、岸线、灯顶要对齐。保留同名 .import 及资源 UID。
 
@@ -27,7 +31,7 @@ jiangnan_grid.gd 按行登记 15 个独立资源，主游戏、空景、世界�
 
 [对比旧版](preview/jiangnan/plaza-wide.png) · [假山书院](../game/assets/environment/liujin/A04.png) · [茶亭院落](../game/assets/environment/liujin/C02.png) · [晒坯场](../game/assets/environment/liujin/C04.png)
 
-## 主游戏驿道 08a · 世界地图与自由探索
+## 主游戏驿道 09 · 世界地图与自由探索
 
 运行根目录的 [柳津驿道.cmd](../柳津驿道.cmd) 或在主游戏按 L，亦可在 Tab 右下选前往烟雨柳津。自动步行到北林岔路牌 (1668,-364)，在同一世界中沿路跑向东北。按中心线弧长计算，5016 × 3 = 15048 世界像素，不含村桥至路牌的距离。以现有跑速约 58 秒。柳津底图左上角由驿道终点减去西口局部坐标 (0,1412) 得出，路面和街巷同时绘制，人物与镜头连续移动。
 
@@ -107,7 +111,7 @@ pwsh -File qa/check-jiangnan.ps1 -Capture -Export
 pwsh -File qa/check-jiangnan.ps1 -Sequence
 ```
 
-默认无窗口检查。Capture 另存二十六张图，Sequence 额外保存 120 帧加速画面，均在 `qa/local/town`。需目视检查街道、船舱、窗口及倒影中是否有人物，脚本检查不能判断底图内容。Export 在 tools 的独立副本打包，只带柳津分区底图、场景脚本、水声与雨声。验证 EXE 启动及 ZIP 解压哈希。本版输出到 `build/Liujin-05a` 并附许可，02 版保存在 `build/Liujin-02`，首包保存在 `build/Liujin-01`，重导出保留原包，另加时间后缀。
+默认无窗口检查。Capture 另存三十二张图，另存 22 张相邻边对照图，Sequence 额外保存 120 帧加速画面，均在 `qa/local/town`。需目视检查街道、船舱、窗口及倒影中是否有人物，脚本检查不能判断底图内容。Export 在 tools 的独立副本打包，只带柳津分区底图、场景脚本、水声与雨声。验证 EXE 启动及 ZIP 解压哈希。本版输出到 `build/Liujin-06` 并附许可，02 版保存在 `build/Liujin-02`，首包保存在 `build/Liujin-01`，重导出保留原包，另加时间后缀。
 
 ## 复现交接动图
 

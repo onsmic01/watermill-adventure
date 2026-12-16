@@ -63,6 +63,32 @@ func test_camera():
 	expect(not town.guide_enabled,"clean view")
 	press(KEY_H)
 
+# 使用两侧实际纹理拼出全部公共边。每张图正中是唯一待检查接缝。
+func capture_edges():
+	var grid=town.view.Grid
+	var images:Array[Image]=[]
+	var dir:=folder+"edges/"
+	DirAccess.make_dir_recursive_absolute(dir)
+	for block in grid.BLOCKS:
+		var img:Image=block.texture.get_image()
+		img.convert(Image.FORMAT_RGB8)
+		images.append(img)
+	var count:=0
+	for i in images.size():
+		for step in [1,grid.COLS]:
+			if step==1 and (i+1)%grid.COLS==0: continue
+			var j:int=i+step
+			if j>=images.size(): continue
+			var offset:=Vector2i(418,0) if step==1 else Vector2i(0,224)
+			var size:=Vector2i(418,941) if step==1 else Vector2i(1672,224)
+			var sheet:=Image.create(size.x+offset.x,size.y+offset.y,false,Image.FORMAT_RGB8)
+			sheet.blit_rect(images[i],Rect2i(images[i].get_size()-size,size),Vector2i.ZERO)
+			sheet.blit_rect(images[j],Rect2i(Vector2i.ZERO,size),offset)
+			var name:String=grid.BLOCKS[i].resource_path.get_file().get_basename()+"-"+grid.BLOCKS[j].resource_path.get_file().get_basename()
+			expect(sheet.save_png(dir+name+".png")==OK,name)
+			count+=1
+	expect(count==22,"all shared edges")
+
 func test_climate():
 	var c=town.climate
 	expect(c.sky==Vector3.BACK and c.weather==3,"sun at launch")
@@ -158,6 +184,7 @@ func run():
 	test_camera()
 	test_climate()
 	if record:
+		capture_edges()
 		var cloudy:Image=await picture("overcast",10.,0,town.STREET,.76)
 		var sunny:Image=await picture("morning",10.,3,town.STREET,.76)
 		var bright:=0
@@ -189,6 +216,12 @@ func run():
 		await picture("rockery",10.,0,Vector2(5852,470),1.)
 		await picture("pavilion",10.,0,Vector2(2508,2353),1.)
 		await picture("pottery",10.,0,Vector2(5852,2353),1.)
+		await picture("academy-west",10.,0,Vector2(5016,600),1.)
+		await picture("academy-east",10.,0,Vector2(6688,620),1.)
+		await picture("kiln-west",10.,0,Vector2(5016,2353),1.)
+		await picture("kiln-east",10.,0,Vector2(6688,2353),1.)
+		await picture("tea-east",10.,0,Vector2(3344,2353),1.)
+		await picture("deck-bridge",10.,0,Vector2(5836,1411),1.)
 		await picture("quay",10.,0,Vector2(2508,1850),.66)
 		await picture("southern",10.,3,Vector2(5850,2352),1.)
 		await picture("wide",10.,0,town.SIZE*.5,0.)

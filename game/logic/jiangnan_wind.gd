@@ -23,7 +23,6 @@ func _draw():
 		if p.y<1640 and ((p.x>6500 and p.x<6870) or (p.x>7850 and p.x<8280)): continue
 		if p.x>2000 and p.x<2410 and p.y<1631: continue
 		if p.x>4480 and p.x<4920 and p.y<1620: continue
-		if p.y>1659 and (absf(p.x-1672)<285 or absf(p.x-3344)<170): continue
 		if p.x>3092 and p.x<3192 and p.y<1628: continue
 		var rx:=roundf(1.+life*(8.+s.x*10.))
 		var ry:=roundf(rx*.24)
