@@ -47,7 +47,7 @@
 
 ## 当前任务已确认
 
-优先读 [OpenBone 纸娃娃交接](docs/OPENBONE.md)。R2 复验发现斜前方远手穿模和南向道具缺少透视。R3 已在独立工程修正，待负责人复验。阶段 1–4 已实现，独立工程 lab/project.godot，动作关键帧在 qa/bone_motion.cjs，层级和南向切片表由 qa/bake_bone.cjs 生成。执行 qa/check-bone.ps1 -Capture -Export，详见交接页。负责人验收后再联调主游戏。
+优先读 [OpenBone 纸娃娃交接](docs/OPENBONE.md)。独立试装间 R5 待负责人复验。施法期间魔杖使用完整图，结束后恢复原外观。后续新增武器在整个使用动作中保持各自的模型，只有未使用时允许切换透视图。朝南单剑与剑盾出招时固定全长，由人物自身左侧挥向右侧（画面右到左），待机保持 R3。阶段 1–4 已实现，独立工程 lab/project.godot，动作关键帧在 qa/bone_motion.cjs，层级和南向切片表由 qa/bake_bone.cjs 生成。执行 qa/check-bone.ps1 -Capture -Export，详见交接页。负责人验收后再联调主游戏。
 
 ## 人物验收后的可选任务
 

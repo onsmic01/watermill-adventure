@@ -114,9 +114,10 @@ function order(d,mir,guard) {
   const arm=i=>{
     const s=sides[i],weapon='weapon_'+s
     const parts=[armNames[i],'upper_'+s,'fore_'+s,'palm_'+s]
-    return i&&guard===1?[...parts,weapon]:[weapon,...parts]
+    return i&&(guard===1||guard===3)?[...parts,weapon]:[weapon,...parts]
   }
-  const far=mir?1:0, near=1-far
+  // South cuts cross in front of the free hand or shield. Keep rest order intact.
+  const far=mir||guard===3?1:0, near=1-far
   const back=d>=3
   const list=['hair_back','legs','leg_b','pants','boots','torso','outfit','head','face','hair_front','hat','hair_accessory']
   list.splice(back?7:0,0,'cape')
@@ -168,7 +169,7 @@ for(const d of range(5)){
     const x=[-8,-7,3,7,8][d]*(mir?-1:1)
     // Both side-view sockets sit inside the narrow profile. Swap depth with the root flip.
     const shoulder=d===2?[[mir?-1:-4,-28],[mir?-4:-1,-28]]:[[x,-28],[-x,-28]]
-    for(const guard of [0,1,2]) pose('view_'+view+'_'+guard,{
+    for(const guard of (view===0?[0,1,2,3]:[0,1,2])) pose('view_'+view+'_'+guard,{
       [B('root','scaleX')]:mir?-1:1,'drawOrder.skeleton.order':order(d,mir,guard),
       ...xy('shoulder_main',shoulder[0]),...xy('shoulder_off',shoulder[1])
     })
@@ -207,6 +208,9 @@ for(const d of range(5)){
         return frame
       })
       if(view===0) south[action]=frames.map(frame=>{
+        // Only non-attacking poses may use perspective art. New actions
+        // default to the equipped region for the entire swing or cast.
+        if(!['idle','walk','run','hold','guard'].includes(action)) return ''
         const angle=frame[B('angle_main','rotation')]
         const distance=Math.abs(angle-90)
         return distance<=36?'_front':distance<=65?'_oblique':''
@@ -238,9 +242,10 @@ for(const d of range(5)){
       const arm=['attack','guard'].includes(action)?(k<4?'slash':'return'):action
       const tick=action==='idle'?0:['attack','guard'].includes(action)?k%4:k
       const projection=v===0 && weapon!=='none'?south[arm][tick]:''
+      const orderId=v===0 && ['attack','guard'].includes(action)?3:action==='draw'?2:Number(action==='guard')
       return {
         ...sample('base_0_'+d),...sample('coat_0_0_'+d),...sample('hair_0_0_'+d),
-        ...sample('view_'+v+'_'+(action==='draw'?2:Number(action==='guard'))),
+        ...sample('view_'+v+'_'+orderId),
         ...sample('main_'+weapon+projection),...sample('off_'+off+(v===0 && off!=='none'?'_front':'')),
         ...sample((['walk','run'].includes(action)?action:'idle')+'_'+d+'_0',k),
         ...sample(arm+'_arms_'+v,tick),

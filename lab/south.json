@@ -24,22 +24,22 @@
   ],
   "slash": [
     "",
-    "_oblique",
-    "_front",
-    "_front"
+    "",
+    "",
+    ""
   ],
   "return": [
-    "_front",
-    "_oblique",
+    "",
+    "",
     "",
     ""
   ],
   "finish": [
     "",
     "",
-    "_oblique",
-    "_front",
-    "_front"
+    "",
+    "",
+    ""
   ],
   "cast": [
     "",
@@ -47,9 +47,9 @@
     "",
     "",
     "",
-    "_front",
-    "_front",
-    "_oblique"
+    "",
+    "",
+    ""
   ],
   "draw": [
     "",

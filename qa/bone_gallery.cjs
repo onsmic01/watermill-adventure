@@ -2,8 +2,9 @@
 const fs=require('fs'), path=require('path')
 const {createCanvas,loadImage}=require('../tools/ob/node_modules/@napi-rs/canvas')
 const {GIFEncoder,quantize,applyPalette}=require('../tools/ob/node_modules/gifenc')
+const {PNG}=require('./bone_lib.cjs')
 const source=process.argv[2]||'qa/local/review'
-const before=process.argv[3]||'build/Review-R2-c1bce71/review'
+const before=process.argv[3]||'build/Review-R4-3af6b6f/review'
 const dest=path.join(source,'gallery')
 fs.mkdirSync(dest,{recursive:true})
 const names=['单手剑','弓箭','魔杖','剑盾']
@@ -50,19 +51,66 @@ async function eight(body){
   }
   p.save(body?'male-eight':'female-eight')
 }
+// With an R4 capture available, compare the unquantized RGBA wall-to-wall.
+function verifyUnchanged(){
+  let same=0,changed=0
+  for(const b of [0,1]) for(let m=0;m<4;m++) for(const gait of gaits){
+    const file=[b,m,gait].join('-')+'.png'
+    const [old,now]=[before,source].map(dir=>PNG.sync.read(fs.readFileSync(path.join(dir,file))))
+    for(let v=0;v<8;v++) for(let k=0;k<23;k++){
+      const cast=m===2&&v===0&&k>=13&&k<=15
+      let equal=true
+      for(let y=v*112;y<(v+1)*112;y++){
+        const offset=(y*old.width+k*128)*4
+        if(!old.data.subarray(offset,offset+512).equals(now.data.subarray(offset,offset+512))){
+          equal=false
+          break
+        }
+      }
+      if(!equal&&!cast) throw Error('Unexpected frame change '+[file,v,k])
+      if(!cast) same++
+      else if(!equal) changed++
+    }
+  }
+  console.log('R4_PARITY unchanged='+same+' changed_south_casts='+changed)
+  if(same!==4398||changed!==18) throw Error('Unexpected R4 cast comparison')
+}
 async function compare(id,cols){
   const p=panel(112+432*cols.length,932)
-  p.title('水车村   /   '+(id==='depth'?'斜前方远手遮挡':'南向道具透视'),'同朝向  ·  同动作帧     /     4 ×')
+  p.title('水车村   /   南向施法   ·   '+names[id],'实机逐帧对照    /    4 ×')
   for(const [i,[note,b,m,v,k,gait]] of cols.entries()){
     const x=94+432*i
     p.label(x+216,98,note,21,paper,'center')
     for(const [j,folder] of [before,source].entries()){
       const y=115+400*j
       p.cell(await read(folder,b,m,gait),v,k,x,y,4,i%2)
-      if(!i)p.label(46,y+196,j?'R3':'R2',20,j?mint:gold,'center')
+      if(!i)p.label(46,y+196,j?'R5':'R4',20,j?mint:gold,'center')
     }
   }
-  p.save('compare-'+id)
+  p.save('compare-'+ids[id])
+}
+async function southReview(){
+  const p=panel(972,700),gif=GIFEncoder()
+  const rows=await Promise.all([before,source].map(dir=>Promise.all(
+    [read(dir,0,2),read(dir,1,2)])))
+  for(let k=7;k<=16;k++){
+    const phase=['待机','起手','抬腕','举杖','蓄力','引导','释放','余光','收势','回位'][k-7]
+    p.title('水车村   /   南向施法','魔杖     /     '+phase+'     /     ¼ 速')
+    for(let row=0;row<2;row++){
+      const y=70+row*310
+      p.label(50,y+156,row?'R5':'R4',25,row?mint:gold,'center')
+      for(let col=0;col<2;col++){
+        const x=100+432*col
+        p.cell(rows[row][col],0,k,x,y,3,col!==row)
+        p.label(x+18,y+32,col?'男旅人':'女旅人',17)
+      }
+    }
+    const raw=p.raw(),palette=quantize(raw,256)
+    const delay=k===7||k===16?800:400
+    gif.writeFrame(applyPalette(raw,palette),p.width,p.height,{palette,delay})
+  }
+  gif.finish()
+  fs.writeFileSync(path.join(dest,'cast.gif'),gif.bytes())
 }
 async function slow(mode){
   const p=panel(1296,726),gif=GIFEncoder()
@@ -97,8 +145,10 @@ async function slow(mode){
 async function main(){
   for(const body of [0,1]) await eight(body)
   if(fs.existsSync(path.join(before,'0-0-idle.png'))){
-    await compare('depth',[['东南 · 跑步',0,0,1,6,'run'],['西南 · 跑步',1,2,7,2,'run'],['东南 · 剑盾',1,3,1,9],['西南 · 拉满',0,1,7,12],['东南 · 拉满',1,1,1,12]])
-    await compare('south',[['南 · 待机',0,0,0,0],['南 · 侧挥',0,0,0,8],['南 · 回锋',0,3,0,12],['南 · 释放',1,2,0,13],['南 · 离弦',1,1,0,13]])
+    const labels=['待机','引导','释放','余光','收势','回位']
+    await compare(2,[7,12,13,14,15,16].map((k,i)=>[labels[i],0,2,0,k]))
+    await southReview()
+    verifyUnchanged()
   }
   if(process.argv.includes('--stills'))return
   for(let i=0;i<4;i++)await slow(i)

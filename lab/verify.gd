@@ -23,6 +23,12 @@ func measure():
 		slots.append(entry.slot)
 		check(entry.type=="region","non-region")
 	var bow = doll.parts.off=="bow"
+	if doll.action=="cast":
+		check(doll.last_tracks[5]=="main_wand","wand model during cast")
+	if doll.view==0 and doll.action in doll.CHAIN:
+		check(doll.last_tracks[5]=="main_sword","south cut length")
+		var behind = "slot_weapon_off" if doll.parts.off=="shield" else "slot_arm_back"
+		check(slots.find("slot_weapon_main")>slots.find(behind),"south cut occlusion")
 	if doll.view in [1,7]:
 		var far = "off" if doll.view==1 else "main"
 		var near = "main" if doll.view==1 else "off"
@@ -113,10 +119,11 @@ func run(scene):
 		check(scene.mode==code-KEY_1,"prototype key")
 	check(sprite.get_texture_sampling_filter("prop_sword_right")==1,"nearest")
 	scene.face(0)
+	check(doll.last_tracks[5]=="main_sword_oblique","idle silhouette")
 	scene.attack()
-	check(doll.last_tracks[5]=="main_sword","side silhouette")
+	check(doll.last_tracks[5]=="main_sword","start silhouette")
 	doll.advance(.18)
-	check(doll.last_tracks[5]=="main_sword_front","front silhouette")
+	check(doll.last_tracks[5]=="main_sword","mid-swing silhouette")
 	scene.face(1)
 	check(doll.last_tracks[5]=="main_sword","turn reset")
 	doll.stop_action()
@@ -135,6 +142,20 @@ func run(scene):
 	check(doll.action=="finish","finish")
 	doll.advance(.5)
 	check(doll.action=="","recover")
+	scene.select_mode(2)
+	scene.face(0)
+	check(doll.last_tracks[5]=="main_wand_oblique","wand at rest")
+	scene.attack()
+	doll.advance(.52)
+	for v in [1,0,7,0]:
+		scene.face(v)
+		check(doll.tick==5 and doll.last_tracks[5]=="main_wand","turn while casting")
+	doll.set_part_visible("main",false)
+	check(doll.last_tracks[5]=="main_none" and doll.last_tracks.back()=="mask_wand","hidden wand")
+	doll.set_part_visible("main",true)
+	check(doll.last_tracks[5]=="main_wand","restored wand")
+	doll.advance(.28)
+	check(doll.action=="" and doll.last_tracks[5]=="main_wand_oblique","wand recovery")
 	for m in 2:
 		doll.set_body_type(m)
 		for hair in ["natural","lilac"]:
