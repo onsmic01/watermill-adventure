@@ -17,6 +17,8 @@ var relics=preload("res://logic/relics.gd").new()
 const Trip=preload("res://logic/liujin_trip.gd")
 const ROAD=15
 var trip:=Trip.new()
+var doorway:=preload("res://logic/doorway.gd").new()
+var express:=false
 var mine=preload("res://logic/mine.gd").new()
 var inside:=false
 var room=Ground.new()
@@ -68,9 +70,10 @@ func _ready():
 	# 仅在组装场景时接入武器，保持人物骨架、动作和原始图层独立。
 	sprite.art=preload("res://logic/equipped_art.gd").new()
 	font.font_names=PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei","SimHei"])
-	$Village.setup(ground)
+	$Village.setup(ground,trip.path)
 	add_child(trip)
-	trip.hide()
+	trip.prepare(self)
+	add_child(doorway)
 	room.bake(true)
 	add_child(battle)
 	battle.setup(self)
@@ -79,10 +82,9 @@ func _ready():
 	$Overlay.add_child(vitals)
 	vitals.setup(self)
 	interior.texture=preload("res://assets/environment/mill.png")
-	interior.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	interior.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	interior.position=Vector2(640,360)
 	interior.scale=Vector2(1280,720)/interior.texture.get_size()
-	interior.material=$Village.pixel_material(interior.texture,interior.scale.x,false,0.)
 	interior.z_index=-3900
 	add_child(interior)
 	add_child(mine)
@@ -190,9 +192,11 @@ func badge(parent:Node,at:Vector2,box:Vector2,px:int)->Label:
 
 func restart():
 	trip.leave(self)
+	trip.show()
 	atlas.close()
 	beacons.reset()
 	mine.leave()
+	position=Vector2.ZERO
 	talents=preload("res://logic/talents.gd").new()
 	relics=preload("res://logic/relics.gd").new()
 	mine.stage=0
@@ -239,6 +243,7 @@ func restart():
 	refresh()
 
 func _unhandled_input(e):
+	if doorway.active: return
 	if trip.active and not paused:
 		if not (e is InputEventKey and e.keycode in [KEY_ESCAPE,KEY_F5,KEY_F9,KEY_M]):
 			trip.input(self,e)
@@ -320,7 +325,7 @@ func _unhandled_input(e):
 		has_pointer=true
 		update_pointer()
 		if e is InputEventMouseMotion and not walk and route.is_empty() and stride==0 and sprite.state=="" and vitals.hit_button(pointer)<0:
-			face(get_canvas_transform().affine_inverse()*pointer-hero.position+Vector2(0,40))
+			face(get_global_transform_with_canvas().affine_inverse()*pointer-hero.position+Vector2(0,40))
 	if e is InputEventMouseButton and e.pressed and not paused:
 		if not inside and e.button_index==MOUSE_BUTTON_WHEEL_UP: zoom_level=minf(1.75,zoom_level+0.12)
 		if not inside and e.button_index==MOUSE_BUTTON_WHEEL_DOWN: zoom_level=maxf(0.85,zoom_level-0.12)
@@ -331,7 +336,7 @@ func _unhandled_input(e):
 				elif hit==0: cast_ice(battle.nearest_aim())
 				else: start_dash()
 				return
-			var world=get_canvas_transform().affine_inverse()*e.position
+			var world=get_global_transform_with_canvas().affine_inverse()*e.position
 			if hover>=0:
 				if sprite.is_busy(): return
 				goto_point(target_for(hover),hover)
@@ -348,13 +353,14 @@ func mark(p:Vector2,tint:Color):
 	marker_until=time+0.4
 
 func cancel_trip():
+	express=false
 	route.clear()
 	pending=-1
 
 func goto_point(goal:Vector2,action:int):
 	cancel_trip()
 	expiry=0
-	if action>=0 and nearby()==action:
+	if action>=0 and action not in [ROAD,3,6] and nearby()==action:
 		interact()
 		return
 	route=(room if inside else ground).path(hero.position,goal)
@@ -375,7 +381,7 @@ func target_for(i:int)->Vector2:
 
 func update_pointer():
 	if not has_pointer or paused: return
-	var p:Vector2=get_canvas_transform().affine_inverse()*pointer
+	var p:Vector2=get_global_transform_with_canvas().affine_inverse()*pointer
 	hover=-1
 	if inside:
 		if mine.active and mine.stage==2 and p.distance_to(mine.CHEST-Vector2(0,24))<49: hover=11
@@ -400,7 +406,7 @@ func face(d:Vector2):
 
 func look_target()->Vector2:
 	if not has_pointer: return sprite.aim
-	return get_canvas_transform().affine_inverse()*pointer-hero.position+Vector2(0,34)
+	return get_global_transform_with_canvas().affine_inverse()*pointer-hero.position+Vector2(0,34)
 
 func ice_cost()->float:
 	return maxf(0.,Rules.ice.cost-talents.cfg.discount) if 8 in talents.learned and battle.health*2<=Rules.player.hp else Rules.ice.cost
@@ -439,7 +445,7 @@ func keyboard()->Vector2:
 
 func control(delta:float):
 	var input:=keyboard()
-	sprinting=Input.is_key_pressed(KEY_SHIFT)
+	sprinting=(express and input.is_zero_approx()) or Input.is_key_pressed(KEY_SHIFT)
 	var speed:float=Rules.player.run if sprinting else Rules.player.walk
 	if sprite.state=="dash":
 		var u:float=sprite.ratio()
@@ -513,12 +519,20 @@ func _process(elapsed:float):
 	if paused or bag.visible or atlas.visible: return
 	var delta:=minf(elapsed,.065)
 	time+=delta
+	if doorway.active:
+		doorway.tick(self,delta)
+		return
 	walk=false
 	if trip.active:
 		trip.tick(self,delta)
 		return
 	if battle.down<=0.: control(delta)
-	if trip.active: return
+	if trip.active or doorway.active: return
+	var leaving:bool=not inside and beacons.active<0 and route.is_empty() and battle.down<=0.
+	var fork:float=hero.position.x-Trip.Path.GATE.x
+	if leaving and fork>20. and fork<160. and keyboard().x>0. and not sprite.is_busy() and trip.path.traversable(hero.position):
+		trip.enter(self)
+		return
 	weather.update(self,delta)
 	sounds.update(self)
 	sprite.outdoors=not inside and weather.rain<.22
@@ -550,10 +564,16 @@ func nearby()->int:
 		if hero.position.distance_to(DOORS[i])<76: return i+3
 	return -1
 
-func change_room(enter:bool):
+func change_room(enter:bool,cave:=false):
+	var gate:Vector2=DOORS[3] if cave else MILL
+	if not enter: gate=position+EXIT
+	position=gate-EXIT if enter else Vector2.ZERO
+	trip.visible=not enter
 	cancel_trip()
 	inside=enter
 	weather.indoors=enter
+	weather.queue_redraw()
+	sky.queue_redraw()
 	battle.indoors(enter)
 	beacons.active=-1
 	beacons.bloom=0.
@@ -561,7 +581,7 @@ func change_room(enter:bool):
 	bird.reset()
 	interior.visible=enter
 	$Village.visible=not enter
-	hero.position=Vector2(640,566) if enter else MILL+Vector2(0,21)
+	hero.position=Vector2(640,566) if enter else gate
 	hero.z_index=int(hero.position.y)
 	cam.position=Vector2(640,360) if enter else hero.position-Vector2(0,34)
 	cam.zoom=Vector2.ONE if enter else Vector2.ONE*zoom_level
@@ -580,7 +600,15 @@ func change_room(enter:bool):
 
 func interact():
 	var i=nearby()
+	if i in [3,6]:
+		var threshold:Vector2=EXIT if inside else (MILL if i==3 else DOORS[3])
+		if hero.position.distance_to(threshold)>.1:
+			goto_point(threshold,i)
+			return
 	if i==ROAD:
+		if hero.position.distance_to(Trip.Path.GATE)>.1:
+			goto_point(Trip.Path.GATE,ROAD)
+			return
 		trip.enter(self)
 		trip.auto_dir=1
 		return
@@ -588,7 +616,7 @@ func interact():
 		beacons.start(i-12)
 		return
 	if i==11: mine.claim()
-	elif mine.active and i==3: mine.leave()
+	elif mine.active and i==3: doorway.begin(self,false,true)
 	elif i>=0 and i<3:
 		taken[i]=true
 		sprite.play("pickup",facing)
@@ -601,11 +629,11 @@ func interact():
 			bag.reward()
 			msg="委托完成！   风车徽章和 12 金币   ·   按 B 查看行囊"
 			tone(784)
-		else: change_room(not inside)
+		else: doorway.begin(self,not inside,false)
 	elif i==4: msg="屋里传来织布声   ·   “刚刚有封信吹到台阶旁了！”" if not taken[0] else "屋里传来有节奏的织布声"
 	elif i==5: msg="药师   ·   顺着门前的小路往北走，林子深处有座旧矿洞。"
 	elif i==6:
-		mine.enter()
+		doorway.begin(self,true,true)
 		if not found_cave: tone(656)
 		found_cave=true
 	elif i==7: msg="← 西草原     ↓ 南桥     → 磨坊、蓝顶药铺"
@@ -619,7 +647,7 @@ func interact():
 
 func action_name(i:int)->String:
 	if i==ROAD: return "沿东北驿道前往烟雨柳津"
-	if i>=12: return "打开传送地图" if beacons.lit[i-12] else "挑战"+beacons.TITLES[i-12]
+	if i>=12: return "打开旅行地图" if beacons.lit[i-12] else "挑战"+beacons.TITLES[i-12]
 	if mine.active: return "开启宝箱" if i==11 else "返回北林"
 	if inside: return "离开磨坊"
 	if i<3: return "拾取订单"
@@ -647,7 +675,7 @@ func refresh():
 	var i=nearby()
 	if has_pointer and vitals.hit_button(pointer)>=0 and battle.down<=0.:
 		hint.text="春潮   ·   恢复生命并冻结周围敌人" if vitals.hit_button(pointer)==2 else "点击向最近目标释放冰晶   ·   消耗 %d 法力"%ice_cost() if vitals.hit_button(pointer)==0 else "点击朝当前方向闪避"
-	elif battle.down>0.: hint.text="倒下后保留金币与委托进度"
+	elif battle.down>0.: hint.text="原地恢复中   ·   保留金币与委托进度"
 	elif battle.message_time>0.: hint.text=battle.message
 	elif beacons.active>=0: hint.text="按顺序穿过星印   ·   Shift 奔跑   ·   空格闪避"
 	elif expiry>time: hint.text=msg
@@ -701,6 +729,11 @@ func click(at:Vector2,button:=MOUSE_BUTTON_LEFT):
 		Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
+func finish_passage():
+	for i in 65:
+		if not doorway.active: break
+		_process(1./60.)
+
 func mouse_test()->bool:
 	click(Vector2(1200,44))
 	if not paused: return false
@@ -712,7 +745,7 @@ func mouse_test()->bool:
 	if zoom_level!=0.85: return false
 	cam.zoom=Vector2.ONE*0.85
 	cam.force_update_scroll()
-	click(get_canvas_transform()*Vector2(692,510),MOUSE_BUTTON_RIGHT)
+	click(get_global_transform_with_canvas()*Vector2(692,510),MOUSE_BUTTON_RIGHT)
 	if route.is_empty(): return false
 	for j in 3: await get_tree().process_frame
 	if hero.position.x>=START.x: return false
@@ -723,7 +756,7 @@ func mouse_test()->bool:
 	if not route.is_empty(): return false
 	for i in 4:
 		var target:Vector2=MILL-Vector2(6,76) if i==3 else PAGES[i]-Vector2(0,18)
-		click(get_canvas_transform()*target)
+		click(get_global_transform_with_canvas()*target)
 		for j in 800:
 			if route.is_empty(): break
 			advance_trip(2.57)
@@ -732,12 +765,15 @@ func mouse_test()->bool:
 			return false
 	if not delivered: return false
 	follow(1.)
-	click(get_canvas_transform()*(MILL-Vector2(0,72)))
+	click(get_global_transform_with_canvas()*(MILL-Vector2(0,72)))
+	advance_trip(3.)
+	finish_passage()
 	if not inside: return false
-	click(get_canvas_transform()*EXIT)
+	click(get_global_transform_with_canvas()*EXIT)
 	for i in 80:
 		if route.is_empty(): break
 		advance_trip(2.57)
+	finish_passage()
 	if inside: return false
 	click(Vector2(1200,44))
 	click(Vector2(498,530))
@@ -804,6 +840,7 @@ func verify():
 			break
 		if point==Ground.BRIDGES[1]: continue
 		tap(KEY_G)
+		finish_passage()
 		print("VISIT ",point," ",msg)
 		if mine.active:
 			refresh()
@@ -832,6 +869,7 @@ func verify():
 			tap(KEY_E)
 			hero.position=EXIT
 			tap(KEY_G)
+			finish_passage()
 			good=good and not mine.active and battle.foes.size()==battle.SPAWNS.size()
 			var victim=battle.foes[1]
 			hero.position=victim.position+Vector2(22,0)

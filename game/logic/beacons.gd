@@ -51,23 +51,9 @@ func free_to_travel()->bool:
 
 func travel(i:int):
 	if not ready_to_travel(i) or not free_to_travel(): return
-	scene.cancel_trip()
-	scene.flourishes.clear()
-	scene.bird.reset()
-	scene.battle.indoors(false)
-	scene.battle.guard=1.5
-	scene.hero.position=POINTS[i]
-	scene.hero.z_index=int(POINTS[i].y)
-	scene.cam.position=POINTS[i]-Vector2(0,34)
-	scene.follow(0.)
-	scene.cam.force_update_scroll()
-	scene.marker_until=0.
-	scene.has_pointer=false
-	scene.hover=-1
-	scene.sprite.play("cheer",scene.facing)
-	scene.flourishes.shimmer(POINTS[i],32,Color("a3faff"))
-	scene.battle.say("已抵达   ·   "+TITLES[i])
-	scene.tone(784)
+	scene.goto_point(POINTS[i],-1)
+	scene.express=not scene.route.is_empty()
+	if scene.express: scene.battle.say("沿路奔跑   ·   "+TITLES[i])
 
 func start(i:int):
 	if active>=0: return
@@ -120,7 +106,7 @@ func update(dt:float):
 	active=-1
 	scene.battle.coins+=int(cfg.coins)
 	scene.relics.dust+=int(cfg.dust)
-	scene.battle.say("三碑共鸣   ·   C 施放春潮！" if lit.count(true)==3 else "星碑点亮   ·   +%d 金币   +%d 星尘   ·   Tab 传送"%[cfg.coins,cfg.dust],3.4)
+	scene.battle.say("三碑共鸣   ·   C 施放春潮！" if lit.count(true)==3 else "星碑点亮   ·   +%d 金币   +%d 星尘   ·   Tab 疾行"%[cfg.coins,cfg.dust],3.4)
 
 func gem(p:Vector2,w:float,h:float,c:Color):
 	var a:=p+Vector2.UP*h

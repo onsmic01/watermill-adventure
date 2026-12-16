@@ -253,7 +253,7 @@ func battle_test()->bool:
 	var dummy=b.foes[0]
 	focus_on(dummy.position+Vector2.RIGHT*72)
 	frames(1)
-	scene.click(scene.get_canvas_transform()*(dummy.position-Vector2(0,36)))
+	scene.click(scene.get_global_transform_with_canvas()*(dummy.position-Vector2(0,36)))
 	frames(12)
 	expect(b.landed==1 and dummy.hp==dummy.max_hp,"dummy harmless")
 	await scene.capture("dummy")
@@ -262,14 +262,14 @@ func battle_test()->bool:
 	focus_on(sprout.position+Vector2(69,0))
 	frames(1)
 	expect(scene.ground.allows(scene.hero.position),"test grass")
-	scene.pointer=scene.get_canvas_transform()*(sprout.position-Vector2(0,34))
+	scene.pointer=scene.get_global_transform_with_canvas()*(sprout.position-Vector2(0,34))
 	scene.has_pointer=true
 	scene.tap(KEY_Q)
 	frames(33)
 	expect(sprout.freeze>0. and b.landed==1 and sprout.hp==27,"ice contact")
 	await scene.capture("freeze")
 	frames(13)
-	scene.click(scene.get_canvas_transform()*(sprout.position-Vector2(0,29)))
+	scene.click(scene.get_global_transform_with_canvas()*(sprout.position-Vector2(0,29)))
 	frames(11)
 	expect(b.last_damage==34 and b.killed==1 and b.coins==4,"shatter and reward")
 	await scene.capture("shatter")
@@ -328,12 +328,13 @@ func battle_test()->bool:
 	frames(35)
 	scene.taken[1]=true
 	b.coins=11
+	var fallen:Vector2=scene.hero.position
 	b.hurt(120,crystal.position)
 	frames(36)
 	expect(b.down>0. and b.health==0,"down")
 	await scene.capture("fall")
 	frames(81)
-	expect(scene.hero.position==scene.START and b.health==100 and b.coins==11 and scene.taken[1],"revive keeps progress")
+	expect(scene.hero.position==fallen and b.health==100 and b.coins==11 and scene.taken[1],"revive keeps progress")
 	b.mana=6
 	scene.tap(KEY_Q)
 	expect(scene.sprite.state!="cast","low mana")
@@ -364,10 +365,10 @@ func battle_demo(j:int):
 			scene.face(Vector2.LEFT)
 		13,131,179:
 			var target=primary if j==13 else ember if j==131 else frost
-			scene.pointer=scene.get_canvas_transform()*(target.position-Vector2(0,26))
+			scene.pointer=scene.get_global_transform_with_canvas()*(target.position-Vector2(0,26))
 			scene.has_pointer=true
 			scene.tap(KEY_Q)
-		34: scene.click(scene.get_canvas_transform()*(primary.position-Vector2(0,24)))
+		34: scene.click(scene.get_global_transform_with_canvas()*(primary.position-Vector2(0,24)))
 		61:
 			focus_on(ember.home+Vector2.RIGHT*89.)
 			scene.face(Vector2.LEFT)
@@ -376,11 +377,11 @@ func battle_demo(j:int):
 			scene.tap(KEY_SPACE)
 		118: scene.send_key(KEY_W)
 		128: scene.send_key(KEY_W,false)
-		147,154: scene.click(scene.get_canvas_transform()*(ember.position-Vector2(0,29)))
+		147,154: scene.click(scene.get_global_transform_with_canvas()*(ember.position-Vector2(0,29)))
 		169:
 			focus_on(frost.home+Vector2.RIGHT*71.)
 			scene.face(Vector2.LEFT)
-		197,204,211: scene.click(scene.get_canvas_transform()*(frost.position-Vector2(0,29)))
+		197,204,211: scene.click(scene.get_global_transform_with_canvas()*(frost.position-Vector2(0,29)))
 
 func relics()->bool:
 	scene.restart()
@@ -426,7 +427,7 @@ func relics()->bool:
 	focus_on(dummy.position+Vector2.RIGHT*64.)
 	frames(2)
 	for j in 3:
-		scene.click(scene.get_canvas_transform()*(dummy.position-Vector2(0,33)))
+		scene.click(scene.get_global_transform_with_canvas()*(dummy.position-Vector2(0,33)))
 		frames(21 if j<2 else 23)
 	await scene.capture("echo")
 	frames(26)
@@ -488,6 +489,7 @@ func saves()->bool:
 	scene.tap(KEY_G)
 	frames(65)
 	scene.tap(KEY_G)
+	scene.finish_passage()
 	frames(9)
 	scene.bag.owned=15
 	scene.bag.equipped=10
@@ -540,6 +542,7 @@ func saves()->bool:
 	for j in 1600:
 		if scene.route.is_empty(): break
 		scene.advance_trip(3.2)
+	scene.finish_passage()
 	expect(scene.mine.active,"N arrives at mine")
 	if scene.mine.active:
 		scene.mine.clear_wave()
@@ -795,7 +798,7 @@ func clear_mine(innate:int):
 			elif delta.length()<350. and f.freeze<=0. and s.spell_cd<=0. and b.mana>=scene.ice_cost():
 				scene.cast_ice(delta)
 			elif delta.length()<89.:
-				scene.click(scene.get_canvas_transform()*(f.position-Vector2(0,34)))
+				scene.click(scene.get_global_transform_with_canvas()*(f.position-Vector2(0,34)))
 			elif i%6==0:
 				scene.goto_point(f.position,-1)
 		frames(1)
@@ -823,7 +826,7 @@ func check_beacons():
 		expect(m.selected==i and not m.route.is_empty(),"map route %d"%i)
 	scene.click(m.project(a.POINTS[0]))
 	expect(m.selected==0,"marker select")
-	scene.click(m.WARP.get_center())
+	scene.click(m.RUN_ROUTE.get_center())
 	expect(m.visible,"locked travel blocked")
 	await scene.capture("map")
 	for i in 3:
@@ -842,7 +845,7 @@ func check_beacons():
 			scene.tap(KEY_G)
 			a.update(15.)
 			expect(a.active<0 and not a.lit[i],"trial expiry")
-		if i==1: scene.click(scene.get_canvas_transform()*(a.POINTS[i]-Vector2(0,155)))
+		if i==1: scene.click(scene.get_global_transform_with_canvas()*(a.POINTS[i]-Vector2(0,155)))
 		else: scene.tap(KEY_G)
 		expect(a.active==i,"start trial %d"%i)
 		if i==0: await scene.capture("trial")
@@ -857,19 +860,27 @@ func check_beacons():
 			b.heat=1.
 			scene.tap(KEY_TAB)
 			scene.click(m.row(3).get_center())
-			scene.click(m.WARP.get_center())
+			scene.click(m.RUN_ROUTE.get_center())
 			expect(m.visible,"blocked by combat")
 			b.heat=0.
 		else: scene.tap(KEY_TAB)
 		scene.click(m.row(3).get_center())
-		scene.click(m.WARP.get_center())
-		expect(not m.visible and scene.hero.position==scene.START,"bridge warp")
+		scene.click(m.RUN_ROUTE.get_center())
+		expect(not m.visible and scene.hero.position!=scene.START and scene.express,"start running")
+		for j in 1500:
+			if scene.route.is_empty(): break
+			scene.advance_trip(4.)
+		expect(scene.hero.position==scene.START,"run to bridge")
 		scene.sprite.reset()
 		scene.tap(KEY_TAB)
 	expect(b.coins==54 and scene.relics.dust==6,"all shrine rewards")
 	scene.click(m.row(2).get_center())
 	await scene.capture("complete")
-	scene.click(m.WARP.get_center())
+	scene.click(m.RUN_ROUTE.get_center())
+	expect(scene.hero.position==scene.START and scene.express,"no instant travel")
+	for j in 1500:
+		if scene.route.is_empty(): break
+		scene.advance_trip(4.)
 	expect(scene.hero.position==a.POINTS[2],"travel unlocked")
 	scene.sprite.reset()
 	scene.tap(KEY_G)

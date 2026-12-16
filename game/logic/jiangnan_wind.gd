@@ -1,5 +1,6 @@
 extends Node2D
 # World-space rain, gentle concentric ripples and drifting leaves.
+var ripples_only:=false
 var time:=0.
 var night:=0.
 var rain:=0.
@@ -30,6 +31,7 @@ func _draw():
 			draw_rect(Rect2(p+Vector2(-floorf(rx*.52),sign_y*ry),Vector2(rx,1)),c)
 			for sign_x in [-1,1]:
 				draw_rect(Rect2(p+Vector2(sign_x*floorf(rx*.76),sign_y*floorf(ry*.6)),Vector2(2,1)),c)
+	if ripples_only and rain>.001: return
 	if rain>.001:
 		for i in int(6780*rain):
 			var s:=seeds[i]

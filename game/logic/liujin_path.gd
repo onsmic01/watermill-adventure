@@ -11,7 +11,7 @@ const SHAPE=[
 	Vector2(9890,-3940),Vector2(10480,-4680),Vector2(11250,-4720),
 	Vector2(11880,-5150),Vector2(12560,-5530),Vector2(13450,-5600)]
 const TOWN_WAYS=[
-	Rect2(25,1379,4966,65),Rect2(785,1340,100,455),Rect2(100,1790,4800,62),
+	Rect2(0,1379,4991,65),Rect2(785,1340,100,455),Rect2(100,1790,4800,62),
 	Rect2(796,862,72,532),Rect2(2148,852,69,550),Rect2(32,850,4950,52),
 	Rect2(145,675,63,195),Rect2(2180,570,45,300),Rect2(4050,681,260,200)]
 var points:=PackedVector2Array()
@@ -59,6 +59,15 @@ func allows(town:bool,p:Vector2)->bool:
 	var dy:=p.y-sample(p.x).x
 	if absf(p.x-stream)<158: return absf(dy)<35.
 	return absf(dy)<90.
+
+func city_origin()->Vector2:
+	return GATE+finish-Vector2(0,1412)
+
+func local_point(world:Vector2)->Vector2:
+	return world-(city_origin() if world.x>=city_origin().x else GATE)
+
+func traversable(world:Vector2)->bool:
+	return allows(world.x>=city_origin().x,local_point(world))
 
 func valid(data:Variant)->bool:
 	if not data is Array or data.size()!=3 or not data[0] is bool: return false

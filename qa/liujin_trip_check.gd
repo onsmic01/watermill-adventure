@@ -3,6 +3,8 @@ var s
 var failed:=false
 var folder:String
 var capture:=false
+var sequence:=false
+var frame:=0
 var sheet:=Image.create(1448,2057,false,Image.FORMAT_RGB8)
 
 func _initialize():
@@ -31,6 +33,14 @@ func snap(label:String):
 		image.convert(Image.FORMAT_RGB8)
 		sheet.blit_rect(image,Rect2i(0,0,720,405),Vector2i((i%2)*728,(i/2)*413))
 
+func record_west():
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var pic:=root.get_texture().get_image()
+	pic.resize(720,405,Image.INTERPOLATE_LANCZOS)
+	expect(pic.save_png(folder+"west-%03d.png"%frame)==OK,"west capture")
+	frame+=1
+
 func round_trip():
 	var before:Vector2=s.hero.position
 	var city:bool=s.trip.in_town
@@ -41,14 +51,59 @@ func round_trip():
 	key(KEY_F9)
 	expect(s.trip.active and s.trip.in_town==city and before.distance_to(s.hero.position)<.1,"restore")
 
+func through_door(cave:bool):
+	s.restart()
+	var gate:Vector2=s.DOORS[3] if cave else s.MILL
+	var label:="mine" if cave else "mill"
+	s.hero.position=gate
+	s.cam.position=gate-Vector2(0,34)
+	s.follow(1.)
+	for entering in [true,false]:
+		if not entering:
+			s.goto_point(s.EXIT,-1)
+			for i in 90:
+				if s.route.is_empty(): break
+				s.advance_trip(2.)
+		var before:Vector2=s.hero.global_position
+		var eye:Vector2=s.cam.global_position
+		expect(before.distance_to(gate)<.1,label+" threshold anchor")
+		key(KEY_G)
+		expect(s.doorway.active,label+" opens")
+		for i in 65:
+			if not s.doorway.active: break
+			s._process(1./60.)
+			expect(before.distance_to(s.hero.global_position)<3.,label+" foot continuity")
+			expect(eye.distance_to(s.cam.global_position)<10.,label+" camera continuity")
+			before=s.hero.global_position
+			eye=s.cam.global_position
+			if entering and i in [12,28,45]: await snap(label+str(i))
+		expect(not s.doorway.active and s.inside==entering,label+" passage")
+		expect(s.mine.active==(cave and entering),label+" room state")
+		if entering: await snap(label+"-in")
+	print("PASSAGE ",label," ",not failed)
+
+func walk(code:Key,steps:int):
+	s.send_key(code)
+	for i in steps:
+		var before:Vector2=s.hero.global_position
+		var eye:Vector2=s.cam.global_position
+		s._process(.05)
+		expect(before.distance_to(s.hero.global_position)<8.,"manual movement")
+		expect(eye.distance_to(s.cam.global_position)<26.,"manual camera")
+	s.send_key(code,false)
+
 func run():
 	capture="--capture" in OS.get_cmdline_user_args()
+	sequence=capture and "--sequence" in OS.get_cmdline_user_args()
 	folder=ProjectSettings.globalize_path("res://../qa/local/road/")
 	DirAccess.make_dir_recursive_absolute(folder)
 	s=load("res://village.tscn").instantiate()
 	root.add_child(s)
 	s.set_process(false)
 	s.journal.folder="user://qa-trips/road-%s-%s"%[OS.get_process_id(),Time.get_ticks_usec()]
+	await through_door(false)
+	await through_door(true)
+	s.restart()
 	var trip=s.trip
 	var path=trip.path
 	print("ROAD length=",path.miles[-1]," end=",path.finish," brook=",path.sample(path.stream))
@@ -68,35 +123,73 @@ func run():
 		print("route failure at ",s.hero.position)
 		quit(1)
 		return
+	await snap("fork")
 	var shots:=0
+	var seam:=false
+	var approach:=false
+	var old:Vector2=s.hero.global_position
+	var eye:Vector2=s.cam.global_position
 	for i in 1600:
 		s._process(.05)
-		if trip.in_town: break
-		expect(path.allows(false,s.hero.position),"road")
-		if shots<trip.road.STOPS.size() and path.sample(s.hero.position.x).y>=trip.road.STOPS[shots]:
+		expect(s.hero.global_position.distance_to(old)<13.1,"forward continuous")
+		expect(s.cam.global_position.distance_to(eye)<26.,"follow continuous")
+		old=s.hero.global_position
+		eye=s.cam.global_position
+		if sequence and old.x>=trip.town.position.x-665.: await record_west()
+		if trip.in_town and not trip.auto_dir: break
+		if not approach and old.x>trip.town.position.x-360:
+			await snap("approach")
+			approach=true
+		if not seam and old.x>trip.town.position.x-90:
+			await snap("join")
+			seam=true
+		expect(path.traversable(s.hero.position),"road")
+		if shots<trip.road.STOPS.size() and path.sample(s.hero.position.x-path.GATE.x).y>=trip.road.STOPS[shots]:
 			await snap("road%02d"%shots)
 			if shots==3:
 				round_trip()
+				eye=s.cam.global_position
 				key(KEY_L)
 			shots+=1
 	expect(trip.in_town and shots==10,"arrive at west gate")
+	s._process(.05)
 	await snap("entry")
-	for i in 88: trip.advance(s,Vector2.RIGHT,.05)
-	expect(absf(s.hero.position.x-(trip.ENTRY.x+4.4*s.Rules.player.walk))<1.,"town movement")
-	expect(path.allows(true,s.hero.position),"walk to bridge")
-	for i in 55: trip.advance(s,Vector2.DOWN,.05)
-	expect(s.hero.position.y>1790 and path.allows(true,s.hero.position),"bridge")
+	walk(KEY_D,88)
+	expect(absf(s.hero.position.x-(trip.town.position.x+trip.ENTRY.x+4.4*s.Rules.player.walk))<1.,"town movement")
+	expect(path.traversable(s.hero.position),"walk to bridge")
+	walk(KEY_S,55)
+	expect(s.hero.position.y-trip.town.position.y>1790 and path.traversable(s.hero.position),"bridge")
 	round_trip()
 	await snap("bridge")
-	for i in 55: trip.advance(s,Vector2.UP,.05)
-	for i in 88: trip.advance(s,Vector2.LEFT,.05)
-	expect(s.hero.position.distance_to(trip.ENTRY)<1,"return to gate")
-	key(KEY_G)
+	walk(KEY_W,55)
+	walk(KEY_A,88)
+	expect(s.hero.position.distance_to(trip.town.position+trip.ENTRY)<1,"return to gate")
+	# 先从城内手动向西走过接缝，再用 H 跑完整段返程。
+	walk(KEY_A,24)
+	old=s.hero.global_position
+	expect(not trip.in_town and trip.active,"manual west crossing")
+	walk(KEY_D,24)
+	expect(trip.in_town and old.distance_to(s.hero.global_position)>150.,"manual east crossing")
+	old=s.hero.global_position
+	eye=s.cam.global_position
 	key(KEY_H)
 	for i in 1600:
 		s._process(.05)
+		expect(s.hero.global_position.distance_to(old)<13.1,"return continuous")
+		old=s.hero.global_position
+		expect(eye.distance_to(s.cam.global_position)<26.,"camera return")
+		eye=s.cam.global_position
 		if not trip.active: break
 	expect(not trip.active and s.hero.position.distance_to(path.GATE)<1,"return")
+	s.send_key(KEY_D)
+	for i in 10: s._process(.04)
+	s.send_key(KEY_D,false)
+	expect(trip.active,"walk into road without interaction")
+	s.send_key(KEY_A)
+	for i in 12: s._process(.04)
+	s.send_key(KEY_A,false)
+	expect(not trip.active,"walk out of road without interaction")
+	if sequence: print("WEST_FRAMES ",frame)
 	if capture: expect(sheet.save_png(folder+"route.png")==OK,"route sheet")
 	print("LIUJIN_ROAD_TEST ",not failed," stops=",shots)
 	s.queue_free()

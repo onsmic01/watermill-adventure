@@ -24,6 +24,7 @@ const WINDOWS=[
 	Vector2(2849,1279), Vector2(2869,1137), Vector2(3287,1294), Vector2(3838,1299),
 	Vector2(4316,1121), Vector2(4316,1286), Vector2(4834,1163), Vector2(4890,1285),
 ]
+var extend_west:=false
 var surface:=ShaderMaterial.new()
 
 func spot(img:Image,at:Vector2,radii:Vector2,channel:int,weight:float):
@@ -82,6 +83,12 @@ func _ready():
 	surface.set_shader_parameter("shade_map",shade_map())
 	var backdrop:=Sprite2D.new()
 	backdrop.texture=MAP
+	if extend_west:
+		# 负 UV 的西岸与原图使用同一盏灯、同一片水面。
+		backdrop.region_enabled=true
+		backdrop.region_rect=Rect2(-480,0,MAP.get_width()+480,MAP.get_height())
+		backdrop.position.x=-480
+		surface.set_shader_parameter("extend_west",true)
 	backdrop.centered=false
 	backdrop.material=surface
 	backdrop.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST

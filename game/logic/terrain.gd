@@ -145,7 +145,7 @@ func village_rail():
 	rail.z_index=572
 	add_child(rail)
 
-func setup(g):
+func setup(g,road_path):
 	z_index=-3700
 	ground=g
 	rng.seed=9793
@@ -185,12 +185,23 @@ func setup(g):
 			var forest:=p.y< -147 or p.x< -690 or p.x>2220 or p.y>1950
 			var sample:=Vector2i((p-G.WORLD.position)/6)
 			if paths.get_pixelv(sample).r>.01 or paths.get_pixelv(sample-Vector2i(0,2)).r>.01: continue
+			var rel:Vector2=p-road_path.GATE
+			var on_branch:bool=rel.x> -55. and absf(rel.y-road_path.sample(rel.x).x)<maxf(170.,rel.x*.52)
 			var roll:=rng.randf()
 			if roll<(.79 if forest else .075):
 				var id:=7 if rng.randf()<.58 else (8 if rng.randf()<.13 else 6)
-				prop(id,p,rng.randf_range(135,203) if id==7 else rng.randf_range(169,250),Vector2(49,32))
+				var width:=rng.randf_range(135,203) if id==7 else rng.randf_range(169,250)
+				if on_branch:
+					rng.randf()
+					continue
+				prop(id,p,width,Vector2(49,32))
 			elif roll<(.97 if forest else .21):
-				prop(9 if rng.randf()<.58 else 10,p,rng.randf_range(63,112),Vector2(53,22))
+				var id:=9 if rng.randf()<.58 else 10
+				var width:=rng.randf_range(63,112)
+				if on_branch:
+					rng.randf()
+					continue
+				prop(id,p,width,Vector2(53,22))
 	# Keep forest placement tied to the original mask and round only the visible footpaths.
 	var curves:Array=[]
 	for points in TRAILS:

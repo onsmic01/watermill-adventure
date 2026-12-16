@@ -6,7 +6,7 @@ const GOLD=Color("ffcf85")
 const CREAM=Color("fff2d4")
 const MINT=Color("9deaca")
 const WALK=Rect2(775,552,171,52)
-const WARP=Rect2(962,552,171,52)
+const RUN_ROUTE=Rect2(962,552,171,52)
 const BACK=Rect2(992,43,146,43)
 var scene:Node
 var beacons:Node
@@ -64,7 +64,7 @@ func hit(p:Vector2)->int:
 	if BACK.has_point(p): return 7
 	if Rect2(552,222,154,44).has_point(p): return 8
 	if WALK.has_point(p): return 5
-	if WARP.has_point(p): return 6
+	if RUN_ROUTE.has_point(p): return 6
 	for i in 5:
 		if row(i).has_point(p) or project(beacons.POINTS[i]).distance_to(p)<24: return i
 	return -1
@@ -179,8 +179,8 @@ func _draw():
 	label(Vector2(777,477),"步行约 %d 秒    ·    遇袭会停下"%ceili(length/scene.Rules.player.walk),17,CREAM)
 	var note:="抵达后按 G 开始试炼，依次跑过星印。"
 	if selected==4: note="抵达洞口按 G 进入矿井。"
-	elif beacons.ready_to_travel(selected): note="非战斗状态下可直接传送。" if beacons.free_to_travel() else "战斗或动作结束后才能传送。"
+	elif beacons.ready_to_travel(selected): note="可沿路疾行，移动键随时接管。" if beacons.free_to_travel() else "战斗或动作结束后可疾行。"
 	label(Vector2(777,514),note,17,MINT)
 	button(WALK,"步行前往",5,not route.is_empty())
-	button(WARP,"星碑传送",6,beacons.ready_to_travel(selected) and beacons.free_to_travel())
+	button(RUN_ROUTE,"沿路疾行",6,beacons.ready_to_travel(selected) and beacons.free_to_travel())
 	label(Vector2(776,645),"集齐三碑   ·   C 春潮   /   治疗与冻结",17,GOLD)
