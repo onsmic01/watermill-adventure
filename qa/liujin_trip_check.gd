@@ -170,6 +170,8 @@ func check_warps():
 	s.click(m.WARP.get_center())
 	key(KEY_TAB)
 	s.click(m.TOWN.get_center())
+	for corner in [Vector2.ZERO,Vector2(8359,2822)]:
+		expect(m.MAP.has_point(m.project(s.trip.town.position+corner)),"town overview")
 	s.click(m.project(s.trip.town.position+Vector2(610,1412)))
 	dest=m.destination
 	s.click(m.WARP.get_center())
@@ -235,6 +237,19 @@ func check_day():
 	expect(s.hero.position.x>t.town.position.x+2900.,"cross dye racks")
 	await snap("cloth")
 	round_trip()
+	for x in [836,2520,4220,5850,7525]:
+		for y in range(1800,2680,5): expect(path.town_floor(Vector2(x,y)),"south alley")
+	for x in range(155,8330,5):
+		expect(path.town_floor(Vector2(x,1412)) and path.town_floor(Vector2(x,2640)),"east-west streets")
+	for p in [Vector2(6150,1600),Vector2(7020,1190),Vector2(6300,2250),Vector2(8361,1900),Vector2(500,2824)]:
+		expect(not path.town_floor(p),"water, building or edge")
+	t.restore(s,true,Vector2(5840,1180))
+	await snap("plaza")
+	round_trip()
+	walk(KEY_S,190)
+	expect(s.hero.position.y-t.town.position.y>2600,"plaza bridge to kiln")
+	await snap("kiln")
+	round_trip()
 	print("WORLD_CLOCK_AND_WALKS ",not failed)
 
 func run():
@@ -292,7 +307,7 @@ func run():
 	print("ATLAS_ZOOM_PAN ",not failed)
 	s.click(s.atlas.FULL.get_center())
 	await snap("world")
-	expect(s.atlas.MAP.has_point(s.atlas.project(trip.town.position+Vector2(5016,1882))),"full atlas")
+	expect(s.atlas.MAP.has_point(s.atlas.project(trip.town.position+Vector2(8360,2823))),"full atlas")
 	s.click(s.atlas.TOWN.get_center())
 	expect(not s.atlas.visible and s.pending==s.ROAD,"atlas route")
 	s.cancel_trip()

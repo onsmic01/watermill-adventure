@@ -22,8 +22,14 @@ func press(code:Key):
 func test_camera():
 	for node in town.get_children():
 		expect(not (node is Sprite2D or node is CharacterBody2D),"no character sprite")
-	expect(town.SIZE==Vector2(5016,1882),"world dimensions")
-	expect(town.view.MAP.get_size()==town.SIZE,"native pixels")
+	expect(town.SIZE==Vector2(8360,2823),"world dimensions")
+	var covered:=0.
+	for i in town.view.AREAS.size():
+		var area:Rect2=town.view.AREAS[i]
+		expect(Rect2(Vector2.ZERO,town.SIZE).encloses(area),"area bounds")
+		for j in i: expect(not area.intersects(town.view.AREAS[j]),"no overlap")
+		covered+=area.get_area()
+	expect(covered==town.SIZE.x*town.SIZE.y,"15 blocks")
 	expect(town.cam.position.is_equal_approx(town.STREET),"old street")
 	var center:=root.get_visible_rect().size*.5
 	town.magnify(2.,center)
@@ -38,11 +44,13 @@ func test_camera():
 		var half:Vector2=center/town.cam.zoom
 		var low:Vector2=town.cam.position-half
 		var high:Vector2=town.cam.position+half
-		expect(low.x>=-.01 and low.y>=-.01 and high.x<=5016.01 and high.y<=1882.01,"pan limits")
+		expect(low.x>=-.01 and low.y>=-.01 and high.x<=8360.01 and high.y<=2823.01,"pan limits")
 	press(KEY_R)
 	expect(town.cam.position.is_equal_approx(town.SIZE*.5),"reset")
 	expect(is_equal_approx(town.cam.zoom.x,town.fit()),"fit")
 	expect(town.SIZE.x*town.fit() <= center.x*2.+.01 and town.SIZE.y*town.fit() <= center.y*2.+.01,"full width")
+	press(KEY_G)
+	expect(town.cam.position.is_equal_approx(town.view.PLAZA),"plaza shortcut")
 	press(KEY_F)
 	expect(town.cam.position.is_equal_approx(town.STREET),"return to street")
 	press(KEY_H)
@@ -170,6 +178,10 @@ func run():
 		root.size=Vector2i(1672,941)
 		root.content_scale_size=Vector2i(1672,941)
 		await picture("liujin",10.,0,town.STREET,1.,false)
+		await picture("plaza",10.,0,town.view.PLAZA,1.)
+		await picture("plaza-night",22.,1,town.view.PLAZA,1.)
+		await picture("quay",10.,0,Vector2(2508,1850),.66)
+		await picture("southern",10.,3,Vector2(5850,2352),1.)
 		await picture("wide",10.,0,town.SIZE*.5,0.)
 		await picture("night",22.,0,town.SIZE*.5,0.)
 		for i in 3:

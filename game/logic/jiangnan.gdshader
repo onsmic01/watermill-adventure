@@ -3,6 +3,9 @@ render_mode unshaded;
 uniform sampler2D lighting : filter_linear, repeat_disable;
 uniform sampler2D shade_map : filter_nearest, repeat_disable;
 uniform vec2 solar;
+uniform vec2 origin;
+uniform vec2 units;
+uniform vec2 map_size;
 uniform bool extend_west=false;
 uniform float phase;
 uniform float night;
@@ -76,7 +79,7 @@ vec3 daylight(vec3 base, vec2 p, vec2 pixel, float amount, float water, float gl
 }
 
 void fragment(){
-	vec2 p=floor(UV/TEXTURE_PIXEL_SIZE);
+	vec2 p=floor(origin+UV*units/TEXTURE_PIXEL_SIZE);
 	float alpha=1.;
 	vec2 sample_uv=UV;
 	if(extend_west && p.x<0.){
@@ -97,11 +100,12 @@ void fragment(){
 		sample_uv=vec2(u,y)*TEXTURE_PIXEL_SIZE;
 	}
 	vec3 base=texture(TEXTURE,sample_uv).rgb;
-	vec3 lamps=texture(lighting,sample_uv).rgb;
+	vec2 city_uv=(origin+sample_uv*units/TEXTURE_PIXEL_SIZE)/map_size;
+	vec3 lamps=texture(lighting,city_uv).rgb;
 	float sun=sky.z, rain=sky.x, fog=sky.y;
 	float drift=cloud(floor(p/3.)*vec2(.009,.030)+vec2(phase*.087,0.));
 	float soft=1.-.56*rain-.34*fog;
-	float side=morning ? 1.-UV.x : UV.x;
+	float side=morning ? 1.-city_uv.x : city_uv.x;
 	vec3 amber=morning ? vec3(1.,.64,.49) : vec3(1.,.47,.16);
 	vec3 day=base;
 	day*=mix(vec3(1.),vec3(.68,.80,.90),rain);
@@ -109,7 +113,7 @@ void fragment(){
 	day*=mix(vec3(1.),vec3(1.16,.94,.78),gold*soft);
 	vec3 moon=base*vec3(.23,.37,.57)+vec3(.012,.028,.065);
 	vec3 col=mix(day,moon,night);
-	col+=amber*gold*soft*(.21+.79*side)*(.045+.44*base.r)*(1.-UV.y*.60);
+	col+=amber*gold*soft*(.21+.79*side)*(.045+.44*base.r)*(1.-city_uv.y*.60);
 
 	// Keep every tile, mooring post and reflected silhouette fixed on the pixel grid.
 	float water=step(1565.,p.y)*step(p.y,1758.);
@@ -117,11 +121,14 @@ void fragment(){
 	water*=1.-step(2000.,p.x)*step(p.x,2410.)*step(p.y,1631.);
 	water*=1.-step(4480.,p.x)*step(p.x,4920.)*step(p.y,1620.);
 	water*=1.-step(1659.,p.y)*max(step(abs(p.x-1672.),285.),step(abs(p.x-3344.),170.));
+	water*=1.-step(5650.,p.x)*step(p.x,6030.);
+	water*=1.-step(6500.,p.x)*step(p.x,6870.)*step(p.y,1640.);
+	water*=1.-step(7850.,p.x)*step(p.x,8280.)*step(p.y,1640.);
 	vec2 q=floor(p/vec2(4.,2.));
 	float wave=sin(q.y*8.3+q.x*.32+phase*1.73+sin(q.x*.21-phase*.76));
 	float glint=step(.81,wave)*step(.48,hash(floor(q/vec2(6.,1.))));
 	if(sun>0. && solar.y>0.){
-		col=daylight(col,p,TEXTURE_PIXEL_SIZE,sun*(1.-night),water,glint);
+		col=daylight(col,p,1./map_size,sun*(1.-night),water,glint);
 	}
 	col+=vec3(.74,.91,.94)*water*(glint*.083+wave*.026)*(1.-.44*night);
 	// The original warm window pixels are emissive. Blue stone remains cool.

@@ -205,10 +205,12 @@ func tick(s,dt:float):
 	s.animate(s.stride>0.,dt)
 	var d:=path.sample(rel.x).y
 	var title:String="烟雨柳津" if in_town else road.region(d)+"   %d%%"%roundi(d/Path.LENGTH*100.)
+	if in_town and Rect2(5016,865,1540,615).has_point(city): title="金莲广场"
+	elif in_town and city.y>=1882: title="柳津南街"
 	banner.text="%s   ·   %s   %s"%[title,climate.clock_text(),climate.NAMES[climate.weather]]
 	var hint:="L 前往柳津    H 返回北林    WASD 接管    Shift 跑    T 天气    N 时辰"
 	if in_town:
-		hint="向西走回驿道    H 自动返程    向东沿河游览    石桥通南岸" if city.distance_to(ENTRY)<215 else "西口返回北林    WASD 行走    T 天气    N 时辰    空格 自动"
+		hint="向西走回驿道    H 自动返程    向东至金莲广场    石桥通南岸" if city.distance_to(ENTRY)<215 else "西口返回北林    WASD 行走    T 天气    N 时辰    空格 自动"
 	elif rel.x<106 and not auto_dir: hint="L 沿驿道前往烟雨柳津    向西走回北林    WASD 自由行走"
 	s.hint.text=notice if clock<until else hint
 	s.hint.size.x=s.hint.get_minimum_size().x+56

@@ -12,6 +12,16 @@ const SHAPE=[
 	Vector2(11880,-5150),Vector2(12560,-5530),Vector2(13450,-5600)]
 # 仅登记实体建筑的落地范围。染坊晒布、庭院花木和路边小物不参与碰撞。
 const BUILDINGS=[
+	# 东区书院月门、桂园池岸和茶市
+	Rect2(5016,0,920,707),Rect2(6090,0,938,707),Rect2(5936,0,154,343),
+	Rect2(7050,0,1296,380),Rect2(7330,381,966,338),
+	Rect2(6556,877,1790,460),
+	# 南街五条巷道对齐石板路
+	Rect2(0,2032,792,507),Rect2(878,2032,1600,507),
+	Rect2(2564,2032,780,507),Rect2(3344,2025,835,508),
+	Rect2(4266,2025,1550,508),Rect2(5898,2025,790,508),
+	Rect2(6688,2035,802,450),Rect2(7563,2035,783,262),
+	Rect2(7563,2297,270,167),Rect2(8140,2297,206,167),
 	Rect2(252,150,230,210),Rect2(469,270,250,162),Rect2(700,382,299,156),
 	Rect2(992,483,261,149),Rect2(1231,100,205,228),Rect2(1845,0,235,426),
 	Rect2(1750,463,325,214),Rect2(2290,0,535,420),Rect2(2840,126,353,316),
@@ -61,9 +71,9 @@ func sample(x:float)->Vector2:
 	return Vector2(lerpf(points[a].y,points[b].y,t),lerpf(miles[a],miles[b],t))
 
 func town_floor(p:Vector2)->bool:
-	if not Rect2(0,18,5002,1850).has_point(p): return false
+	if not Rect2(0,18,8346,2789).has_point(p): return false
 	if p.y>1480 and p.y<1768:
-		return p.x>=784 and p.x<=887
+		return (p.x>=784 and p.x<=887) or (p.x>=5780 and p.x<=5900)
 	for footprint in BUILDINGS:
 		if footprint.has_point(p): return false
 	if p.x<1520 and Geometry2D.is_point_in_polygon(p,garden_water):
