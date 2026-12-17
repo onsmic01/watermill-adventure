@@ -17,6 +17,9 @@ var previous_tip := 0.0
 var casts := 0
 var changed_wands := 0
 var missed_gems := 0
+var back_leaks := 0
+var rear_frames := 0
+var grip_frames := 0
 
 func _initialize():
 	run.call_deferred()
@@ -33,6 +36,7 @@ func run():
 	await RenderingServer.frame_post_draw
 	lab.command("slow")
 	lab.command("pause")
+	var side_changes = 0
 	for body in 2:
 		doll.set_body_type(body)
 		for mode in 4:
@@ -67,13 +71,50 @@ func run():
 							check_palm(lab,pic)
 						if mode==1 and v in [1,7] and doll.action=="draw":
 							check_arrow(lab,pic)
+						if mode==1 and v in [6,7]:
+							var grip = center(lab,"off")
+							grip_frames+=1
+							for delta in [Vector2i.ZERO,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+								var skin = pic.get_pixelv(grip+delta)
+								if skin.a<1 or skin.r<0.8 or skin.g<0.48 or skin.b<0.4:
+									lost_grips+=1
+						if mode==1 and v in [3,4,5] and doll.action=="draw":
+							rear_frames+=1
+							var origin = Vector2i(lab.ANCHOR+doll.sprite.get_bone_transform("body").origin)
+							for y in range(-29,-21):
+								for x in range(-6,5):
+									if pic.get_pixelv(origin+Vector2i(x,y)).to_rgba32() in [0xbc7a47ff,0xfff1ceff]:
+										back_leaks+=1
 						sheet.blit_rect(pic,Rect2i(0,0,128,112),Vector2i(frame*128,v*112))
 						if body==mode%2 and gait=="idle" and v==[2,1,0,6][mode] and frame==[9,12,13,10][mode]:
 							save(root.get_texture().get_image(),folder+"scene%d.png"%mode)
 						lab.step_pose()
+				if gait=="idle" and mode in [0,3]:
+					# Back edge of the east-facing tunic and the resting west sleeve.
+					for region in [Rect2i(55,2*112+51,8,15),Rect2i(63,6*112+51,9,15)]:
+						var rest = sheet.get_region(region).get_data()
+						for k in range(8,21):
+							var cut = Rect2i(region.position+Vector2i(128*k,0),region.size)
+							if sheet.get_region(cut).get_data()!=rest:
+								side_changes+=1
+					if mode==0:
+						# Mirror the west shoulder and sleeve, excluding the moving forearm.
+						var west = sheet.get_region(Rect2i(62,6*112+52,6,10))
+						west.flip_x()
+						for k in range(8,21):
+							var east = sheet.get_region(Rect2i(60+128*k,2*112+52,6,10))
+							if east.get_data()!=west.get_data():
+								side_changes+=1
 				var name = "%d-%d-%s.png"%[body,mode,gait]
 				save(sheet,folder+name)
-	var ok = missing+drift+leaks+lost_grips==0 and captures==28 and pixels==2520 and arrows==96 and seams==192
+	print("SIDE_CUT_TEST changed_regions=",side_changes)
+	var cape_ok = await check_cape(lab,folder)
+	var gear_ok = await check_gear(lab,folder)
+	var robe_ok = await check_robes(lab,folder)
+	print("REAR_DRAW_TEST frames=",rear_frames," leaks=",back_leaks," cape=",cape_ok)
+	var ok = side_changes==0 and missing+drift+leaks+lost_grips==0 and captures==28 and pixels==2520 and arrows==96 and seams==192
+	ok = ok and robe_ok and gear_ok and cape_ok and rear_frames==144 and back_leaks==0 and grip_frames==276
+	print("BOW_GRIP_TEST west_sw=",grip_frames," covered=",lost_grips)
 	ok = ok and south_cuts==156 and short_cuts==0 and reversed==0
 	ok = ok and casts==384 and changed_wands==0 and missed_gems==0
 	print("WAND_TEST casts=",casts," changed_models=",changed_wands," missing_south_gems=",missed_gems)
@@ -82,6 +123,97 @@ func run():
 	print("FRAME_TEST ",ok," samples=",2*4*3*8*23," palm_pixels=",pixels,
 		" missing=",missing," diagonal_shots=",arrows," drift=",drift)
 	quit(int(not ok))
+
+func check_robes(lab,folder):
+	var doll = lab.doll
+	doll.equip_part("cape","none")
+	doll.equip_part("hat","none")
+	doll.equip_part("coat","robe")
+	var ok = true
+	var count = 0
+	for body in 2:
+		doll.set_body_type(body)
+		for mode in 4:
+			lab.select_mode(mode)
+			var sheet = Image.create(128*9,112*16,false,Image.FORMAT_RGBA8)
+			for v in 8:
+				lab.face(v)
+				doll.stop_action()
+				doll.phase = 0
+				doll.play_action("idle")
+				for k in 9:
+					if k==1: lab.command("guard" if mode==3 else "sequence")
+					var before = doll.last_tracks[3]
+					var main = doll.get_grip_transform()
+					var off = doll.get_grip_transform("off")
+					for variant in 2:
+						await RenderingServer.frame_post_draw
+						var pic = lab.canvas.get_texture().get_image()
+						sheet.blit_rect(pic,Rect2i(0,0,128,112),Vector2i(k*128,(v*2+variant)*112))
+						count+=1
+						lab.command("robe")
+						if main!=doll.get_grip_transform() or off!=doll.get_grip_transform("off") or before!=doll.last_tracks[3]: ok=false
+					if k: lab.step_pose()
+			if sheet.save_png(folder+"robe-%d-%d.png"%[body,mode])!=OK: ok=false
+	print("ROBE_COMPARE frames=",count," stable=",ok)
+	return ok and count==1152
+
+func check_gear(lab,folder):
+	var doll = lab.doll
+	doll.equip_part("cape","none")
+	var count = 0
+	var ok = true
+	for body in 2:
+		doll.set_body_type(body)
+		for mode in [1,3]:
+			lab.select_mode(mode)
+			var outfit = "ranger" if mode==1 else "steel"
+			doll.equip_part("coat",outfit)
+			doll.equip_part("hat",outfit)
+			var sheet = Image.create(128*8,112*8,false,Image.FORMAT_RGBA8)
+			for view in 8:
+				lab.face(view)
+				doll.phase = 0
+				doll.play_action("idle")
+				lab.command("guard")
+				for k in 8:
+					await RenderingServer.frame_post_draw
+					var pic = lab.canvas.get_texture().get_image()
+					if doll.tick!=k or doll.action!=("draw" if mode==1 else "brace"): ok=false
+					sheet.blit_rect(pic,Rect2i(0,0,128,112),Vector2i(k*128,view*112))
+					count+=1
+					lab.step_pose()
+			if sheet.save_png(folder+"gear-%d-%d.png"%[body,mode])!=OK: ok=false
+	print("GEAR_CAPTURE frames=",count," ok=",ok)
+	return ok and count==256
+
+func check_cape(lab,folder):
+	var sheet = Image.create(128*8,112*4,false,Image.FORMAT_RGBA8)
+	var doll = lab.doll
+	lab.select_mode(0)
+	doll.equip_part("cape","ruby")
+	var ok = true
+	for row in 4:
+		doll.set_body_type(row/2)
+		lab.face(2 if row%2==0 else 6)
+		doll.stop_action()
+		doll.phase = 0
+		doll.play_action("run")
+		for k in 8:
+			await RenderingServer.frame_post_draw
+			var pic = lab.canvas.get_texture().get_image()
+			sheet.blit_rect(pic,Rect2i(0,0,128,112),Vector2i(k*128,row*112))
+			var visible = 0
+			for y in range(50,77):
+				var width = 0
+				for x in range(40,88):
+					if pic.get_pixel(x,y).to_rgba32() in [0x47273eff,0x8f3854ff,0xba4755ff]:
+						width+=1
+				if width>3: ok=false
+				if width>0: visible+=1
+			if visible<10: ok=false
+			lab.step_pose()
+	return sheet.save_png(folder+"cape.png")==OK and ok
 
 func save(image,path):
 	if image.save_png(path)==OK:

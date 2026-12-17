@@ -1,6 +1,7 @@
 // Check the files Godot will load, independently of the pose generator.
 const fs=require('fs'),assert=require('node:assert/strict')
 const {PNG}=require('./bone_lib.cjs')
+const {isFabric}=require('./sleeves.cjs')
 const doc=JSON.parse(fs.readFileSync('lab/traveler.obone'))
 const {bones,slots,skins}=doc.skeleton
 assert.equal(doc.textureFilter,'nearest')
@@ -41,6 +42,11 @@ for(const a of doc.animations){
     const joint=[pose['fore_'+hand+'.x'],-pose['fore_'+hand+'.y']]
     const palm=[joint[0]+pose['palm_'+hand+'.x'],joint[1]-pose['palm_'+hand+'.y']]
     const whole='slot_arm_'+(hand==='main'?'front':'back')
+    if(hand==='main' && /^pose_(m_)?(draw|aim)_6_/.test(a.id)){
+      for(const slot of [whole,'slot_upper_main','slot_fore_main','slot_palm_main'])
+        assert.equal(pose[slot+'.attachment'],null,'West draw hand visible')
+      continue
+    }
     const selected=pose[whole+'.attachment']?[[whole,[0,0]]]:
       [['slot_upper_'+hand,[0,0]],['slot_fore_'+hand,joint],['slot_palm_'+hand,palm]]
     for(const skin of skins){
@@ -51,6 +57,8 @@ for(const a of doc.animations){
         const p=images.get(tex)
         for(let y=0;y<32;y++)for(let x=0;x<32;x++){
           const rgba=p.data.readUInt32BE((y*32+x)*4)
+          if(id.startsWith('slot_fore_')||id.startsWith('slot_palm_'))
+            assert(!isFabric(rgba),'Fabric in shared '+id+' '+a.id)
           if((rgba&255)&&rgba!==0x512e39ff) interior.add((y-16+dy)*64+x-16+dx)
         }
       }
@@ -72,12 +80,32 @@ const keys=new Map(doc.animations.map(a=>[a.id,Object.fromEntries(
 const point=(p,id)=>[p[id+'.x'],-p[id+'.y']]
 const plus=(a,b)=>a.map((x,i)=>x+b[i])
 const mul=(p,n)=>p.map(x=>x*n)
+for(let m=0;m<2;m++) for(let d=0;d<5;d++) for(const style of ['steel','ranger']){
+  const hat=images.get(keys.get('hat_'+m+'_'+style+'_'+d)['slot_hat.attachment'])
+  assert(hat.data.subarray(0,48*18*4).some((v,i)=>i%4===3&&v),'Missing headwear')
+  assert(!hat.data.subarray(48*18*4).some((v,i)=>i%4===3&&v),'Headwear below brow')
+}
 const delta=(a,b)=>plus(a,mul(b,-1))
 const cross=(a,b)=>a[0]*b[1]-a[1]*b[0]
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]
+// Body and wardrobe are independent of the arm clips. Check their actual
+// combined alpha bounds, including the cloth underneath the removable coat.
+const torso=images.get(keys.get('base_0_2')['slot_torso.attachment'])
+for(let coat=0;coat<4;coat++){
+  const outfit=images.get(keys.get('coat_0_'+coat+'_2')['slot_outfit.attachment'])
+  for(let y=35;y<=49;y++){
+    const columns=Array.from({length:48},(_,x)=>x).filter(x=>
+      [torso,outfit].some(p=>p.data[4*(48*y+x)+3]))
+    assert.equal(columns.length,y<39||y>=45?13:11,'Female profile '+[coat,y])
+    assert.equal(columns.at(-1),y>=45?26:25,'Back edge '+[coat,y])
+    if(y<39)assert.equal(columns[0],13,'Original chest contour')
+  }
+}
+for(const [id,pose] of keys) if(/^(pose_|brace_|block_|carry_)/.test(id))
+  assert(!Object.keys(pose).some(k=>/^(body|slot_torso|slot_outfit)\./.test(k)),id+' moves torso')
 let bows=0, bends=0
 for(let v=0;v<8;v++){
-  const view=keys.get('view_'+v+'_0')
+  let view=keys.get('view_'+v+'_0')
   const dir=[[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]][Math.min(v,8-v)]
   const pose=(name,k=0)=>keys.get('pose_'+name+'_'+v+'_'+k)
   const hand=(p,s)=>plus(point(view,'shoulder_'+s),plus(point(p,'fore_'+s),point(p,'palm_'+s)))
@@ -86,7 +114,7 @@ for(let v=0;v<8;v++){
     const [x,y]=delta(hand(rest,s),point(view,'shoulder_'+s))
     assert(Math.abs(x)<=1&&y>=10,'Splayed '+s)
   }
-  for(const [name,n] of Object.entries({idle:1,hold:1,walk:8,run:8,slash:4,return:4,finish:5,cast:8})){
+  for(const [name,n] of Object.entries({idle:1,hold:1,walk:8,run:8,jump:8,slash:4,return:4,finish:5,cast:8})){
     for(let k=0;k<n;k++){
       const p=pose(name,k), upper=point(p,'fore_main'), fore=point(p,'palm_main')
       if(v!==0&&v!==4) {
@@ -105,11 +133,31 @@ for(let v=0;v<8;v++){
     const y=[0,1,2].map(k=>hand(pose('slash',k),'main')[1])
     assert(y[2]>y[1] && y[2]>y[0],'Downstroke '+v)
   }
+  view=keys.get('view_'+v+'_2')
   let last=0
   for(let k=0;k<8;k++){
     const p=pose('draw',k), bow=hand(p,'off')
     const nock=delta(hand(p,'main'),bow)
-    assert.deepEqual(bow,hand(pose('aim'),'off'),'Bow drift '+v)
+    if(v===3) assert(bow[0]<=-12,'NE bow too close')
+    if(v===7) assert(bow[0]<=-10,'SW hand hidden')
+    if(v===6){
+      const order=view['skeleton.order']
+      assert(order.indexOf('slot_palm_main')<order.indexOf('slot_fore_off'),'West arm crossing')
+      assert(order.indexOf('slot_palm_off')>order.indexOf('slot_string'),'West grip')
+    }
+    if(v===7){
+      // Signed elbow distance from the shoulder-to-grip line, in sprite pixels.
+      const upper=point(p,'fore_off'), fore=point(p,'palm_off')
+      const bend=cross(upper,fore)/Math.hypot(...plus(upper,fore))
+      assert(bend>=1 && bend<=2,'SW bow elbow '+[k,bend])
+    }
+    const ready=hand(pose('aim'),'off')
+    const raised=hand(pose('draw',2),'off')
+    assert.equal(ready[1]-raised[1],2,'Missing lift '+v)
+    assert(Math.abs(ready[0]-raised[0])<=1)
+    if(k===1) assert(bow[1]===raised[1]+1 && Math.abs(bow[0]-raised[0])<=1)
+    else assert.deepEqual(bow,k===0||k===7?ready:raised,'Bow drift '+v)
+    if(k===5) assert(dot(dir,delta(hand(p,'main'),hand(pose('draw',4),'main')))<0,'Release '+v)
     if(k<=4){
       assert(cross(dir,nock)===0 && dot(dir,nock)<0,'Off axis '+[v,k])
       const reach=Math.hypot(...nock)
@@ -141,7 +189,7 @@ const south=JSON.parse(fs.readFileSync('lab/south.json'))
 for(const [action,ticks] of Object.entries(south)){
   for(const [k,suffix] of ticks.entries()){
     const angle=-keys.get('pose_'+action+'_0_'+k)['angle_main.rotation']
-    if(!['idle','walk','run','hold','guard'].includes(action)){
+    if(!['idle','walk','run','jump','hold','guard'].includes(action)){
       assert.equal(suffix,'','Weapon changed mid-action '+action+' '+k)
       continue
     }
@@ -183,3 +231,22 @@ for(const id of ['sword','wand']){
   assert(extents[0]<extents[1] && extents[1]<extents[2],id+' perspective')
   console.log('PROJECTION_TEST',id,...extents)
 }
+
+// A static sleeve must never remain outside the torso when the arm lifts.
+for(let d=0;d<5;d++) for(let m=0;m<2;m++) for(let dye=0;dye<2;dye++){
+  const p=images.get(keys.get('coat_'+m+'_'+dye+'_'+d)['slot_outfit.attachment'])
+  const [lo,hi]=[[17,30],[16,29],[13,28],[16,29],[17,30]][d]
+  for(let y=29;y<(m?46:50);y++) for(let x=0;x<48;x++)
+    if(x<lo||x>hi) assert.equal(p.data[4*(48*y+x)+3],0,'Sleeve remnant '+[m,d,x,y])
+}
+for(let v=0;v<8;v++)for(let k=0;k<8;k++){
+  const step=(mode,t)=>keys.get('step_'+v+'_'+mode+'_'+t)
+  const run=step('run',k),jump=step('jump',k)
+  assert.deepEqual(point(run,'leg_a'),point(step('run',(k+4)%8),'leg_b'))
+  assert.equal(run['leg_a.y']>0&&run['leg_b.y']>0,k%4===3)
+  for(const leg of ['leg_a','leg_b']){
+    assert.equal(jump[leg+'.y']>0,k>=1&&k<=5)
+    if(k===7)assert.deepEqual(point(jump,leg),point(step('idle',0),leg))
+  }
+}
+console.log('SLEEVE_GAIT_TEST true outfits=20 steps=64')

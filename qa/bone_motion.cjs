@@ -51,17 +51,44 @@ function angles(view,d,i,out,action,k) {
     return [a,b,tool]
   }
   if(i && (action==='hold'||action==='guard')) {
+    // NE: leave the shield rim visible beyond the far shoulder.
+    if(view===3) return action==='hold'?[90,177,0]:[52,205,-8]
     if(view===6 && action==='guard') return [64,166,0]
     if(action==='guard') return [[72,123,0],[94,169,0],[83,164,0],[149,209,0],[242,311,0]][d]
     return [[71,116,0],[93,149,0],[102,184,0],[159,203,0],[254,304,0]][d]
   }
-  const run=action==='run'
-  const swing=run||action==='walk' ? Math.sin(k*Math.PI/4)*(run?32:18)*(i?-1:1) : 0
+  if(i && action==='brace'){
+    const rest=angles(view,d,i,out,'hold',0)
+    const block=[
+      [124,196,8],[115,204,-8],[125,205,-9],[52,205,-8],
+      [215,259,-7],[138,218,-7],[117,205,-9],[124,203,-7]
+    ][view]
+    const t=[0,.38,.8,1,1,.84,.45,0][k]
+    return rest.map((a,n)=>a+(block[n]-a)*t)
+  }
   const rest=[135,155,165,193,18][d]
+  if(action==='jump'){
+    const lift=[0,14,35,47,40,23,6,0][k]
+    if(profile) {
+      const base=view===6&&!i?126:88
+      return [base+lift*(i?-.65:1),base+45+lift*(i?-.45:1),rest+lift*.45]
+    }
+    return [90-out*(10+lift),90+out*(10-lift),rest+lift*.16]
+  }
+  if(action==='run'){
+    const t=(k+(i?4:0))%8
+    const drive=[-1,-.6,.12,.78,1,.6,-.12,-.78][t]
+    if(profile){
+      const base=view===6&&!i?109:83
+      return [base+drive*26,base+62+drive*19,rest+drive*10]
+    }
+    return [90-out*(15+drive*6),90+out*(25+drive*22),rest+drive*7]
+  }
+  const swing=action==='walk'?Math.sin(k*Math.PI/4)*18*(i?-1:1):0
   if(profile) {
     if(view===6 && !i) return [126+swing*.18,161+swing*.25,rest+swing*.35]
     const lift=i ? 0 : d===2?9:5
-    return [81+lift+swing,116+lift+(run?20:0)+swing,rest+swing*.35]
+    return [81+lift+swing,116+lift+swing,rest+swing*.35]
   }
   // Keep the elbow just outside the seam, relaxed wrists close to the side.
   return [90-10*out+swing*.32,90+10*out+swing*.45,rest+swing*.45]
@@ -74,20 +101,43 @@ const lanes = [
   [[0,8],[-3,5], [[4,3,5],[6,4,5],[8,4,4],[10,5,3]]],
   [[-10,10],[0,6], [[6,-5,3],[7,-5,4],[9,-4,5],[11,-4,4]]],
   [[-15,0],[-6,2], [[4,-5,3],[6,-4,4],[8,-3,5],[10,-3,5]]],
-  [[-4,-3],[-6,0], [[3,3,5],[4,4,5],[5,4,5],[7,5,4]]],
+  [[-13,-2],[-6,0], [[3,3,5],[4,4,5],[5,4,4],[7,5,2]]],
   [[0,-8],[5,-3], [[4,-3,-5],[6,-4,-5],[8,-4,-4],[10,-5,-3]]],
   [[-10,-10],[0,-6], [[6,-6,-1],[7,-6,1],[9,-5,3],[11,-3,5]]],
-  [[-12,4],[-5,3], [[4,-6,-1],[6,-6,1],[8,-5,3],[10,-4,5]]],
-  [[-4,5],[-6,2], [[3,2,6],[4,3,5],[5,4,4],[7,6,1]]]
+  [[-14,0],[-5,2], [[4,-5,-2],[6,-5,-4],[8,-4,-5],[9,-4,-5]]],
+  [[-11,5],[-5,4], [[3,6,1],[4,5,-3],[6,1,-6],[8,2,-6]]]
+]
+// Lower both grips together at rest and on recovery. Per-view integer
+// elbow positions keep the two rigid arm segments within rounding error.
+const ready = [
+  [1,[3,5],[-4,5]], [1,[-5,3],[-1,6]], [0,[-5,3],[-6,2]], [1,[3,5],[-5,2]],
+  [0,[-3,-5],[5,-2]], [0,[-6,-1],[2,-6]], [1,[-5,-2],[-4,4]], [1,[6,1],[-4,5]]
+]
+// Intermediate rise, then a short release follow-through on the free hand.
+const rise = [
+  [0,[3,5],[-4,5]], [0,[-5,4],[0,6]], [0,[-4,4],[-6,2]], [1,[4,5],[-6,2]],
+  [0,[-4,-5],[5,-3]], [0,[-6,1],[1,-6]], [1,[-5,-4],[-5,3]], [1,[5,-3],[-4,5]]
+]
+const recoil = [
+  [5,2,0,-1],[-4,4,2,-1],[-3,5,1,0],[5,2,1,1],
+  [-5,-2,0,1],[-2,6,1,1],[-4,-5,1,0],[2,-6,1,-1]
 ]
 function solve(view,d,i,shoulder,action,k) {
   const split=action==='draw'||action==='aim'
   if(split) {
     const [center,hold,keys]=lanes[view]
-    const [length,x,y]=keys[[0,1,2,3,3,3,2,1][k]]
+    const [length,x,y]=keys[[0,1,2,3,3,3,2,0][k]]
     const [dx,dy]=[[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]][d]
-    const target=i?center:sub(center,[dx*length,dy*length])
-    return {j:i?hold:[x,y],h:sub(target,[shoulder[0],0]),rot:i?90+45*d:0}
+    const low=k===0||k===7
+    const stage=low?ready[view]:k===1?rise[view]:null
+    const origin=stage?add(center,[stage[0],low?2:1]):center
+    const target=i?origin:sub(origin,[dx*length,dy*length])
+    const h=sub(target,[shoulder[0],shoulder[1]+28])
+    if(!i && k===5){
+      const [a,b,u,v]=recoil[view]
+      return {j:[a,b],h:add(h,[u,v]),rot:0}
+    }
+    return {j:stage?stage[1+i]:i?hold:[x,y],h,rot:i?90+45*d:0}
   }
   const [upper,fore,rot]=angles(view,d,i,Math.sign(shoulder[0]),action,k)
   const j=bone(upper,6)

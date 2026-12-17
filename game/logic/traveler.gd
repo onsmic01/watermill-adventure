@@ -37,7 +37,12 @@ var last_pose:=0
 var facing_now:=1
 var state_seq:=0
 
+var weapon=0
+var library_cast=false
+@onready var doll=preload("res://CharacterPaperDoll.gd").new()
+
 func _ready():
+	add_child(doll)
 	texture=ImageTexture.create_from_image(art.img)
 	centered=true
 	offset=Vector2(0,-32)
@@ -48,6 +53,8 @@ func _ready():
 	material=sharp
 
 func reset():
+	weapon=0
+	library_cast=false
 	state=""
 	age=0.
 	clock=0.
@@ -85,6 +92,7 @@ func is_busy()->bool:
 	return state in COMBO or state=="dash" or state=="cast"
 
 func play(action:String,dir:int):
+	library_cast=false
 	state=action
 	state_seq+=1
 	age=0.
@@ -119,7 +127,7 @@ func tick(dt:float,dir:int):
 	if combo_window==0: combo_index=0
 	if state=="" or state=="sit": return
 	if state in COMBO and age>=LENGTH[state]*.38 and age-dt<LENGTH[state]*.38: burst=true
-	if state=="cast" and age>=.34 and age-dt<.34: cast_ready=true
+	if not library_cast and state=="cast" and age>=.34 and age-dt<.34: cast_ready=true
 	if age<LENGTH[state]: return
 	if next_hit and state in COMBO: play(COMBO[combo_index],dir)
 	else: play("",dir)
@@ -158,6 +166,23 @@ func draw_pose(dir:int,cycle:float,motion:float,dt:=0.,sprint:=false,walking:=fa
 	if is_busy(): flip_h=locked_flip
 	var blink:=0 if blink_in>.18 else (2 if blink_in<.142 and blink_in>.046 else 1)
 	art.west=flip_h
+	# R19 owns locomotion and weapon poses. Preserve custom dye and accessory layers.
+	doll.visible=(state=="" or state in COMBO or state in ["cast","dash"]) and (not stowed or state!="") and not art.hit and (weapon!=0 or (art.finery==0 and art.hair_color in [0,2] and art.cloth_color in [0,2]))
+	self_modulate.a=0.0 if doll.visible else 1.0
+	if doll.visible:
+		doll.body=art.model
+		doll.view=posmod(-facing_now,8) if flip_h else facing_now
+		doll.parts.hair="lilac" if art.hair_color==2 else "natural"
+		doll.parts.coat="forest" if art.cloth_color==2 else "linen"
+		var bow=weapon==1 and state!="cast"
+		doll.parts.main="wand" if state=="cast" or weapon==3 else ("none" if bow else "sword")
+		doll.parts.off="bow" if bow else ("shield" if weapon==2 and state!="cast" else "none")
+		doll.gait=("run" if sprint else "walk") if walking else "idle"
+		doll.phase=fposmod(doll.phase+dt*(1.25 if sprint else 1.0),0.8)
+		doll.action="jump" if state=="dash" else state
+		if bow and state in COMBO:doll.action="draw"
+		doll.elapsed=ratio()*doll.DURATIONS.get(doll.action,0.)
+		doll.apply_pose()
 	var frame:=hash([facing_now,flip_h,art.model,int(clock*24.),int(cycle*10.),snappedf(motion,.05),snappedf(run,.05),state,art.swing_frame(ratio()) if state in COMBO else int(ratio()*23.),blink,stowed,art.hit,art.hair_color,art.cloth_color,art.finery])
 	if frame==last_pose: return
 	last_pose=frame

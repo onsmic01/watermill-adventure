@@ -40,7 +40,8 @@ func update(scene,dt:float):
 	var center:Vector2=scene.hero.position-Vector2(0,24)
 	if s.burst:
 		s.burst=false
-		scene.battle.strike(s)
+		if s.weapon==1:scene.spells.shoot()
+		else:scene.battle.strike(s)
 		shimmer(center+s.aim*53,6)
 		scene.sounds.play_fx("swoosh",.83 if s.state=="finish" else 1.07,-6.)
 	if s.cast_ready:

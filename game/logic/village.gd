@@ -74,6 +74,8 @@ var marker_color:=Color.WHITE
 var pointer:Vector2
 var has_pointer:=false
 
+var spells=preload("res://magic/world.gd").new()
+
 func _ready():
 	# 仅在组装场景时接入武器，保持人物骨架、动作和原始图层独立。
 	sprite.art=preload("res://logic/equipped_art.gd").new()
@@ -124,10 +126,11 @@ func _ready():
 	$Overlay.add_child(menu)
 	var help=badge(menu,Vector2(350,88),Vector2(580,548),21)
 	help.vertical_alignment=VERTICAL_ALIGNMENT_TOP
-	help.text="\n水车村  /  旅人图鉴     v0.8.5\n\n向西出村挑战史莱姆   ·   Q 冻结后挥剑可碎冰\nWASD 移动   ·   Shift 奔跑   ·   空格 闪避\n右键行走   ·   左键交互或挥剑   ·   Q 冰晶\nL 柳津   ·   N 矿井   ·   E 晶潮靴   ·   G 交互   ·   Tab 地图\nB 行囊   ·   I 遗物   ·   J 公会   ·   K 天赋   ·   Z 收剑"
+	help.text="\n水车村  /  旅人图鉴     v1.0\n\nP 魔法手册   ·   1–8 施法   ·   鼠标瞄准\nWASD 移动   ·   Shift 奔跑   ·   空格 闪避\n右键行走   ·   左键交互或挥剑   ·   Q 冰晶\nL 柳津   ·   N 矿井   ·   E 晶潮靴   ·   G 交互   ·   Tab 地图\nB 行囊   ·   I 遗物   ·   J 公会   ·   K 天赋   ·   Y 换武器"
 	save_status=badge(menu,Vector2(375,356),Vector2(530,54),17)
 	action_button(menu,"保存    F5",Vector2(395,566),Vector2(238,48),save_journey.bind(false))
 	action_button(menu,"读取    F9",Vector2(647,566),Vector2(238,48),save_journey.bind(true))
+	if "--pixel-check" in OS.get_cmdline_user_args(): journal.folder="user://qa-pixel/"+str(OS.get_process_id())
 	if "--check-village" in OS.get_cmdline_user_args(): journal.folder="user://qa-trips/"+str(OS.get_process_id())+"-"+str(Time.get_ticks_usec())
 	action_button(menu,"继续探索    Esc",Vector2(395,436),Vector2(490,52),toggle_menu)
 	action_button(menu,"创建世界    R",Vector2(395,501),Vector2(238,52),choose_world)
@@ -142,15 +145,18 @@ func _ready():
 	$Overlay.add_child(creator)
 	var title=badge(creator,Vector2(318,160),Vector2(644,400),26)
 	title.vertical_alignment=VERTICAL_ALIGNMENT_TOP
-	title.text="\n创建世界   ·   水车村"
+	title.text="\n水车村   ·   像素版 1.0"
 	choice_note=badge(creator,Vector2(363,249),Vector2(554,58),17)
 	action_button(creator,"仅传送塔",Vector2(365,337),Vector2(265,64),start_world.bind(false))
 	action_button(creator,"自由传送",Vector2(650,337),Vector2(265,64),start_world.bind(true))
 	action_button(creator,"返回",Vector2(365,447),Vector2(550,55),back_from_choice)
 	choice_back=creator.get_child(-1)
+	add_child(spells)
 	restart()
 	if "--check-village" in OS.get_cmdline_user_args():
 		verify.call_deferred()
+	elif "--pixel-check" in OS.get_cmdline_user_args():
+		preload("res://logic/pixel_check.gd").run.call_deferred(self)
 	elif "--liujin-road" in OS.get_cmdline_user_args():
 		goto_point(Trip.Path.GATE,ROAD)
 	else:
@@ -239,6 +245,10 @@ func badge(parent:Node,at:Vector2,box:Vector2,px:int)->Label:
 	return label
 
 func restart():
+	spells.clear_field()
+	spells.previous_zone=0
+	spells.last_pos=START
+	spells.cooldown.fill(0.0)
 	creator.hide()
 	towers.free=false
 	trip.leave(self)
@@ -304,6 +314,7 @@ func _unhandled_input(e):
 	if atlas.visible:
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_TAB,KEY_ESCAPE]: atlas.close()
 		return
+	if not paused and not bag.visible and battle.down<=0 and spells.handle(e): return
 	if trip.active and not paused:
 		if not (e is InputEventKey and e.keycode in [KEY_TAB,KEY_ESCAPE,KEY_F5,KEY_F9,KEY_M]):
 			trip.input(self,e)
@@ -402,7 +413,10 @@ func _unhandled_input(e):
 			else:
 				cancel_trip()
 				if not sprite.is_busy(): face(world-hero.position+Vector2(0,34))
-				sprite.attack(facing)
+				if sprite.weapon==3:cast_ice(sprite.aim)
+				elif sprite.weapon==1:
+					if not sprite.is_busy():sprite.play("finish",facing)
+				else:sprite.attack(facing)
 
 func mark(p:Vector2,tint:Color):
 	marker=p
@@ -573,7 +587,8 @@ func follow(delta:float):
 	cam.force_update_scroll()
 
 func _process(elapsed:float):
-	if paused or bag.visible or atlas.visible: return
+	spells.layer.visible=not (paused or bag.visible or atlas.visible or doorway.active)
+	if paused or bag.visible or atlas.visible or spells.book: return
 	var delta:=minf(elapsed,.065)
 	time+=delta
 	# 所有地图和过门动画只在这里推进一次时辰。手动跳到目标时辰后继续流逝。
@@ -585,6 +600,7 @@ func _process(elapsed:float):
 	walk=false
 	if trip.active:
 		trip.tick(self,delta)
+		spells.step_world(delta)
 		return
 	if battle.down<=0.: control(delta)
 	if trip.active or doorway.active: return
@@ -602,6 +618,7 @@ func _process(elapsed:float):
 	sprite.tick(delta,facing)
 	flourishes.update(self,delta)
 	battle.update(delta)
+	spells.step_world(delta)
 	mine.tick(delta)
 	beacons.update(delta)
 	vitals.queue_redraw()

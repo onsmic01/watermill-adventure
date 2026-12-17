@@ -126,6 +126,7 @@ func hurt(amount:int,source:Vector2)->bool:
 		guard=.23
 		return false
 	scene.cancel_trip()
+	if scene.sprite.weapon==2 and scene.sprite.aim.dot(scene.hero.position.direction_to(source))>0.3:amount=maxi(1,roundi(amount*0.65))
 	health=maxi(0,health-amount)
 	rest=0.
 	guard=.85

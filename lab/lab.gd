@@ -3,7 +3,9 @@ const Doll = preload("res://CharacterPaperDoll.gd")
 const SOURCE = preload("res://reference.png")
 const DIRS = ["南","东南","东","东北","北","西北","西","西南"]
 const MODES = ["单手剑","弓箭","魔杖","剑盾"]
-const NAMES = {"idle":"待机","walk":"行走","run":"奔跑","slash":"挥击","return":"回锋","finish":"收势","draw":"拉弓","cast":"施法"}
+const NAMES = {"idle":"待机","walk":"行走","run":"奔跑","jump":"跳跃","slash":"挥击","return":"回锋","finish":"收势","draw":"拉弓","cast":"施法","brace":"举盾格挡"}
+const COAT_NAMES = ["旅人","林卫","游侠皮甲","银鳞甲","宽袖 A","随动 B"]
+const HAT_NAMES = ["无","翠羽带","翼冠"]
 const PAPER = Color("f6eed6")
 const TEAL = Color("86e1c1")
 const GOLD = Color("f9ca79")
@@ -23,6 +25,7 @@ var mode := 0
 var buttons := {}
 var pointer := Vector2.ZERO
 var capture := false
+var holding_guard := false
 var response := 0
 var request_time := 0
 var frame_ms := 0.0
@@ -40,6 +43,7 @@ func _ready():
 	add_child(canvas)
 	canvas.add_child(doll)
 	doll.position = ANCHOR
+	face(1)
 	RenderingServer.frame_post_draw.connect(after_draw)
 	var args := OS.get_cmdline_user_args()
 	if "--smoke" in args:
@@ -57,6 +61,7 @@ func after_draw():
 		request_time = 0
 
 func select_mode(index: int):
+	if mode != index and doll.action != "jump": doll.stop_action()
 	mode = index
 	doll.equip_part("off","none")
 	doll.equip_part("main",["sword","none","wand","sword"][index])
@@ -80,7 +85,16 @@ func command(id: String):
 	match id:
 		"body": doll.set_body_type(1-doll.body)
 		"hair": doll.set_dye("hair","lilac" if doll.parts.hair=="natural" else "natural")
-		"coat": doll.set_dye("coat","forest" if doll.parts.coat=="linen" else "linen")
+		"coat": doll.equip_part("coat",Doll.COATS[(Doll.COATS.find(doll.parts.coat)+1)%Doll.COATS.size()])
+		"robe": doll.equip_part("coat","robe_fit" if doll.parts.coat=="robe" else "robe")
+		"hat": doll.equip_part("hat",Doll.HATS[(Doll.HATS.find(doll.parts.hat)+1)%Doll.HATS.size()])
+		"set":
+			var next := (Doll.HATS.find(doll.parts.coat)+1)%3 if doll.parts.coat in ["ranger","steel"] else 1
+			doll.equip_part("coat",["linen","ranger","steel"][next])
+			doll.equip_part("hat",Doll.HATS[next])
+		"guard":
+			if mode==3: doll.play_action("brace")
+			elif mode==1: doll.play_sequence()
 		"cape": doll.equip_part("cape","ruby" if doll.parts.cape=="none" else "none")
 		"main","off": doll.set_part_visible(id,not doll.shown[id])
 		"pause": paused = not paused
@@ -92,6 +106,8 @@ func command(id: String):
 			canvas.snap_2d_vertices_to_pixel = double_snap
 		"minus": zoom = maxi(2,zoom-1)
 		"plus": zoom = mini(6,zoom+1)
+		"jump": doll.play_action("jump")
+		"sequence": doll.play_sequence()
 		"attack": attack()
 		"reset": get_tree().reload_current_scene()
 		_:
@@ -101,6 +117,8 @@ func command(id: String):
 
 func _input(event):
 	if capture: return
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+		holding_guard = event.pressed and buttons.has("guard") and buttons.guard.has_point(event.position)
 	if event is InputEventMouseMotion:
 		pointer = event.position
 	if event is InputEventMouseButton and event.pressed:
@@ -114,6 +132,12 @@ func _input(event):
 			if STAGE.has_point(event.position): attack()
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_F: command("sequence")
+			KEY_G: command("guard")
+			KEY_H: command("hat")
+			KEY_C: command("coat")
+			KEY_V: command("robe")
+			KEY_J: command("jump")
 			KEY_SPACE: command("pause")
 			KEY_PERIOD: command("step")
 			KEY_R: command("reset")
@@ -139,7 +163,7 @@ func _process(delta):
 func advance_motion(delta: float,dir: Vector2,running: bool):
 	var dt := delta*(0.25 if slow else 1.0)
 	offset += dir*dt*(185 if running else 100)
-	doll.advance(dt)
+	doll.advance(dt,(Input.is_key_pressed(KEY_G) or holding_guard) and not capture)
 
 func foot() -> Vector2:
 	var room = Vector2(410-zoom*54,maxi(0,214-zoom*39))
@@ -161,7 +185,7 @@ func _draw():
 	buttons.clear()
 	draw_rect(Rect2(0,0,1280,720),INK)
 	draw_rect(Rect2(30,29,5,33),GOLD)
-	label(51,55,"水车村   /   旅人试装间",26)
+	label(51,55,"水车村   /   动作实验室   R19",26)
 	label(565,53,"OPENBONE    ·    48 × 64    /    "+DIRS[doll.view]+"    /    "+str(zoom)+"×",16,TEAL)
 	draw_rect(STAGE,Color("1b3339"))
 	for i in range(40,868,24):
@@ -174,7 +198,9 @@ func _draw():
 	draw_texture_rect(canvas.get_texture(),Rect2(pos-ANCHOR*zoom,Vector2(canvas.size)*zoom),false)
 	if debug: draw_bones(pos)
 	label(50,124,MODES[mode]+"     /     "+NAMES[doll.gait]+("  ·  "+NAMES[doll.action] if doll.action else ""),17,GOLD)
-	label(50,534,"WASD  移动      Shift  跑步      左键  出招      空格  暂停      .  逐帧      Tab  慢放",15,DIM)
+	var robe_label = {"robe":"A  宽袖遮臂","robe_fit":"B  骨骼随动"}.get(doll.parts.coat,"法袍对比")
+	button("robe",668,103,180,"V    "+robe_label,doll.parts.coat in ["robe","robe_fit"],36)
+	label(50,534,"WASD  移动      Shift  跑步      J  跳跃      左键  单段     F  完整动作      空格  暂停      .  逐帧      Tab  慢放",15,DIM)
 	label(32,587,"原图对照    /    点击切换朝向",17,PAPER)
 	label(502,587,"加载 %d ms    换装 %d μs    更新 %d μs" % [doll.load_us/1000,doll.equip_us,doll.pose_us],14,DIM)
 	for i in 8:
@@ -189,14 +215,19 @@ func _draw():
 	label(926,52,"01    角色与衣装",19,GOLD)
 	button("body",926,72,152,"模板   "+("男" if doll.body else "女"))
 	button("hair",1088,72,161,"发色   "+("原色" if doll.parts.hair=="natural" else "丁香"))
-	button("coat",926,122,152,"衣装   "+("旅人" if doll.parts.coat=="linen" else "林卫"))
+	button("coat",926,122,152,"C  衣装  "+COAT_NAMES[Doll.COATS.find(doll.parts.coat)])
 	button("cape",1088,122,161,"披风   "+("无" if doll.parts.cape=="none" else "绯红"))
-	label(926,208,"02    动作原型",19,GOLD)
+	button("hat",926,172,152,"H  头饰   "+HAT_NAMES[Doll.HATS.find(doll.parts.hat)])
+	button("set",1088,172,161,"切换套装")
 	for i in 4: button("mode"+str(i),926+(i%2)*162,228+(i/2)*50,152 if i%2==0 else 161,str(i+1)+"   "+MODES[i],mode==i)
 	button("main",926,328,152,"主手   "+("显示" if doll.shown.main else "隐藏"))
 	button("off",1088,328,161,"副手   "+("显示" if doll.shown.off else "隐藏"))
-	button("attack",926,378,323,"出招   /   "+["连续点击三连击","拉弓与释放","引导与释放","持盾三连击"][mode],true,46)
-	label(926,465,"03    动作检查",19,GOLD)
+	button("jump",1160,378,89,"跳跃 J",doll.action=="jump",46)
+	button("sequence",926,378,224,["三连挥","拉弓与释放","引导与释放","持盾三连挥"][mode]+"    F",true,46)
+	if mode in [1,3]:
+		button("guard",926,433,323,"按住 G 蓄力，松开放箭" if mode==1 else "举盾格挡    /    按住 G 保持",doll.action in ["brace","draw"])
+	else:
+		label(926,465,"02    动作检查",19,GOLD)
 	button("pause",926,485,100,"继续" if paused else "暂停",paused)
 	button("step",1036,485,100,"下一帧")
 	button("slow",1146,485,103,"¼  慢放",slow)

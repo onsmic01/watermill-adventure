@@ -1,3 +1,7 @@
+# 水车村 · 像素版 1.0
+
+本地试玩入口为「像素版1.0.cmd」。分发时完整解压 Watermill-Pixel-1.0-win64.zip 并启动 Watermill.exe。见[按键与注意事项](docs/PIXEL-1.0.txt)。
+用 Windows Godot 4.8 导入 game 后执行 --path game --export-release Windows。把 magic-lab 内的 Godot 与 PixelFX 许可、声明和 game/addons/openbone/LICENSE 放入导出目录并保留 OpenBone DLL。可用 --path game -- --pixel-check 进行图形集成测试。
 # 水车村 · 风里的订单
 
 ## 继续开发
