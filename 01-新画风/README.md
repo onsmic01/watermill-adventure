@@ -7,7 +7,7 @@
 
 [模型开发 · 人物赛璐璐动画风格与实机参考](docs/characters/MODELING.md)
 
-[装饰素材 03 · 24 款模型与预览](assets/Meadow_03/README.md) 已独立入库，未布置到地图。
+[装饰素材 03 · 24 款模型与预览](assets/Meadow_03/README.md) 已独立入库。草甸小地图版仅使用 05 风弯树和 19 岩石草丛，各一处。
 
 ![已确认的植被试放实机参考](docs/windfield/flora-oak.png)
 
@@ -15,7 +15,11 @@
 
 本目录可以单独复制。下列路径均以本目录为起点。
 
-## Windows x64
+## 东岸小阶坡试玩 · 0.1.7
+
+使用 Godot 4.8 导入 [east/project.godot](east/project.godot)，运行主场景。WASD 移动，Shift 奔跑，滚轮缩放，右上角圆形小地图固定上北，箭头随朝向旋转。M 查看全景，R 返回河湾。出生在浅滩右岸，沿石径向右上方走可体验三段错落的草坡。按 Tab 原地切换男女角色，场上只显示一人。草地保留自然高低变化，已取消 G 键矮草模式。详见[东岸人物方案与实机截图](east/README.md)。
+
+## 早期草坡样片 · Windows x64
 
 1. 安装 PowerShell 7。把 Godot 4.8 标准版的主程序和控制台程序一起解压到 tools，保留原文件名。
 2. 双击「启动新画风.cmd」。首次启动会下载并校验 OpenBone 0.4.20。离线时将[原始插件压缩包](https://github.com/UXCentury/open-bone/releases/download/v0.4.20/openbone-godot-0.4.20.zip) 放在 tools/ob/plugin.zip。
