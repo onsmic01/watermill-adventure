@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://logic/jiangnan_block.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environment/liujin/A05.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "桂园"
+texture = ExtResource("2")
+buildings = [Rect2(0,0,340,707), Rect2(362,0,1296,380), Rect2(642,381,966,338), Rect2(0,877,1658,64)]
+lamps = PackedVector2Array(897, 380, 1172, 380)
+trees = PackedVector2Array(602, 712, 1452, 716)

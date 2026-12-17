@@ -96,3 +96,11 @@ func test_liujin_save_bounds():
 	assert_false(path.valid([false,INF,0.]))
 	assert_false(path.valid([0,0,0]))
 	assert_false(path.valid([]))
+
+func test_hamlet_save_bounds():
+	var path=preload("res://logic/liujin_path.gd").new()
+	assert_false(path.wild.new_walls.is_empty())
+	for wall in path.wild.new_walls:
+		var p:Vector2=wall.get_center()
+		assert_false(path.valid([false,p.x,p.y]))
+		assert_true(path.valid([false,p.x,wall.end.y+16.]))

@@ -24,14 +24,14 @@ func setup(s):
 func region(p:Vector2)->int:
 	if not p.is_finite(): return Region.BLOCKED
 	var t=scene.trip
-	if p.x>=t.town.position.x:
+	if t.path.city_at(p):
 		return Region.TOWN if t.path.traversable(p) else Region.BLOCKED
 	var rel:Vector2=p-t.road.position
 	var along:bool=rel.x>=0. and absf(rel.y-t.path.sample(rel.x).x)<=660.
-	if scene.Ground.WORLD.has_point(p):
+	if scene.Ground.WORLD.grow(-20.).has_point(p):
 		if not scene.ground.allows(p): return Region.BLOCKED
 		if not along or rel.x<160. or absf(rel.y-t.path.sample(rel.x).x)>rel.x*.52: return Region.VALLEY
-	return Region.ROAD if along and t.path.traversable(p) else Region.BLOCKED
+	return Region.ROAD if t.path.traversable(p) else Region.BLOCKED
 
 func reason(p:Vector2)->String:
 	if not p.is_finite(): return "点击地图选落点" if free else "点击青色传送塔"

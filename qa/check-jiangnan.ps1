@@ -27,19 +27,19 @@ try {
     if (!$Export) { return }
 
     # Isolated export with a strict asset list. Do not change the main preset or bundle any characters.
-    $base = 'build/Liujin-03'
+    $base = 'build/Liujin-08'
     if ((Test-Path $base) -or (Test-Path "$base.zip")) { $base += '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') }
     $out = (New-Item -Type Directory -Path $base).FullName
     $stage = (New-Item -Type Directory -Path ('tools/liujin-' + [guid]::NewGuid().ToString('N'))).FullName
     foreach ($sub in 'assets/environment','assets/audio','logic') {
         New-Item -Type Directory -Path "$stage/$sub" -Force | Out-Null
     }
-    Copy-Item game/assets/environment/jiangnan_wide.png* "$stage/assets/environment"
+    Copy-Item -Recurse game/assets/environment/liujin "$stage/assets/environment"
     Copy-Item game/assets/audio/brook.res,game/assets/audio/rain.res "$stage/assets/audio"
     Copy-Item game/logic/jiangnan* "$stage/logic"
     Copy-Item game/jiangnan.tscn $stage
-    $project = (Get-Content game/project.godot -Raw).Replace('res://village.tscn','res://jiangnan.tscn').Replace('水车村 · 风里的订单','水车村 · 烟雨柳津').Replace('0.8.5','0.3.0')
-    $preset = (Get-Content game/export_presets.cfg -Raw).Replace('Watermill-0.8.5/Watermill.exe','Liujin-03/Liujin.exe').Replace('Watermill','Liujin').Replace('0.8.5.0','0.3.0.0').Replace('config/*.json,bezier-easing-LICENSE.txt,jiangnan-LICENSE.txt','')
+    $project = (Get-Content game/project.godot -Raw).Replace('res://village.tscn','res://jiangnan.tscn').Replace('水车村 · 风里的订单','水车村 · 烟雨柳津').Replace('0.8.5','0.8.0')
+    $preset = (Get-Content game/export_presets.cfg -Raw).Replace('Watermill-0.8.5/Watermill.exe','Liujin-08/Liujin.exe').Replace('Watermill','Liujin').Replace('0.8.5.0','0.8.0.0').Replace('config/*.json,bezier-easing-LICENSE.txt,jiangnan-LICENSE.txt','')
     Set-Content "$stage/project.godot" $project -Encoding utf8NoBOM
     Set-Content "$stage/export_presets.cfg" $preset -Encoding utf8NoBOM
     $exe = Join-Path $out 'Liujin.exe'

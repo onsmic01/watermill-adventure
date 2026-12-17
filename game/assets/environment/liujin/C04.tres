@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://logic/jiangnan_block.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environment/liujin/C04.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "晒坯场"
+texture = ExtResource("2")
+buildings = [Rect2(0,143,800,197), Rect2(882,143,790,484), Rect2(0,340,34,159)]
+lamps = PackedVector2Array(800, 332, 889, 332, 906, 486, 1491, 494, 1316, 534)
+eaves = PackedVector2Array(1020, 560, 1410, 574)

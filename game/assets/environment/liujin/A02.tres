@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://logic/jiangnan_block.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environment/liujin/A02.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "染坊"
+texture = ExtResource("2")
+buildings = [Rect2(173,0,235,426), Rect2(78,463,325,214), Rect2(618,0,535,420), Rect2(1168,126,353,316), Rect2(1438,525,169,193), Rect2(0,930,450,11), Rect2(780,940,520,1)]
+lamps = PackedVector2Array(114, 332, 107, 586, 463, 178, 662, 310, 773, 188, 1134, 188, 1205, 336)
+windows = PackedVector2Array(873, 208, 1028, 201, 1308, 365)
+trees = PackedVector2Array(418, 500)
+eaves = PackedVector2Array(178, 320, 758, 323, 998, 323, 1358, 328)

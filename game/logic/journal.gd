@@ -10,7 +10,7 @@ func collect(s)->Dictionary:
 	for f in s.mine.outside:
 		enemies.append([f.hp,f.respawn])
 	var data:={
-		"format":FORMAT,"layout":2,"free_travel":s.towers.free,"orders":s.taken.duplicate(),"delivered":s.delivered,"cave":s.found_cave,
+		"format":FORMAT,"layout":2,"countryside":true,"hamlets":true,"free_travel":s.towers.free,"orders":s.taken.duplicate(),"delivered":s.delivered,"cave":s.found_cave,
 		"health":s.battle.health,"mana":s.battle.mana,"coins":s.battle.coins,"kills":s.battle.killed,
 		"owned":s.bag.owned,"worn":s.bag.equipped,"hidden":s.bag.concealed,"hair":s.bag.hair,
 		"model":s.bag.model,"cloth":s.bag.cloth,"stowed":s.sprite.stowed,"zoom":s.zoom_level,"time":s.time,"hour":s.world_clock.hour,
@@ -26,6 +26,8 @@ func collect(s)->Dictionary:
 
 func valid(s,d:Variant)->bool:
 	if not d is Dictionary or d.get("format")!=FORMAT: return false
+	if typeof(d.get("hamlets",false))!=TYPE_BOOL: return false
+	if typeof(d.get("countryside",false))!=TYPE_BOOL: return false
 	if typeof(d.get("free_travel",false))!=TYPE_BOOL: return false
 	if typeof(d.get("model",0)) not in [TYPE_INT,TYPE_FLOAT] or d.get("model",0) not in [0,1,0.,1.]: return false
 	if typeof(d.get("boots",false))!=TYPE_BOOL or d.get("stage",0) not in [0,1,2,3,0.,1.,2.,3.]: return false
@@ -91,6 +93,29 @@ func save(s)->String:
 
 # 旧版站在新墙体内的存档只在读取副本中迁移。保留原文件，已合法的落点不变。
 func adapt_layout(s,d:Dictionary):
+	# 仅迁移旧版郊野中被新增墙体覆盖的合法位置。原始文件不写回。
+	if not d.has("hamlets") and not d.indoor and d.has("liujin"):
+		var point=d.liujin
+		if point is Array and point.size()==3 and point[0] is bool and not point[0]:
+			for n in [point[1],point[2]]:
+				if typeof(n) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(n): return
+			var at:=Vector2(point[1],point[2])
+			var road=s.trip.path
+			for wall in road.wild.new_walls:
+				if not wall.has_point(at): continue
+				if not d.has("countryside") and not road.legacy_land(at): break
+				var front:=Vector2(at.x,wall.end.y+16.)
+				if road.allows(false,front): point[2]=front.y
+				break
+	# 扩图前已有的林间位置可能落入新湖或建筑，沿纵向退回原驿道。
+	if not d.has("countryside") and d.has("liujin") and not d.indoor:
+		var old=d.liujin
+		var path=s.trip.path
+		if old is Array and old.size()==3 and old[0] is bool and not old[0] and not path.valid(old):
+			for n in [old[1],old[2]]:
+				if typeof(n) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(n): return
+			if path.legacy_land(Vector2(old[1],old[2])):
+				old[2]=path.sample(old[1]).x
 	if d.has("layout") or d.indoor: return
 	if d.has("liujin"):
 		if s.trip.path.valid(d.liujin): return

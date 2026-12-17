@@ -86,6 +86,9 @@ func _unhandled_input(e:InputEvent):
 				help_time=clock+9.
 			KEY_R: reset_view()
 			KEY_F: street_view()
+			KEY_G:
+				cam.zoom=Vector2.ONE*street_scale()
+				pan(View.PLAZA)
 	elif e is InputEventMouseButton and e.pressed:
 		match e.button_index:
 			MOUSE_BUTTON_WHEEL_UP: magnify(1.15,e.position)
@@ -146,7 +149,7 @@ func draw_guide():
 		var hint:=""
 		if clock<message_until and message!="": hint=message
 		elif clock<help_time:
-			hint="滚轮缩放    拖动或 WASD 平移    R 全景    F 老街    N 时辰    T 天气    空格 自动    M 声音    H 隐藏"
+			hint="滚轮缩放    拖动或 WASD 平移    R 全景    F 老街    G 广场    N 时辰    T 天气    空格 自动    M 声音    H 隐藏"
 		if not hint.is_empty():
 			var width:=font.get_string_size(hint,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+42.
 			var at:=Vector2((guide.size.x-width)*.5,guide.size.y-66.)

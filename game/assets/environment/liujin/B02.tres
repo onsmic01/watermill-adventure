@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://logic/jiangnan_block.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environment/liujin/B02.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "旧街"
+texture = ExtResource("2")
+buildings = [Rect2(0,0,450,421), Rect2(780,0,520,421), Rect2(1410,21,262,400)]
+lamps = PackedVector2Array(391, 321, 466, 242, 533, 251, 871, 318, 1118, 186, 1616, 324)
+windows = PackedVector2Array(300, 351, 965, 351, 1177, 338, 1197, 196, 1615, 353)
+trees = PackedVector2Array(53, 469, 1344, 479)
+eaves = PackedVector2Array(228, 354, 348, 354, 918, 349, 1008, 349, 1168, 349, 1608, 349)

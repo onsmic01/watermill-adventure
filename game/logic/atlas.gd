@@ -16,7 +16,8 @@ const LESS=Rect2(642,43,40,40)
 const MORE=Rect2(692,43,40,40)
 const WARP=Rect2(775,484,358,52)
 var destination:=Vector2.INF
-var town_mini:ImageTexture
+var country:=preload("res://logic/country_map.gd").new()
+var town_mini:Array[ImageTexture]=[]
 var paper:=Control.new()
 var center:=G.WORLD.get_center()
 var scale_map:=1./6.
@@ -184,7 +185,7 @@ func _gui_input(e):
 		elif hover==8:
 			if scene.trip.active:
 				center=scene.trip.town.position+Art.SIZE*.5
-				scale_map=.11
+				scale_map=minf((MAP.size.x-40.)/Art.SIZE.x,(MAP.size.y-40.)/Art.SIZE.y)
 			else:
 				close()
 				scene.goto_point(scene.trip.path.GATE,scene.ROAD)
@@ -236,8 +237,8 @@ func chart(c:Control):
 	var spine:=PackedVector2Array()
 	for i in range(0,t.path.points.size(),8): spine.append(project(t.road.position+t.path.points[i]))
 	spine.append(project(t.town.position+Vector2(0,1412)))
-	c.draw_polyline(spine,Color("456f56"),1320*z,true)
-	c.draw_polyline(spine,Color("749960"),790*z,true)
+	country.draw(c,self,t)
+
 	c.draw_rect(valley,Color("93b378"))
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=572
@@ -277,13 +278,22 @@ func chart(c:Control):
 		var at:Vector2=project(node.global_position)
 		var rect:Rect2=Rect2(at+node.offset*node.scale*z-prop_size*.5,prop_size)
 		if MAP.intersects(rect): c.draw_texture_rect_region(node.texture,rect,node.region_rect)
+	country.landmarks(c,self,t)
 	if MAP.intersects(town):
-		if not town_mini:
-			var image:=Art.MAP.get_image()
-			image.resize(1672,627,Image.INTERPOLATE_LANCZOS)
-			image.generate_mipmaps()
-			town_mini=ImageTexture.create_from_image(image)
-		c.draw_texture_rect(Art.MAP if z>.33 else town_mini,town,false)
+		for i in Art.Grid.BLOCKS.size():
+			var area:=Rect2(Art.Grid.origin(i),Art.Grid.TILE)
+			# 相邻块共用同一个取整后的边界，防止缩放时露出背景。
+			var corner:Vector2=(town.position+area.position*z).round()
+			var dest:=Rect2(corner,(town.position+area.end*z).round()-corner)
+			var tex:Texture2D=Art.Grid.BLOCKS[i].texture
+			if town_mini.size()<=i:
+				var image:Image=tex.get_image()
+				image.resize(roundi(area.size.x/3.),roundi(area.size.y/3.),Image.INTERPOLATE_LANCZOS)
+				image.generate_mipmaps()
+				town_mini.append(ImageTexture.create_from_image(image))
+			if z>.33: c.draw_texture_rect(tex,dest,false)
+			else: c.draw_texture_rect(town_mini[i],dest,false)
+		if z>.06: caption(c,project(t.town.position+Art.PLAZA),Art.Grid.BLOCKS[Art.Grid.index(Art.PLAZA)].title)
 	for i in t.road.STOPS.size():
 		var p:=project(t.road.position+t.path.at(t.road.STOPS[i]))
 		c.draw_circle(p,3.,CREAM)
@@ -355,6 +365,7 @@ func _draw():
 	button(BACK,"返回   Tab",7)
 	draw_rect(MAP.grow(4),Color("c4ac76"))
 	label(Vector2(775,126),"旅行目的地",22,GOLD)
+	label(Vector2(1064,125),scene.world_clock.clock_text(),18,CREAM)
 	for i in 5:
 		var r:=row(i)
 		var c:=Color("304f53") if i==selected else Color("29394c")

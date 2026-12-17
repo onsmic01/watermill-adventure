@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://logic/jiangnan_block.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environment/liujin/B01.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "桥市"
+texture = ExtResource("2")
+buildings = [Rect2(0,0,762,420), Rect2(920,0,405,421), Rect2(1330,54,250,366), Rect2(1650,0,22,421)]
+bridge = Vector2(784, 887)
+lamps = PackedVector2Array(255, 340, 434, 322, 604, 340, 756, 320, 790, 241, 881, 241, 910, 320, 993, 325, 1216, 325)
+windows = PackedVector2Array(354, 210, 1113, 348, 1340, 211)
+trees = PackedVector2Array(68, 469, 1540, 479)
+eaves = PackedVector2Array(270, 353, 480, 353, 666, 353, 1010, 349, 1190, 349, 1340, 349)

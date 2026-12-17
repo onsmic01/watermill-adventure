@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://logic/jiangnan_block.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/environment/liujin/B03.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "戏台瓷埠"
+texture = ExtResource("2")
+buildings = [Rect2(0,21,204,400), Rect2(321,4,362,418), Rect2(716,25,480,397), Rect2(1364,0,308,421)]
+lamps = PackedVector2Array(93, 327, 441, 327, 578, 203, 791, 165, 878, 165, 1070, 165, 1158, 165, 793, 298, 1154, 298, 1396, 327, 1660, 327)
+windows = PackedVector2Array(494, 358, 972, 180, 972, 345, 1490, 222, 1546, 344)
+trees = PackedVector2Array(236, 474)
+eaves = PackedVector2Array(456, 349, 576, 349, 976, 319, 1466, 349, 1596, 349)
