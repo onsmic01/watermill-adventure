@@ -2,9 +2,11 @@
 
 ## 当前画风 · 2026-12-17 负责人确认
 
-后续统一采用[《风吹原》2.5D 手绘风格](docs/windfield/README.md)。**先做基础地形。收到负责人方案后，再按方案放置树木、石头等物件。** 不自行散布，不烘焙进底图。 下方旧版本资料保留作参考。
+后续统一采用[《风吹原》Daylight 自然光高草版 2.5D 手绘风格](docs/windfield/README.md)。**先做基础地形。收到负责人方案后，再按方案放置树木、石头等物件。** 不自行散布，不烘焙进底图。 下方旧版本资料保留作参考。
 
-[![风吹原实机例图，点击查看制作顺序与更多例图](docs/windfield/meadow.png)](docs/windfield/README.md)
+[![自然光高草版实机例图，点击查看制作顺序与更多例图](docs/windfield/daylight.png)](docs/windfield/README.md)
+
+[运行独立草坡工程](daylight/README.md) · [查看动态草浪](docs/windfield/daylight.gif)
 
 ## 继续开发
 
