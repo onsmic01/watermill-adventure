@@ -137,6 +137,10 @@ function order(d,mir,guard) {
     list.splice(list.indexOf('weapon_off'),1)
     list.splice(list.indexOf('head'),0,'weapon_off','string')
     list.push(...late)
+  } else if(guard===2 && d===3) {
+    // The near sleeve stays visible, but the bow plane is beyond the back.
+    list.splice(list.indexOf('weapon_off'),1)
+    list.unshift('weapon_off','string')
   } else list.splice(list.indexOf('weapon_off'),0,'string')
   list.splice(list.indexOf('weapon_main'),0,'effect')
   return [...list,'gloves'].map(s=>'slot_'+s)
@@ -213,7 +217,7 @@ for(const d of range(5)){
     }
     for(const male of [false,true]) for(const action of ['idle','walk','run','jump','slash','return','finish','cast','draw','guard','hold','aim']){
       const sword=['slash','return','finish'].includes(action)
-      if(male && !sword) continue
+      if(male && !sword && view!==3 && !(d===2 && ['idle','hold'].includes(action))) continue
       const bow=['draw','aim'].includes(action)
       const count=sword?(action==='finish'?5:4):action==='idle'||action==='hold'||action==='aim'?1:8
       const frames=range(count).map(k=>{
@@ -232,7 +236,7 @@ for(const d of range(5)){
             rest,
             male,d,view,out:Math.sign(shoulder[i][0]),near:true,
             code:rest?'rest'+i:'cut'+view+(male?'m':'f')
-          } : null
+          } : male && view===3 && i===1 ? {softHand:true,code:'neHand'} : null
           hands.push(add(shoulder[i],h))
           Object.assign(frame,armPose(i,j,h,bow,style))
           frame[B('angle_'+s,'rotation')]=rot
@@ -261,9 +265,11 @@ for(const d of range(5)){
 fs.writeFileSync('lab/south.json',JSON.stringify(south,null,2)+'\n')
 // The shield uses a dedicated off-hand hold, including during all three swings.
 for(const v of range(8)){
-  const hold=sample(([3,4,5].includes(v)?'pose_guard_':'pose_hold_')+v+'_0')
-  const off=Object.fromEntries(Object.entries(hold).filter(([key])=>key.includes('_off.')||key===S('arm_back')))
-  pose('block_'+v,off)
+  for(const prefix of [2,3,6].includes(v)?['','m_']:['']){
+    const hold=sample('pose_'+prefix+([3,4,5].includes(v)?'guard_':'hold_')+v+'_0')
+    const off=Object.fromEntries(Object.entries(hold).filter(([key])=>key.includes('_off.')||key===S('arm_back')))
+    pose('block_'+prefix+v,off)
+  }
 }
 // Standalone full-pose clips for CLI review without the Godot track controller.
 function sample(id,k=0) {

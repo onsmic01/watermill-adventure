@@ -109,7 +109,11 @@ for(let v=0;v<8;v++){
   for(let k=0;k<8;k++){
     const p=pose('draw',k), bow=hand(p,'off')
     const nock=delta(hand(p,'main'),bow)
-    assert.deepEqual(bow,hand(pose('aim'),'off'),'Bow drift '+v)
+    const ready=hand(pose('aim'),'off')
+    const raised=hand(pose('draw',1),'off')
+    assert.equal(ready[1]-raised[1],2,'Missing lift '+v)
+    assert(Math.abs(ready[0]-raised[0])<=1)
+    assert.deepEqual(bow,k===0||k===7?ready:raised,'Bow drift '+v)
     if(k<=4){
       assert(cross(dir,nock)===0 && dot(dir,nock)<0,'Off axis '+[v,k])
       const reach=Math.hypot(...nock)

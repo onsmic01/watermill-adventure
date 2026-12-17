@@ -189,6 +189,7 @@ func apply_pose():
 	var base := "base_%d_%d" % [body,d]
 	if movement in ["run","jump"]:
 		base += "_%s_%d" % [movement,step]
+	var male_pose := body == 1 and (arms in CHAIN or view == 3 or (view in [2,6] and arms in ["idle","hold"]))
 	var tracks := [
 		"view_0_3" if view==0 and action in CHAIN else "view_%d_%d" % [view,2 if bow else int(shield)],
 		base,
@@ -197,8 +198,8 @@ func apply_pose():
 		"cape_%d"%d if item("cape")=="ruby" else "no_cape",
 		"main_"+main, "off_"+off,
 		"step_%d_%s_%d" % [view,movement,step],
-		("pose_m_" if body and arms in CHAIN else "pose_") + "%s_%d_%d" % [arms,view,arm_frame],
-		"block_%d"%view if shield and action in CHAIN else "unmask",
+		("pose_m_" if male_pose else "pose_") + "%s_%d_%d" % [arms,view,arm_frame],
+		("block_m_" if body and view in [2,3,6] else "block_")+str(view) if shield and action in CHAIN else "unmask",
 		"mask_bow" if bow and not shown.off else "mask_wand" if not shown.main else "unmask"]
 	if tracks == last_tracks and last_tick == tick and last_skin == skin:
 		return

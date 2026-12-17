@@ -17,6 +17,8 @@ var previous_tip := 0.0
 var casts := 0
 var changed_wands := 0
 var missed_gems := 0
+var back_leaks := 0
+var rear_frames := 0
 
 func _initialize():
 	run.call_deferred()
@@ -68,6 +70,13 @@ func run():
 							check_palm(lab,pic)
 						if mode==1 and v in [1,7] and doll.action=="draw":
 							check_arrow(lab,pic)
+						if mode==1 and v in [3,4,5] and doll.action=="draw":
+							rear_frames+=1
+							var origin = Vector2i(lab.ANCHOR+doll.sprite.get_bone_transform("body").origin)
+							for y in range(-29,-21):
+								for x in range(-6,5):
+									if pic.get_pixelv(origin+Vector2i(x,y)).to_rgba32() in [0xbc7a47ff,0xfff1ceff]:
+										back_leaks+=1
 						sheet.blit_rect(pic,Rect2i(0,0,128,112),Vector2i(frame*128,v*112))
 						if body==mode%2 and gait=="idle" and v==[2,1,0,6][mode] and frame==[9,12,13,10][mode]:
 							save(root.get_texture().get_image(),folder+"scene%d.png"%mode)
@@ -91,7 +100,10 @@ func run():
 				var name = "%d-%d-%s.png"%[body,mode,gait]
 				save(sheet,folder+name)
 	print("SIDE_CUT_TEST changed_regions=",side_changes)
+	var cape_ok = await check_cape(lab,folder)
+	print("REAR_DRAW_TEST frames=",rear_frames," leaks=",back_leaks," cape=",cape_ok)
 	var ok = side_changes==0 and missing+drift+leaks+lost_grips==0 and captures==28 and pixels==2520 and arrows==96 and seams==192
+	ok = ok and cape_ok and rear_frames==144 and back_leaks==0
 	ok = ok and south_cuts==156 and short_cuts==0 and reversed==0
 	ok = ok and casts==384 and changed_wands==0 and missed_gems==0
 	print("WAND_TEST casts=",casts," changed_models=",changed_wands," missing_south_gems=",missed_gems)
@@ -100,6 +112,34 @@ func run():
 	print("FRAME_TEST ",ok," samples=",2*4*3*8*23," palm_pixels=",pixels,
 		" missing=",missing," diagonal_shots=",arrows," drift=",drift)
 	quit(int(not ok))
+
+func check_cape(lab,folder):
+	var sheet = Image.create(128*8,112*4,false,Image.FORMAT_RGBA8)
+	var doll = lab.doll
+	lab.select_mode(0)
+	doll.equip_part("cape","ruby")
+	var ok = true
+	for row in 4:
+		doll.set_body_type(row/2)
+		lab.face(2 if row%2==0 else 6)
+		doll.stop_action()
+		doll.phase = 0
+		doll.play_action("run")
+		for k in 8:
+			await RenderingServer.frame_post_draw
+			var pic = lab.canvas.get_texture().get_image()
+			sheet.blit_rect(pic,Rect2i(0,0,128,112),Vector2i(k*128,row*112))
+			var visible = 0
+			for y in range(50,77):
+				var width = 0
+				for x in range(40,88):
+					if pic.get_pixel(x,y).to_rgba32() in [0x47273eff,0x8f3854ff,0xba4755ff]:
+						width+=1
+				if width>3: ok=false
+				if width>0: visible+=1
+			if visible<10: ok=false
+			lab.step_pose()
+	return sheet.save_png(folder+"cape.png")==OK and ok
 
 func save(image,path):
 	if image.save_png(path)==OK:

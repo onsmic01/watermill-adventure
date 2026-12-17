@@ -21,6 +21,26 @@ function line(p,a,b,c,r=0) {
 function path(p,points,c,r) {
   for(let i=1;i<points.length;i++) line(p,points[i-1],points[i],c,r)
 }
+// Shade each leg before bending it, so the folds follow the knee.
+function trousers(p,d,n) {
+  const near=n===7
+  const tones=near?['262338','36354c','474963','60617a']:['211e31','302e45','404159','53556e']
+  for(let y=46;y<56;y++){
+    const xs=[]
+    for(let x=0;x<48;x++) if(p.data[4*(y*48+x)+3]) xs.push(x)
+    const width=xs.length
+    for(const [i,x] of xs.entries()){
+      const u=d===3||d===4?width-1-i:i
+      let tone=u===width-1?0:u<2?2:1
+      if(y===46||y===55) tone=Math.min(tone,1)
+      const fold=51+(u>=3?1:0)
+      if(y===fold && u>=1 && u<=Math.min(4,width-2)) tone=3
+      if(y===fold+1 && u>=2 && u<=width-2) tone=0
+      if(y===54 && u>=2 && u<=3) tone=2
+      pixel(p,x-24,y-32,tones[tone])
+    }
+  }
+}
 function cell(m,d,n,dye=false) {
   const p=blank(48,64)
   PNG.bitblt(src,p,[0,7,6,5,4][d]*48,(m+n*2)*64,48,64,0,0)
@@ -29,6 +49,7 @@ function cell(m,d,n,dye=false) {
     for(let x=0;x<48;x++) if(x<16||x>31) p.data.writeUInt32BE(0,4*(50*48+x))
     if(d===2&&n===6) for(let y=46;y<=50;y++) for(let x=22;x<29;x++)
       p.data.writeUInt32BE(x>26?0:x===26?0x221c2dff:0x363449ff,4*(y*48+x))
+    trousers(p,d,n)
   }
   // The diagonal source assigns columns 15–17 to the old sleeve. Finish the
   // newly exposed seam and carry the belt through it before dyeing the coat.
@@ -221,6 +242,15 @@ function projected(id,depth) {
 }
 function cape(d) {
   const p=blank(48,64)
+  if(d===2){
+    for(let y=33;y<=55;y++){
+      const x=y<36?3:y<41?4:y<48?5:y<53?6:7
+      pixel(p,x-1,y-32,y===54?gold:'8f3854')
+      pixel(p,x,y-32,y===55?'47273e':y===54?gold:'ba4755')
+      pixel(p,x+1,y-32,'47273e')
+    }
+    return p
+  }
   for(let y=33;y<=55;y++){
     const w=7+Math.floor((y-33)*.3)
     for(let x=-w;x<=w;x++){
@@ -254,7 +284,15 @@ function arm(j,h,dye,split,style) {
   line(p,wrist,h,'ffdbc3',.85)
   pixel(p,h[0],h[1]-1,'fff0d8')
   pixel(p,h[0]+1,h[1]+1,'de927c')
-  if(style) sleeves.finish(p,j,h,dye,style)
+  if(style?.softHand){
+    // Include the wrist overlap, but leave the upper arm and cuff alone.
+    for(let y=-4;y<=4;y++) for(let x=-4;x<=4;x++){
+      if(Math.hypot(x,y)>4 || Math.hypot(h[0]+x,h[1]+y)<6) continue
+      const i=4*((16+h[1]+y)*32+16+h[0]+x)
+      if(p.data.readUInt32BE(i)===0x512e39ff)
+        pixel(p,h[0]+x,h[1]+y,y>0?'975956':'b47764')
+    }
+  } else if(style) sleeves.finish(p,j,h,dye,style)
   if(!split) return [p]
   const parts=[blank(32),blank(32),blank(32)]
   for(let y=-16;y<16;y++) for(let x=-16;x<16;x++){
@@ -300,7 +338,7 @@ module.exports.underlay=function(m,d,head) {
     }
   } else {
     const w=d===2?5:d===1?6:7
-    for(let y=32;y<52;y++) for(let x=-w;x<w;x++)
+    for(let y=32;y<(m?48:52);y++) for(let x=-w;x<w;x++)
       pixel(p,cx+x,y-32,y>=(m?45:49)?'363449':Math.abs(x)===w?'bb8f78':'f0d9b9')
   }
   return p

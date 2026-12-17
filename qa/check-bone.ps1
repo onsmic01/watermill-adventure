@@ -2,7 +2,7 @@ param([string]$Godot='./tools/Godot_v4.8-stable_win64_console.exe',[switch]$Capt
 $ErrorActionPreference='Stop'
 Push-Location "$PSScriptRoot/.."
 try {
-    New-Item -ItemType Directory -Force qa/local,build/BoneLab-R12 | Out-Null
+    New-Item -ItemType Directory -Force qa/local,build/BoneLab-R13 | Out-Null
     $g=(Get-Command $Godot -CommandType Application).Source
     function Invoke-LabCheck([string]$name,[string[]]$options,[string]$expected='') {
         $log="qa/local/bone-$name.log"
@@ -35,10 +35,10 @@ try {
         if($LASTEXITCODE){ throw 'Motion diagram' }
     }
     if($Export){
-        $package='build/BoneLab-R12'
+        $package='build/BoneLab-R13'
         if(Test-Path "$package/BoneLab.exe"){
             $old=(Get-FileHash "$package/BoneLab.exe").Hash.Substring(0,12)
-            $archive="build/BoneLab-R12-$old"
+            $archive="build/BoneLab-R13-$old"
             if(!(Test-Path $archive)){ Copy-Item -Recurse $package $archive }
         }
         Invoke-LabCheck 'export' @('--headless','--export-release','Windows')

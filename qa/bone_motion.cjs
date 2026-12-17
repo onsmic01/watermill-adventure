@@ -96,14 +96,22 @@ const lanes = [
   [[-12,4],[-5,3], [[4,-6,-1],[6,-6,1],[8,-5,3],[10,-4,5]]],
   [[-4,5],[-6,2], [[3,2,6],[4,3,5],[5,4,4],[7,6,1]]]
 ]
+// Lower both grips together at rest and on recovery. Per-view integer
+// elbow positions keep the two rigid arm segments within rounding error.
+const ready = [
+  [1,[3,5],[-4,5]], [1,[-5,3],[-1,6]], [0,[-5,3],[-6,2]], [0,[2,5],[-6,0]],
+  [0,[-3,-5],[5,-2]], [0,[-6,-1],[2,-6]], [1,[-6,1],[-5,3]], [1,[2,6],[-5,4]]
+]
 function solve(view,d,i,shoulder,action,k) {
   const split=action==='draw'||action==='aim'
   if(split) {
     const [center,hold,keys]=lanes[view]
-    const [length,x,y]=keys[[0,1,2,3,3,3,2,1][k]]
+    const [length,x,y]=keys[[0,1,2,3,3,3,2,0][k]]
     const [dx,dy]=[[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]][d]
-    const target=i?center:sub(center,[dx*length,dy*length])
-    return {j:i?hold:[x,y],h:sub(target,[shoulder[0],0]),rot:i?90+45*d:0}
+    const low=k===0||k===7
+    const origin=low?add(center,[ready[view][0],2]):center
+    const target=i?origin:sub(origin,[dx*length,dy*length])
+    return {j:low?ready[view][1+i]:i?hold:[x,y],h:sub(target,[shoulder[0],0]),rot:i?90+45*d:0}
   }
   const [upper,fore,rot]=angles(view,d,i,Math.sign(shoulder[0]),action,k)
   const j=bone(upper,6)

@@ -120,15 +120,17 @@ const profileSleeve=[
  '....smhhhmX',
  '.....ssssX'
 ]
-function profile(p,j,h,palette,view){
+function profile(p,j,h,palette,view,male){
  const shield=view===6&&j[0]<0
  const shieldCuff=['...mcccm','...smccm','....mhhhm','....ssss']
  for(let y=-4;y<=7;y++)for(let x=-6;x<=4;x++){
    const idx=4*((16+y)*32+16+x)
-   const row=shield&&y>=2?shieldCuff[y-2]:profileSleeve[y+4]
+   const row=shield&&y>=2?shieldCuff[y-2]:male&&y===1?'...mccccmm':profileSleeve[y+4]
    const key=row?.[x+6]
    if(palette[key]&&!(shield&&y>=2&&x>=2)){
-     p.data.writeUInt32BE(parseInt(palette[key]+'ff',16),idx)
+     // Follow the back-facing edge only, leaving the chest blend intact.
+     const rim=male && y<2 && x+6===row.length-1
+     p.data.writeUInt32BE(parseInt(palette[rim?'X':key]+'ff',16),idx)
      continue
    }
    if((view===2||shield)&&y>=2&&x>=2){p.data.writeUInt32BE(0,idx);continue}
@@ -138,7 +140,7 @@ function profile(p,j,h,palette,view){
 }
 function finish(p,j,h,dye,{male,d,view,out,near,rest}){
  const palette=dye?forest:linen
- if(d===2)return profile(p,j,h,palette,view)
+ if(d===2)return profile(p,j,h,palette,view,male)
  if(rest)return resting(p,out,palette)
  if(d===1&&j[0]<=1&&j[1]>=3&&h[1]>=-1&&Math.hypot(...h)>7)
    { fitted(p,j,h,1,palette);return soften(p,h,d,out,palette) }
