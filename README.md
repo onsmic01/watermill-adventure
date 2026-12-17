@@ -2,6 +2,10 @@
 
 ## 继续开发
 
+[第一阶段规划](docs/PHASE1.md) · [当前进度与分项验收](docs/PHASE1_TASKS.md)
+
+沿用现有工程名，正式新名称待定。目标是弱剧情、强系统、高自由度的开放世界 2D RPG。第一阶段先在水车村与柳津之间打通冒险与生活经营，保留单机并逐步支持好友联机。下文操作说明对应可玩的单机原型，随机共同出身、房契建造、种植经营和好友联机均待开发。
+
 **[跨电脑交接与下一位 AI 提示词](docs/HANDOFF.md)** · [Windows 试玩包、动图和对照资料](https://github.com/onsmic01/watermill-adventure/releases/tag/handoff-567ef14)
 
 [烟雨柳津](docs/JIANGNAN.md)已完成第三版独立空景，加入随时辰移动的日照、树影和水面闪光，宽高分别为首版的三倍和两倍。[OpenBone 人物系统](docs/OPENBONE.md)的独立试装间 R5 已修正南向魔杖施法，等待负责人复验，主游戏仍为 v0.8.5。
