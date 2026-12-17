@@ -73,6 +73,25 @@ func run():
 	s.journal.folder="user://qa-trips/country-%s-%s"%[OS.get_process_id(),Time.get_ticks_usec()]
 	s.click(Vector2(760,365))
 	expect(s.towers.free and not s.paused,"create free world")
+	await process_frame
+	await process_frame
+	expect(s.minimap.visible and s.minimap.mouse_filter==Control.MOUSE_FILTER_IGNORE,"valley minimap")
+	var fixed:Vector2=s.minimap.position
+	await shot("village13")
+	s.change_room(true)
+	s.refresh()
+	await process_frame
+	expect(s.minimap.visible and s.minimap.position==fixed,"mill minimap")
+	await shot("mill13")
+	s.change_room(false)
+	s.mine.enter()
+	s.refresh()
+	await process_frame
+	await process_frame
+	expect(s.inside and s.mine.active and s.minimap.visible,"mine minimap")
+	await shot("mine13")
+	s.restart()
+	s.towers.free=true
 	await cross_edge(Vector2(-144,-1040),KEY_UP,KEY_DOWN,"north")
 	await cross_edge(Vector2(2510,746),KEY_RIGHT,KEY_LEFT,"east")
 	var t=s.trip
@@ -103,7 +122,15 @@ func run():
 		for row in hamlets.GROUPS[i]:
 			cells[((Vector2(row[1],row[2])-corner)/tile).floor()]=true
 		expect(cells.size()>=3,"hamlet extent "+str(i))
+	# 检查整张图集的外接框，防止屋顶重叠但底部碰撞仍然通过。
+	var occupied:Array[Rect2]=[]
+	for site in wild.PLACES:
+		occupied.append(Rect2(site[1]-Vector2(site[3]*.5,site[3]),Vector2.ONE*site[3]))
 	for home in wild.homes:
+		var area:=Rect2(home[1]-Vector2(home[2]*.5,home[2]),Vector2.ONE*home[2])
+		for prior in occupied:
+			expect(not prior.grow(24).intersects(area),"overlap "+str(home))
+		occupied.append(area)
 		expect(path.allows(false,home[1]),"courtyard "+str(home))
 	for wall in wild.new_walls:
 		var p:Vector2=wall.get_center()
@@ -176,6 +203,9 @@ func run():
 			t.restore(s,false,door-path.GATE+Vector2(0,310))
 			await shot("approach%d"%i)
 			s.zoom_level=1.
+		await process_frame
+		expect(s.minimap.visible and s.minimap.position==fixed,"south minimap "+str(i))
+		expect(s.minimap.focus.distance_to((s.hero.position-s.minimap.origin)/s.minimap.STEP)<.01,"world projection")
 		walk(door+Vector2(0,780),Vector2.UP,345)
 	for p in wild.bridges:
 		walk(p+path.GATE-Vector2(200,0),Vector2.RIGHT,190)
@@ -222,6 +252,9 @@ func run():
 			await shot("field%d"%int(pt.x))
 	s.atlas.open()
 	s.atlas.fit()
+	await process_frame
+	await process_frame
+	expect(not s.minimap.visible,"atlas covers minimap")
 	await shot("map")
 	print("COUNTRY_TEST ",not failed," samples=",samples)
 	for player in s.find_children("*","AudioStreamPlayer",true,false): player.stop()

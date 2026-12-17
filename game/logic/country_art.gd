@@ -74,6 +74,10 @@ func setup(path):
 	for home in wild.homes:
 		place(home[0],home[1],home[2])
 		foots.append(home[1])
+	# 第二巷东有青瓷亭，西侧只留指路灯牌及通行空地。
+	var signpost:Vector2=path.finish+Vector2(2228,1827)
+	place(37,signpost,129.)
+	foots.append(signpost)
 	# 在林带内形成疏密变化，给驿道、桥头和庭院留出视线。
 	var forest:=FastNoiseLite.new()
 	forest.seed=6327

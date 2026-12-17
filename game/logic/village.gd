@@ -35,6 +35,7 @@ var journal=preload("res://logic/journal.gd").new()
 var save_status:Label
 var bag=preload("res://logic/wardrobe.gd").new()
 var battle=preload("res://logic/battle.gd").new()
+var minimap=preload("res://logic/minimap.gd").new()
 var vitals=preload("res://logic/vitals.gd").new()
 var weather=preload("res://logic/weather.gd").new()
 var bird=preload("res://logic/finch.gd").new()
@@ -115,6 +116,8 @@ func _ready():
 	action_button($Overlay,"行囊 B",Vector2(842,23),Vector2(111,46),open_bag)
 	action_button($Overlay,"菜单",Vector2(1150,23),Vector2(105,46),toggle_menu)
 	hint=badge($Overlay,Vector2(265,646),Vector2(750,48),19)
+	$Overlay.add_child(minimap)
+	minimap.setup(self)
 	menu=ColorRect.new()
 	menu.color=Color("101f32a8")
 	menu.size=Vector2(1280,720)
@@ -725,12 +728,12 @@ func refresh():
 	elif p.x<60: region="西草原"
 	elif p.x>1690: region="东草原"
 	quest.text="风里的订单     %d / 3\n%s" % [n,"已送达   ·   风车徽章" if delivered else ("送回磨坊的绿门" if n==3 else "寻找散落的订单")]
-	status.text=region+" "+world_clock.clock_text()+" "+weather.sky_name()
+	status.text=region+"  ·  "+weather.sky_name()
 	if beacons.active>=0:
 		quest.text="%s   ·   %.1f 秒\n点亮星印    %d / %d"%[beacons.TITLES[beacons.active],beacons.left,beacons.step,beacons.tracks[beacons.active].size()]
 	elif mine.active:
 		quest.text=mine.objective()
-		status.text="星落矿井 %d  %s"%[relics.clears+1,world_clock.clock_text()]
+		status.text="星落矿井  ·  第 %d 轮"%[relics.clears+1]
 	elif delivered: quest.text="风里的订单   ·   已送达\n"+("N  重返矿井   ·   I  遗物" if relics.clears>0 else "N   沿北路前往矿井")
 	var i=nearby()
 	if has_pointer and vitals.hit_button(pointer)>=0 and battle.down<=0.:

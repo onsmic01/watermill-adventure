@@ -215,7 +215,7 @@ func check_day():
 	expect(not s.journal.valid(s,data),"invalid clock")
 	s.world_clock.hour=23.999
 	s._process(.05)
-	expect(absf(s.world_clock.hour-.004)<.00001 and s.status.text.contains("00:00"),"midnight")
+	expect(absf(s.world_clock.hour-.004)<.00001 and s.world_clock.clock_text()=="00:00" and s.minimap.period()=="深夜","midnight")
 	await snap("midnight")
 	expect(s.ground.allows(Vector2(449,400)) and s.ground.allows(Vector2(1173,457)),"village shrubs")
 	expect(not path.allows(true,Vector2(450,1240)) and not path.allows(true,Vector2(450,1600)),"building and river")

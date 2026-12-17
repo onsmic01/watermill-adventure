@@ -36,7 +36,7 @@ func prepare(s):
 	wind.position=town.position
 	wind.hide()
 	add_child(wind)
-	banner=s.badge(s.get_node("Overlay"),Vector2(28,24),Vector2(344,47),18)
+	banner=s.badge(s.get_node("Overlay"),Vector2(1031,23),Vector2(224,46),16)
 	s.get_node("Overlay").move_child(banner,0)
 	banner.hide()
 
@@ -59,7 +59,7 @@ func enter(s):
 			hidden_nodes.append(node)
 			node.hide()
 	for node in s.get_node("Overlay").get_children():
-		if node!=s.hint and node!=banner and node!=s.menu and node.visible:
+		if node!=s.minimap and node!=s.hint and node!=banner and node!=s.menu and node.visible:
 			hidden_nodes.append(node)
 			node.hide()
 	active=true
@@ -70,7 +70,7 @@ func enter(s):
 	s.weather.splashes.clear()
 	climate.sky.x=s.weather.rain
 	climate.sky.z=minf(climate.sky.z,1.-s.weather.rain)
-	banner.text="北林岔路    ·    "+climate.clock_text()+"    烟雨柳津 ↗"
+	banner.text="北林岔路    ·    烟雨柳津 ↗"
 	s.hint.text="沿驿道向东北行走    ·    L 自动前进    H 返程"
 
 func leave(s):
@@ -217,7 +217,7 @@ func tick(s,dt:float):
 		title=Art.Grid.BLOCKS[Art.Grid.index(city)].title
 	var roaming:=not in_town and (rel.x<0. or rel.x>path.finish.x or absf(rel.y-path.sample(rel.x).x)>780.)
 	if roaming: title=path.wild.title(rel)
-	banner.text="%s   ·   %s   %s"%[title,climate.clock_text(),climate.NAMES[climate.weather]]
+	banner.text="%s   ·   %s"%[title,climate.NAMES[climate.weather]]
 	var hint:="L 前往柳津    H 返回北林    WASD 接管    Shift 跑    T 天气    N 时辰"
 	if in_town:
 		hint="向西走回驿道    H 自动返程    向东至广场    石桥通南岸" if city.distance_to(ENTRY)<215 else "西口接驿道    南街石阶通郊野    T 天气    N 时辰    空格 自动"

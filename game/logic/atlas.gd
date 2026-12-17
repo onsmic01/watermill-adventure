@@ -365,6 +365,7 @@ func _draw():
 	button(BACK,"返回   Tab",7)
 	draw_rect(MAP.grow(4),Color("c4ac76"))
 	label(Vector2(775,126),"旅行目的地",22,GOLD)
+	label(Vector2(1064,125),scene.world_clock.clock_text(),18,CREAM)
 	for i in 5:
 		var r:=row(i)
 		var c:=Color("304f53") if i==selected else Color("29394c")

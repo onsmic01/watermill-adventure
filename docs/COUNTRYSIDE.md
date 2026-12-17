@@ -1,8 +1,12 @@
-# 世界试玩 12 · 从水车河谷到烟雨柳津
+# 世界试玩 13 · 从水车河谷到烟雨柳津
 
-[世界传送.cmd](../世界传送.cmd) 可选择世界模式。Tab → 全图，滚轮放大，按住左键拖动。自由传送模式先点空地，再点「传送」。塔模式仍可徒步走遍野外。F5 保存，F9 按提示读取。测试包目录为 build/LiujinRoad-12，正式版本号保持 v0.8.5。
+[世界传送.cmd](../世界传送.cmd) 可选择世界模式。Tab → 全图，滚轮放大，按住左键拖动。自由传送模式先点空地，再点「传送」。塔模式仍可徒步走遍野外。F5 保存，F9 按提示读取。测试包目录为 build/LiujinRoad-13，正式版本号保持 v0.8.5。
 
-![全图](preview/country/map-12.png)
+![全图](preview/country/map-13.png)
+
+第 13 版将重复的街外民房调整为路边歇脚处。沿第三处石阶向南走，西侧为原有民居，东侧为茶摊。点位沿用原地标。小地图红点定位玩家，青点标出塔。室外按 Tab 查看精确时分和旅行选项。[水车村](preview/country/village-13.png) · [南街](preview/country/south-13.png) · [雨夜](preview/country/rain-13.png)
+
+### 第 12 版对照
 
 第 12 版沿地标扩展 16 处聚落。可从南街中段向南走，经过青砖小径和两侧的宅院，再沿湖边小路向东。[晴天](preview/country/approach2-12.png) · [雨夜](preview/country/rain-night-12.png) · [金穗村扩大取景](preview/country/hamlet-12.png)。
 
