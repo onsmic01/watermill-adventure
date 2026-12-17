@@ -94,6 +94,44 @@ func run():
 	legacy.liujin=[false,4110,-150]
 	s.journal.adapt_layout(s,legacy)
 	expect(s.journal.valid(s,legacy) and legacy.liujin[2]!=-150,"lake migration")
+	var corner:Vector2=path.finish+Vector2(0,1411)
+	var hamlets=preload("res://logic/hamlets.gd")
+	for i in hamlets.GROUPS:
+		var cells:Dictionary={}
+		var tile:=Vector2(1672,941)
+		cells[((wild.PLACES[i][1]-corner)/tile).floor()]=true
+		for row in hamlets.GROUPS[i]:
+			cells[((Vector2(row[1],row[2])-corner)/tile).floor()]=true
+		expect(cells.size()>=3,"hamlet extent "+str(i))
+	for home in wild.homes:
+		expect(path.allows(false,home[1]),"courtyard "+str(home))
+	for wall in wild.new_walls:
+		var p:Vector2=wall.get_center()
+		var data=s.journal.collect(s)
+		data.liujin=[false,p.x,p.y]
+		s.journal.adapt_layout(s,data)
+		expect(not s.journal.valid(s,data),"current wall blocked")
+		data.erase("hamlets")
+		s.journal.adapt_layout(s,data)
+		expect(s.journal.valid(s,data) and data.liujin[2]>wall.end.y,"legacy wall "+str(p))
+	var save_folder:String=s.journal.folder
+	s.journal.folder+="/migration"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(s.journal.folder))
+	var fixture=s.journal.collect(s)
+	fixture.erase("hamlets")
+	var wall_center:Vector2=wild.new_walls[0].get_center()
+	fixture.liujin=[false,wall_center.x,wall_center.y]
+	var filename:String=s.journal.folder+"/trip-00001.json"
+	var legacy_file:=FileAccess.open(filename,FileAccess.WRITE)
+	legacy_file.store_string(JSON.stringify(fixture))
+	legacy_file.close()
+	var digest:=FileAccess.get_sha256(filename)
+	s.journal.load_latest(s)
+	s.journal.load_latest(s)
+	expect(t.active and s.hero.position.distance_to(path.GATE+Vector2(wall_center.x,wild.new_walls[0].end.y+16.))<.1,"disk migration")
+	expect(FileAccess.get_sha256(filename)==digest and s.towers.free and s.battle.coins==fixture.coins,"unchanged legacy file and progress")
+	s.journal.folder=save_folder
+	print("HAMLETS groups=",hamlets.GROUPS.size()," exteriors=",wild.homes.size()," walls=",wild.new_walls.size())
 	for i in wild.routes.size():
 		var line:PackedVector2Array=wild.routes[i]
 		for j in range(1,line.size()):
@@ -131,6 +169,14 @@ func run():
 		walk(door-Vector2(0,130),Vector2.DOWN,100)
 		await shot("exit%d"%i)
 		walk(door+Vector2(0,130),Vector2.UP,100)
+		# 走完整段由青砖收窄为土路的过渡带，实际步长取决于当前角色。
+		walk(door+Vector2(0,20),Vector2.DOWN,345)
+		if capture:
+			s.zoom_level=.85
+			t.restore(s,false,door-path.GATE+Vector2(0,310))
+			await shot("approach%d"%i)
+			s.zoom_level=1.
+		walk(door+Vector2(0,780),Vector2.UP,345)
 	for p in wild.bridges:
 		walk(p+path.GATE-Vector2(200,0),Vector2.RIGHT,190)
 		await shot("bridge%d"%int(p.y))
@@ -150,6 +196,17 @@ func run():
 		for i in [1,2,7,12,13,15,19]:
 			t.restore(s,false,wild.PLACES[i][1])
 			await shot("night%02d"%i)
+		t.climate.weather=1
+		t.climate.manual_weather=true
+		t.climate.tick_weather(5.)
+		s.world_clock.hour=22.
+		s.world_clock.tick_time(0.)
+		s.zoom_level=.85
+		t.restore(s,false,corner+Vector2(2508,375))
+		await shot("rain-night")
+		s.zoom_level=1.75
+		t.restore(s,false,corner+Vector2(2508,90))
+		await shot("rain-steps")
 		for weather in [1,2,3]:
 			t.climate.weather=weather
 			t.climate.manual_weather=true

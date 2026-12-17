@@ -8,7 +8,7 @@ func build(path):
 	var chart:=Image.create(size.x,size.y,false,Image.FORMAT_RGB8)
 	var texture:=FastNoiseLite.new()
 	texture.seed=6327
-	texture.frequency=.00136
+	texture.frequency=.00043
 	# 柳堤长塘和西口河湾按旧驿道的横截面定位。
 	var profiles:=PackedVector2Array()
 	for x in size.x:
@@ -16,7 +16,7 @@ func build(path):
 	for y in size.y:
 		for x in size.x:
 			var p:Vector2=wild.bounds.position+(Vector2(x,y)+Vector2(.5,.5))*wild.bounds.size/Vector2(size)
-			var h:=texture.get_noise_2dv(p)
+			var h:float=wild.woodland(texture,p)
 			var green:=Color("86ad69").lerp(Color("c7ae64"),1.-smoothstep(-1500.,1000.,p.x))
 			green=green.lerp(Color("b3d3cd"),1.-smoothstep(-5700.,-4000.,p.y+h*470.))
 			green=green.lerp(Color("d7bd65"),smoothstep(-550.,1180.,p.y)*(1.-smoothstep(11900.,16300.,p.x)))
@@ -61,6 +61,13 @@ func draw(c:Control,atlas,t):
 func landmarks(c:Control,atlas,t):
 	var wild=t.path.wild
 	var z:float=atlas.scale_map
+	for home in wild.homes:
+		var point:Vector2=atlas.project(t.road.position+home[1])
+		if not atlas.MAP.grow(120.).has_point(point): continue
+		var w:=maxf(5.,home[2]*z)
+		var id:int=home[0]
+		var src:=Rect2(id%3*512,id%6/3*512,512,512)
+		c.draw_texture_rect_region(t.road.country.SHEETS[id/6],Rect2(point-Vector2(w*.5,w),Vector2.ONE*w),src)
 	for i in wild.PLACES.size():
 		var place=wild.PLACES[i]
 		var point:Vector2=atlas.project(t.road.position+place[1])

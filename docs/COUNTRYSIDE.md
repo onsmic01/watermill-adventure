@@ -1,8 +1,10 @@
-# 世界试玩 11 · 从水车河谷到烟雨柳津
+# 世界试玩 12 · 从水车河谷到烟雨柳津
 
-[世界传送.cmd](../世界传送.cmd) 可选择世界模式。Tab → 全图，滚轮放大，按住左键拖动。自由传送模式先点空地，再点「传送」。塔模式仍可徒步走遍野外。F5 保存，F9 按提示读取。测试包目录为 build/LiujinRoad-11，正式版本号保持 v0.8.5。
+[世界传送.cmd](../世界传送.cmd) 可选择世界模式。Tab → 全图，滚轮放大，按住左键拖动。自由传送模式先点空地，再点「传送」。塔模式仍可徒步走遍野外。F5 保存，F9 按提示读取。测试包目录为 build/LiujinRoad-12，正式版本号保持 v0.8.5。
 
-![全图](preview/country/world.png)
+![全图](preview/country/map-12.png)
+
+第 12 版沿地标扩展 16 处聚落。可从南街中段向南走，经过青砖小径和两侧的宅院，再沿湖边小路向东。[晴天](preview/country/approach2-12.png) · [雨夜](preview/country/rain-night-12.png) · [金穗村扩大取景](preview/country/hamlet-12.png)。
 
 ## 三条试走路线
 
@@ -14,9 +16,9 @@
 
 [村北河道过渡实机图](preview/country/river.png) · 河宽与河弯用 channel() 对齐河谷，地图与通行模型同步采样。
 
-![南街中段石阶](preview/country/exit.png)
+![南街中段石阶](preview/country/exit-12.png)
 
-## 实机取景
+## 第 11 版实机取景（保留对照）
 
 每行从左到右，顺序与 hinterland.gd 的 PLACES 一致。末行为夜景。
 

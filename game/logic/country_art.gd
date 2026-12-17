@@ -57,6 +57,8 @@ func accents(wild):
 			distance=0.
 
 func near_site(p:Vector2,wild)->bool:
+	for home in wild.homes:
+		if p.distance_squared_to(home[1])<260.*260.: return true
 	for site in wild.PLACES:
 		var offset:Vector2=p-site[1]
 		if absf(offset.x)<site[3]*.7 and offset.y> -site[3] and offset.y<170.: return true
@@ -69,10 +71,13 @@ func setup(path):
 	for site in wild.PLACES:
 		place(site[2],site[1],site[3])
 		foots.append(site[1])
+	for home in wild.homes:
+		place(home[0],home[1],home[2])
+		foots.append(home[1])
 	# 在林带内形成疏密变化，给驿道、桥头和庭院留出视线。
 	var forest:=FastNoiseLite.new()
 	forest.seed=6327
-	forest.frequency=.00136
+	forest.frequency=.00043
 	for y in range(int(wild.bounds.position.y),int(wild.bounds.end.y),112):
 		for x in range(int(wild.bounds.position.x),int(wild.bounds.end.x),128):
 			var p:=Vector2(x+rng.randf_range(0,125),y+rng.randf_range(0,110))
@@ -87,20 +92,24 @@ func setup(path):
 					open=true
 					break
 			if open: continue
-			var density:=forest.get_noise_2dv(p)
+			var density:float=wild.woodland(forest,p)
 			var shore:float=wild.shore(p)
 			if shore<150.:
 				place(11 if p.y> -3800. else 9,p,rng.randf_range(66,134))
 				continue
-			if rng.randf()>clampf(.39+density*.88,.1,.93): continue
-			var tree:=rng.randf()<.53+density*.4
+			if rng.randf()>clampf(.37+density*1.12,.035,.97): continue
+			var tree:=rng.randf()<.51+density*.66
 			var id:=12 if tree else 10
 			if p.y< -4500.+density*670. and p.x<11370.: id=7 if tree else 9
 			elif p.x<0. or p.x>15300. and p.y> -300.: id=6 if tree else 10
 			elif p.y>360. and p.x<15500.: id=8 if density>.02 else 13
 			elif p.x>12000.: id=14 if tree else 11
 			elif p.x>8500.: id=13 if tree else 10
-			place(id,p,rng.randf_range(160,280) if id in [6,7,12,13,14] else rng.randf_range(55,110))
+			var width:=rng.randf_range(160,280) if id in [6,7,12,13,14] else rng.randf_range(55,110)
+			if p.x>=path.finish.x and p.y<path.finish.y+2400.:
+				var lane:=absf(fposmod(p.x-path.finish.x,1672.)-836.)
+				if lane<width*.5+75.: continue
+			place(id,p,width)
 	# 西墙以林带收边，南街五处石阶与花池对齐。
 	for j in range(35,1360,79):
 		for sign_x in [-1,1]:
@@ -112,6 +121,17 @@ func setup(path):
 		for x in range(-811,835,63):
 			if abs(x)<132: continue
 			place(11 if rng.randf()>.64 else 15,base+Vector2(x,rng.randf_range(35,86)),rng.randf_range(95,145))
+		# 石灯、矮草、柳树沿逐渐收窄的路肩错落，中心保留脚下视线。
+		for side in [-1,1]:
+			place(40,base+Vector2(side*176,146),110)
+			for j in 12:
+				var depth:=185.+j*49.+rng.randf_range(-16,16)
+				var offset:=lerpf(185.,105.,smoothstep(185.,720.,depth))+rng.randf_range(0,70)
+				var p:=base+Vector2(side*offset,depth)
+				if not wild.clear(p) or wild.on_path(p): continue
+				if j in [2,9] and not near_site(p,wild):
+					place(14,p,174.)
+				else: place(11 if j%3 else 15,p,rng.randf_range(62,104))
 		var steps:=Sprite2D.new()
 		steps.texture=Stair
 		steps.position=(base+Vector2(0,-12)).round()
@@ -133,6 +153,11 @@ func setup(path):
 		batch.draw.connect(paint.bind(batch,bands[key]))
 		add_child(batch)
 
+# 图集下沿透明留白不同，阴影对齐可见底边，不移动素材与碰撞。
+const PADDING={0:41,1:32,2:29,3:18,4:30,5:21,6:15,7:14,8:22,9:36,10:51,11:51,
+	18:10,19:15,20:20,21:48,22:44,23:43,24:37,25:23,26:19,27:43,28:62,29:60,
+	36:57,37:34,38:70,39:30,40:49,41:102}
+
 func paint(c:Node2D,items:Array):
 	for item in items:
 		var id:int=item[0]
@@ -142,7 +167,7 @@ func paint(c:Node2D,items:Array):
 		var tex:Texture2D=SHEETS[id/6]
 		if id>=12 and id<18: rect=Land.PARTS[id-6]
 		var h:=w*rect.size.y/rect.size.x
-		c.draw_set_transform(p-Vector2(0,h*.067),0,Vector2(1,.23))
+		c.draw_set_transform(p-Vector2(0,h*(.044+float(PADDING.get(id,5))/512.)),0,Vector2(1,.23))
 		c.draw_circle(Vector2.ZERO,w*.34,Color("152c3838"))
 		c.draw_circle(Vector2.ZERO,w*.26,Color("102e304a"))
 		c.draw_set_transform(p,0,Vector2(-1 if item[3] else 1,1))

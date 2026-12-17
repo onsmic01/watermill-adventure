@@ -32,6 +32,13 @@ const PLACES=[
 	["云草甸",Vector2(12450,-2600),30,382,0,0,0],
 	["橘灯小筑",Vector2(19920,-2930),29,365,258,120,93]
 ]
+var homes:Array=[]
+var new_walls:Array[Rect2]=[]
+
+# 大尺度林带与林间空地共用地图和场景的采样。
+func woodland(noise:FastNoiseLite,p:Vector2)->float:
+	return noise.get_noise_2dv(p)*1.42+.19*sin(p.x*.0011+p.y*.00063)
+
 var routes:Array[PackedVector2Array]=[]
 var bounds:Rect2
 var blocks:Array[Rect2]=[]
@@ -72,6 +79,7 @@ func setup(path):
 		var p:Vector2=path.finish+Vector2(x,1411)
 		route([p,p+Vector2(0,275),Vector2(p.x,-3200.)])
 	route([Vector2(13795,-3200),Vector2(14170,-3150),15,Vector2(18210,-3180),Vector2(20483,-3200)])
+	preload("res://logic/hamlets.gd").populate(self,path.finish+Vector2(0,1411))
 	bake_trails()
 
 func route(items:Array):
@@ -108,6 +116,46 @@ func bake_trails():
 					var dist:=p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b))*STEP
 					var v:=1.-smoothstep(21.,65.,dist)
 					if v>trails.get_pixel(x,y).r: trails.set_pixel(x,y,Color(v,0,0))
+
+	# 从每处前院接到附近的小径。窄路只用于地表绘制，不影响巡路和碰撞。
+	for home in homes:
+		var p:Vector2=home[1]
+		var nearest:=p
+		var best:=540.*540.
+		for line in routes:
+			for i in range(1,line.size()):
+				if p.distance_squared_to(line[i])>720.*720.: continue
+				var q:=Geometry2D.get_closest_point_to_segment(p,line[i-1],line[i])
+				var d:=p.distance_squared_to(q)
+				if d>=best: continue
+				var safe:=true
+				var count:=ceili(sqrt(d)/16.)
+				for j in range(1,count):
+					var point:=p.lerp(q,float(j)/count)
+					if not clear(point) or shore(point)<45.:
+						safe=false
+						break
+				if safe:
+					nearest=q
+					best=d
+		if nearest==p: continue
+		var count:=ceili(p.distance_to(nearest)/12.)
+		for i in count:
+			var center:=Vector2i((p.lerp(nearest,float(i)/count)-bounds.position)/STEP)
+			for x in range(-2,3):
+				for y in range(-2,3):
+					var cell:=center+Vector2i(x,y)
+					var v:=.83*(1.-smoothstep(.48,2.5,Vector2(x,y).length()))
+					if v>trails.get_pixelv(cell).r: trails.set_pixelv(cell,Color(v,0,0))
+	# 院前踏土只画在陆地，不改变主路和自动巡路。
+	for home in homes:
+		var foot:Vector2=home[1]
+		var center:=Vector2i((foot-bounds.position)/STEP)
+		for x in range(-11,12):
+			for y in range(-5,6):
+				var cell:=center+Vector2i(x,y)
+				var strength:=.84*(1.-smoothstep(.38,1.,Vector2(x/11.,y/5.).length()))
+				if strength>trails.get_pixelv(cell).r: trails.set_pixelv(cell,Color(strength,0,0))
 
 func on_path(p:Vector2)->bool:
 	var cell:=Vector2i((p-bounds.position)/STEP)

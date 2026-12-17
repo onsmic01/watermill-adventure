@@ -29,6 +29,8 @@ func _initialize():
 			visit(at+d)
 	for site in path.wild.PLACES:
 		reachable(site[1],site[0])
+	for home in path.wild.homes:
+		reachable(home[1],"院前 "+str(home[0]))
 	for p in path.wild.bridges:
 		reachable(p,"溪桥")
 	for i in 5:

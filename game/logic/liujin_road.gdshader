@@ -181,13 +181,30 @@ void fragment(){
 		ground=mix(mix(pool,wall,smoothstep(83.,92.,inlet)),ground,smoothstep(117.,147.,inlet));
 	}
 	if(west>=0. && west<530.) ground*=mix(vec3(.86,.91,.93),vec3(1.),smoothstep(0.,500.,west));
-	// 路肩先从北林小径长出，越过旧地图边界前完全覆盖旧草地。
-	// 南街从青砖过渡到林间的土路。
-	vec2 south=p-town_corner;
-	if(south.x> -200. && south.y> -5.){
-		float apron=1.-smoothstep(44.,220.,south.y+(patch-.5)*68.);
-		ground=mix(ground,blue,apron*smoothstep(-200.,5.,south.x));
+	// 西墙脚的旧砖逐渐没入苔草，避开西口的河湾、桥面和原驿道。
+	if(west>=0. && west<440.){
+		float wall_side=smoothstep(360.,525.,abs(bank_y-145.));
+		float margin=west+(patch-.5)*98.+(worn-.5)*58.;
+		float base=1.-smoothstep(44.,242.,margin);
+		float moss_edge=1.-smoothstep(95.,420.,margin);
+		vec3 turf=mix(ground,ground*vec3(.68,.82,.74),moss_edge);
+		ground=mix(ground,mix(turf,blue,base*(.54+.37*patch)),wall_side);
 	}
+	// 五条巷道各自收窄。石缝先长草，再露出下面的郊野小径。
+	vec2 south=p-town_corner;
+	if(south.x> -300. && south.y> -5. && south.y<870.){
+		float lane=abs(mod(south.x,1672.)-836.);
+		float depth=south.y+(patch-.5)*74.;
+		float taper=smoothstep(48.,720.,depth);
+		float verge=lane-mix(158.,31.,taper)+(moss-.5)*41.;
+		float paving=1.-smoothstep(-16.,24.,verge);
+		float yard=1.-smoothstep(52.,164.,depth);
+		float cracks=step(.58,worn)*smoothstep(152.,598.,depth);
+		float wear=smoothstep(286.,813.,depth+128.*(worn-.5));
+		vec3 cobble=mix(blue,sand,.24*taper+.42*cracks);
+		ground=mix(ground,cobble,max(yard,paving*(1.-wear))*smoothstep(-300.,0.,south.x));
+	}
+	// 北林小径与河谷草地相接。
 	float fork=smoothstep(-22.,96.,p.x+patch*22.)*(1.-smoothstep(34.+max(0.,p.x)*.45,127.+max(0.,p.x)*.86,edge));
 	ground=mix(ground,soil,(1.-smoothstep(10.,155.,p.x))*(1.-smoothstep(25.,52.,edge)));
 	float blend=max(fork,smoothstep(-180.,-8.,border));
