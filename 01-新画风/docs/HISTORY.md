@@ -87,3 +87,11 @@
 - 验证：核对新增链接和四张参考图的 SHA256。Godot 4.8 运行 qa/check.ps1，MEADOW_TEST 显示 trail recovered=true。
 - 未完成与风险：本次只记录风格，未替换运行时模型。固定明暗不跟随光源变化，换装后需检查描边与穿插。
 - 下一步：新人物按 docs/characters/MODELING.md 对照正面和默认视距图复核，记录换装与动作测试。
+
+## 2026-12-17 · 人物模型 · 男女主角三套换装入库
+
+- 分支与基线：feat/character-wardrobe-six，origin/main 06c2385。
+- 本次变更：收录 Rowan、Luna 的白衣、旅人装、远征装共六个 GLB 。
+- 验证：逐个回读 GLB，核对 22 骨绑定、权重属性、内嵌贴图与平涂扩展。Godot 4.8 qa/check.ps1 通过，trail recovered=true。
+- 未完成与风险：仅收录资产，未替换场景角色，未重新测试动作穿插。
+- 下一步：接入场景时按人物模型标准复核动作和默认视距描边。
