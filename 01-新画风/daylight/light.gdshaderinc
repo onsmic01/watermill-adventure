@@ -13,3 +13,15 @@ vec3 lit(vec3 color,vec2 p,float sun){
  float core=1.-smoothstep(.0,.57,length(delta*vec2(1.,1.6)));
  return mix(mix(color*vec3(.75,.81,.94),vec3(.235,.365,.326),.39),color*vec3(1.,1.,1.),sun)*(1.-.42*shade-.32*core);
 }
+
+uniform sampler2D relief:filter_linear,repeat_disable;
+vec3 terrain(vec2 p){
+ return textureLod(relief,(p/96.+.5)*(384./385.)+.5/385.,0.).rgb;
+}
+vec3 hillside(vec2 slope){
+ vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
+ float facing=dot(normal,normalize(vec3(-.68,1.,-.72)));
+ float bank=smoothstep(.35,1.45,length(slope));
+ vec3 ambient=mix(vec3(1.),vec3(.64,.79,.87),bank);
+ return ambient*clamp(.68+.49*facing,.56,1.22);
+}

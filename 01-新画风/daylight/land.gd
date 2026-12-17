@@ -6,12 +6,40 @@ var tall:=true
 var gust:=1.
 var trail:=PackedVector2Array()
 var elapsed:=0.
+const GRID=384
+const CELL=96.0/GRID
+
+# Two crossing points soften the banks where the road climbs.
 static func y_at(p:Vector2)->float:
-	return .49*sin(p.x*.22)*cos(p.y*.19)+.20*sin(.38*p.y+.14*p.x)
+	var x:=p.x
+	var z:=p.y
+	var south:=8.0+3.1*sin(.18*x+1.6)+1.3*sin(.43*x+2.9)+.13*x+.35*sin(.91*x)
+	var north:=-10.0+2.6*sin(.19*x-1.5)+1.0*sin(.51*x)-.12*x+.29*cos(.88*x)
+	var apron:=2.3+4.7*exp(-pow((x-21.)/8.,2))+6.2*exp(-pow((x+7.5)/6.,2))
+	var pass_width:=2.5+5.*exp(-pow((x+14.)/6.,2))+6.8*exp(-pow((x-10.5)/6.5,2))
+	var h:=4.6*smoothstep(-apron,apron,south-z)
+	h+=5.2*smoothstep(-pass_width,pass_width,north-z)
+	h+=3.2*exp(-pow((x+18.)/9.,2)-pow((z+17.)/8.,2))
+	h+=2.6*exp(-pow((x-19.)/8.,2)-pow((z-1.)/7.,2))
+	h+=1.9*exp(-pow((x-8.)/9.,2)-pow((z-19.)/6.,2))
+	return h+.34*sin(x*.22)*cos(z*.19)+.14*sin(.38*z+.14*x)
+
 static func point(p:Vector2)->Vector3:
 	return Vector3(p.x,y_at(p),p.y)
-static func road(x:float)->float:
-	return -6.+2.4*sin(x*.24)+1.4*sin(x*.11+.4)
+
+# Bake the mesh heights and gradients together so blades follow the same surface.
+func relief_map()->ImageTexture:
+	var img:=Image.create(GRID+1,GRID+1,false,Image.FORMAT_RGBF)
+	for j in GRID+1:
+		for i in GRID+1:
+			var p:=Vector2(i,j)*CELL-Vector2(48,48)
+			img.set_pixel(i,j,Color(y_at(p),0,0))
+	for j in GRID+1:
+		for i in GRID+1:
+			var dx:=(img.get_pixel(mini(i+1,GRID),j).r-img.get_pixel(maxi(i-1,0),j).r)/(2.*CELL)
+			var dz:=(img.get_pixel(i,mini(j+1,GRID)).r-img.get_pixel(i,maxi(j-1,0)).r)/(2.*CELL)
+			img.set_pixel(i,j,Color(img.get_pixel(i,j).r,dx,dz))
+	return ImageTexture.create_from_image(img)
 
 func install(mesh:Mesh,mat:Material)->MeshInstance3D:
 	var m:=MeshInstance3D.new()
@@ -32,11 +60,14 @@ func material(sh:Shader)->ShaderMaterial:
 func _ready():
 	rng.seed=651
 	var floor_mat:=material(preload("res://ground.gdshader"))
+	floor_mat.set_shader_parameter("gravel",preload("res://gravel.png"))
 	var blades:=material(preload("res://grass.gdshader"))
+	var relief:=relief_map()
+	for mat in mats: mat.set_shader_parameter("relief",relief)
 	var plane:=PlaneMesh.new()
 	plane.size=Vector2(96,96)
-	plane.subdivide_width=191
-	plane.subdivide_depth=191
+	plane.subdivide_width=GRID-1
+	plane.subdivide_depth=GRID-1
 	var arrays:=plane.get_mesh_arrays()
 	var verts:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
 	for i in verts.size():
@@ -52,7 +83,7 @@ func _ready():
 		for z in range(-6,6):
 			var tile:=install(tiles[rng.randi_range(0,2)],blades)
 			tile.position=Vector3(x*8,0,z*8)
-			tile.extra_cull_margin=2.4
+			tile.custom_aabb=AABB(Vector3(-2,-1,-2),Vector3(12,18,12))
 	trail.resize(8)
 	trail.fill(Vector2.ZERO)
 

@@ -2,16 +2,63 @@ const fs=require('fs'),{PNG}=require('pngjs')
 let seed=75612,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),cl=x=>Math.min(1,Math.max(x,0)),mix=(x,y,f)=>x+(y-x)*f,sm=x=>cl(x)**2*(3-2*cl(x))
 let base=Float32Array.from({length:65536},rand)
 function n(x,y,mask=255){let X=Math.floor(x),Y=Math.floor(y),u=sm(x-X),v=sm(y-Y),a=(i,j)=>base[(i&mask)+(j&mask)*256];return mix(mix(a(X,Y),a(X+1,Y),u),mix(a(X,Y+1),a(X+1,Y+1),u),v)}
-function path(x){return -6+2.4*Math.sin(x*.24)+1.4*Math.sin(x*.11+.4)}
+
 const N=1536,T=new PNG({width:N,height:N}),C=new PNG({width:256,height:256})
 for(let y=0;y<256;y++)for(let x=0;x<256;x++){
  let i=(y*256+x)*4,p=.68*n(x/64,y/64,3)+.22*n(x/32,y/32,7)+.1*n(x/16,y/16,15)
  C.data.fill(Math.round(255*cl(p*1.6-.14)),i,i+3);C.data[i+3]=255
 }
+// Stamp distance to the winding gravel track in world units.
+const knots=[[-78,25],[-56,27],[-39,23],[-24,20],[-11,16],[-6,11],[-9,5],[-6,1],[6,-2],[12,-7],[9,-14],[14,-19],[29,-21],[41,-26],[56,-29],[78,-27]]
+const distance=new Float32Array(N*N).fill(10)
+for(let k=1;k<knots.length-2;k++)for(let step=0;step<512;step++){
+ const t=step/512
+ function at(axis){
+  const [a,b,c,d]=knots.slice(k-1,k+3).map(pt=>pt[axis])
+  return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
+ }
+ const u=N/2+at(0)*16-.5,v=N/2+at(1)*16-.5
+ for(let j=Math.max(0,Math.floor(v)-36);j<=Math.min(N-1,v+36);j++)
+ for(let i=Math.max(0,Math.floor(u)-36);i<=Math.min(N-1,u+36);i++){
+  const r2=(i-u)**2+(j-v)**2
+  if(r2<distance[j*N+i]**2*256)distance[j*N+i]=Math.sqrt(r2)/16
+ }
+}
 for(let y=0;y<N;y++)for(let x=0;x<N;x++){
- let X=(x-N/2)/16,Z=(y-N/2)/16,i=(y*N+x)*4,f=n(X*.19+83,Z*.19+82),g=n(X*.62+35,Z*.68),q=n(x*.12,y*.12),r=rand(),a=sm(.55*f+.31*g+.14*q+.30*Math.sin(X*.12-Z*.21+.9)),d=Math.abs(Z-path(X)),trail=sm((1.36-d+(q-.5)*.38+(g-.5)*.75+(r-.5)*.19)/.51)
+ let X=(x+.5-N/2)/16,Z=(y+.5-N/2)/16,i=(y*N+x)*4,f=n(X*.19+83,Z*.19+82),g=n(X*.62+35,Z*.68),q=n(x*.12,y*.12),r=rand(),a=sm(.55*f+.31*g+.14*q+.30*Math.sin(X*.12-Z*.21+.9)),d=distance[y*N+x],trail=sm((1.83-d+(q-.5)*.38+(g-.5)*.75+(r-.5)*.19)/.51)
  let v=(r-.5)*10+(q-.5)*13+12*Math.sin(X*.37+Z*.27)+(g-.5)*14
  for(let j=0;j<3;j++)T.data[i+j]=Math.round(mix(mix([83,143,111][j],[154,198,119][j],a),[202,184,154][j],trail)+v)
  T.data[i+3]=Math.round(255*trail)
 }
 for(let [k,a] of [['ground',T],['wind',C]])fs.writeFileSync(require('path').join(__dirname,k+'.png'),PNG.sync.write(a))
+
+// Seamless 8 m tile. Rounded, uneven stones with a sunlit lip and buried edge.
+const S=1024,gravel=new PNG({width:S,height:S})
+function stones(u,v,count){
+ let x=u*count,y=v*count*1.25,first=10,second=10,key,dx,dy
+ for(let j=Math.floor(y)-1;j<=Math.floor(y)+1;j++)
+ for(let i=Math.floor(x)-1;i<=Math.floor(x)+1;i++){
+  const id=((j+count*1.25)%(count*1.25))*128+(i+count)%count
+  let a=x-i-.1-.8*base[id],b=y-j-.1-.8*base[id+18000],r=a*a+b*b
+  if(r<first){second=first;first=r;key=base[id+36000];dx=a;dy=b}
+  else if(r<second)second=r
+ }
+ const edge=Math.min((Math.sqrt(second)-Math.sqrt(first))*.56,.48+.23*key-Math.sqrt(first))
+ const lip=(1-sm((edge-.06)*7))*(-dx-dy)*59
+ return [sm((edge-.035)*18), (key-.48)*63+lip+11, key]
+}
+for(let j=0;j<S;j++)for(let i=0;i<S;i++){
+ const u=i/S,v=j/S,o=(i+j*S)*4
+ const patch=n(u*8,v*8,7),grit=n(u*128,v*128,127),grain=(rand()-.5)*15
+ const a=u+.0023*(grit-.5),b=v+.0023*(n(u*128+57,v*128,127)-.5)
+ const [big,light,hue]=stones(a,b,32),[tiny,chip]=stones(a,b,96)
+ const cover=big*sm((patch+.35*hue-.27)*2.45)
+ const sand=(grit-.5)*18+tiny*(chip+10)-7
+ for(let ch=0;ch<3;ch++){
+  const earth=[189,166,134][ch]+sand
+  const rock=[185,175,155][ch]+light+(hue<.35?[-10,1,15][ch]:0)
+  gravel.data[o+ch]=Math.round(255*cl((mix(earth,rock,cover)+grain)/255))
+ }
+ gravel.data[o+3]=255
+}
+fs.writeFileSync(require('path').join(__dirname,'gravel.png'),PNG.sync.write(gravel))

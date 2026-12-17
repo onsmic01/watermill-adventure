@@ -8,7 +8,7 @@ try {
     $log = Join-Path $dir.FullName 'meadow.log'
     & $engine --headless --path daylight --log-file $log --quit-after 500 -- --review
     $result = Get-Content $log -Raw
-    if ($LASTEXITCODE -or $result -match 'ERROR:|SCRIPT ERROR' -or $result -notmatch 'MEADOW_TEST .*trail recovered=true') {
+    if ($LASTEXITCODE -or $result -match 'ERROR:|SCRIPT ERROR' -or $result -notmatch 'RIDGE_TEST walk up and run down OK' -or $result -notmatch 'MEADOW_TEST .*trail recovered=true') {
         throw "Daylight review failed, see $log"
     }
 } finally {

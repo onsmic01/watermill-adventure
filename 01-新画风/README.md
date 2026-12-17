@@ -1,6 +1,10 @@
 # 风吹原 · Daylight 自然光高草版
 
-![晴草坡](docs/windfield/daylight.png)
+![草坡全景](docs/windfield/ridge.png)
+
+[坡口](docs/windfield/pass.png) · [路边高草](docs/windfield/meadow-edge.png) · [上坡近景](docs/windfield/gravel.png)
+
+沿石子路向画面上方走，经过中段草甸后向右上方继续爬坡。可自由穿过草坡，按 F3 查看高度，R 回到下段坡口。
 
 本目录可以单独复制。下列路径均以本目录为起点。
 

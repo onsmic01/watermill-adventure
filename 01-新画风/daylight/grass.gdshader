@@ -10,7 +10,8 @@ void vertex(){
  vec4 m=textureLod(meadow,p/96.+.5,0.);
  float t=UV.y;
  float h=VERTEX.y*(1.-smoothstep(.09,.83,m.a+.24*(COLOR.b-.5)));
- float base=.49*sin(p.x*.22)*cos(p.y*.19)+.20*sin(.38*p.y+.14*p.x);
+ vec3 ground=terrain(p);
+ float base=ground.r;
  float sun=light_at(p);
  float patch=textureLod(clouds,p*.077,0.).r;
  float flow=textureLod(clouds,p*.055-vec2(clock*.128,clock*.023),0.).r;
@@ -42,6 +43,6 @@ void vertex(){
  vec3 col=lit(m.rgb,p,sun)*mix(vec3(1.),vec3(.68,.76,.76)+vec3(.37,.24,.17)*t,tall);
  float contrast=mix(.27,.94,sun);
  float paint=(COLOR.r-.5)*.38+.24*t-.175+.045*wave+.12*(patch-.55);
- tint=col*(1.+contrast*paint-.24*bend)+vec3(.036,.039,.028)*t*sun;
+ tint=hillside(ground.gb)*col*(1.+contrast*paint-.24*bend)+vec3(.036,.039,.028)*t*sun;
 }
 void fragment(){ALBEDO=tint;}
