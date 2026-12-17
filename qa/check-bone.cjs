@@ -145,6 +145,12 @@ for(let v=0;v<8;v++){
       assert(order.indexOf('slot_palm_main')<order.indexOf('slot_fore_off'),'West arm crossing')
       assert(order.indexOf('slot_palm_off')>order.indexOf('slot_string'),'West grip')
     }
+    if(v===7){
+      // Signed elbow distance from the shoulder-to-grip line, in sprite pixels.
+      const upper=point(p,'fore_off'), fore=point(p,'palm_off')
+      const bend=cross(upper,fore)/Math.hypot(...plus(upper,fore))
+      assert(bend>=1 && bend<=2,'SW bow elbow '+[k,bend])
+    }
     const ready=hand(pose('aim'),'off')
     const raised=hand(pose('draw',2),'off')
     assert.equal(ready[1]-raised[1],2,'Missing lift '+v)

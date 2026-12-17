@@ -185,7 +185,7 @@ func _draw():
 	buttons.clear()
 	draw_rect(Rect2(0,0,1280,720),INK)
 	draw_rect(Rect2(30,29,5,33),GOLD)
-	label(51,55,"水车村   /   动作实验室   R18",26)
+	label(51,55,"水车村   /   动作实验室   R19",26)
 	label(565,53,"OPENBONE    ·    48 × 64    /    "+DIRS[doll.view]+"    /    "+str(zoom)+"×",16,TEAL)
 	draw_rect(STAGE,Color("1b3339"))
 	for i in range(40,868,24):
