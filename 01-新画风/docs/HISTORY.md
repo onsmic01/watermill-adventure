@@ -87,3 +87,11 @@
 - 验证：核对新增链接和四张参考图的 SHA256。Godot 4.8 运行 qa/check.ps1，MEADOW_TEST 显示 trail recovered=true。
 - 未完成与风险：本次只记录风格，未替换运行时模型。固定明暗不跟随光源变化，换装后需检查描边与穿插。
 - 下一步：新人物按 docs/characters/MODELING.md 对照正面和默认视距图复核，记录换装与动作测试。
+
+## 2026-12-18 · 风吹原 · 光影同步
+
+- 分支与基线：docs/lighting-sync，origin/main 06c2385。
+- 本次变更：新增 docs/windfield/LIGHTING.md，统一人物和场景受光与投影规则，补充 AGENTS、人物模型、场景规范及进度入口。
+- 验证：核对新增文档链接，Godot 4.8 运行 qa/check.ps1，MEADOW_TEST 显示 trail recovered=true。
+- 未完成与风险：本次仅记录规则，未提交运行时光照实现。
+- 下一步：后续接入角色或调整场景光照时按光影同步清单验收。
