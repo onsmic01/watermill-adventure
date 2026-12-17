@@ -348,11 +348,18 @@ const sleeves=require('./sleeves.cjs')
 function arm(j,h,dye,split,style) {
   const p=blank(32),o=[0,0],c=j.map(v=>v*.56)
   path(p,[o,j,h],ink,2)
-  line(p,o,c,ink,2.8)
+  if(!style?.bow)line(p,o,c,ink,2.8)
   path(p,[o,j,h],'e6a38d',1.3)
   path(p,[o,j,h],'ffdbc3',.85)
-  line(p,o,c,dye?'397e79':'bb8f78',1.95)
-  line(p,o,c,dye?'85d8b8':'fae6c5',1.1)
+  if(style?.bow){
+    // Underpaint the sleeve first. The returning forearm crosses in front.
+    sleeves.bowCap(p,j,dye,style)
+    line(p,j,h,'e6a38d',1.3)
+    line(p,j,h,'ffdbc3',.85)
+  }else{
+    line(p,o,c,dye?'397e79':'bb8f78',1.95)
+    line(p,o,c,dye?'85d8b8':'fae6c5',1.1)
+  }
   // A closed fist occupies five pixels across at the grip. Overlap the wrist
   // with the same skin tones, leaving no dark seam through the joint.
   const wrist = h.map((v,i)=>v+(j[i]-v)*.38)
@@ -379,12 +386,18 @@ function arm(j,h,dye,split,style) {
         pixel(p,h[0]+x,h[1]+y,y>0?'975956':'b47764')
     }
   } else if(style&&!style.bow) sleeves.finish(p,j,h,dye,style)
-  if(style?.bow)sleeves.bowCap(p,j,h,dye,style)
+
   if(!split) return [p]
   const parts=[blank(32),blank(32),blank(32)]
   for(let y=-16;y<16;y++) for(let x=-16;x<16;x++){
     const i=4*((y+16)*32+x+16)
     if(!p.data[i+3]) continue
+    // Only upper_arm has a dyed attachment. Never copy fabric into
+    // the shared palm/forearm when the hand comes back over the shoulder.
+    if(sleeves.isFabric(p.data.readUInt32BE(i))){
+      parts[0].data.writeUInt32BE(p.data.readUInt32BE(i),i)
+      continue
+    }
     const u=((x-j[0])*h[0]+(y-j[1])*h[1])/Math.hypot(...h)
     const v=((x-h[0])*(h[0]-j[0])+(y-h[1])*(h[1]-j[1]))/5.5
     for(const [k,at] of [o,j,h].entries()){

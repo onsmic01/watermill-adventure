@@ -171,63 +171,79 @@ function finish(p,j,h,dye,{male,d,view,out,near,rest}){
  }
  if(near)soften(p,h,d,out,palette)
 }
-// Project the same sword cap onto the bow shoulder. Don't overwrite fingers
-// when the drawing hand folds back against the chest.
-function bowCap(p,j,h,dye,{d,view,male,out,offset}){
+// The wrist may fold back over the shoulder. Cloth stays in the upper slot.
+const fabric=new Set([...Object.values(linen),...Object.values(forest),
+  '397e79','bb8f78','85d8b8','fae6c5'].map(c=>parseInt(c+'ff',16)))
+const isFabric=rgba=>fabric.has(rgba)
+
+// Raised sleeves in sword-shoulder space. Keep the crown fixed while
+// giving the cuff a separate highlight and a short, shaded underside.
+const west=[
+ '........mc',
+ '.......chhm',
+ '......chhccs',
+ '.....mhhcccs',
+ '....mhcccccs',
+ '...mhcccccmX',
+ '...shcccmmX',
+ '....shmssX',
+ '.....ssX']
+const across=[
+ '.............Xmc',
+ '............Xhhcm',
+ '..........mchhhccX',
+ '.......mmchhhccccX',
+ '.....smchhccccccmX',
+ '.....shccccccmmsX',
+ '......shcmmsssX',
+ '.......sssX']
+const folded=[
+ '.....ccm',
+ '....chhcm',
+ '...chhhcs',
+ '..mchcccs',
+ '..mcccccs',
+ '.mcccccmX',
+ '.shcccmX',
+ '..shhmX',
+ '...ssX']
+const east=[
+ '.....ccm',
+ '....chhcm',
+ '...chhhcs',
+ '..mchcccs',
+ '..mcccccs',
+ '.shccccmX',
+ 'XshccmmX',
+ '.XsssXX']
+function bowCap(p,j,dye,{d,view,male,out,offset}){
  const palette=dye?forest:linen
- const patch={data:Buffer.alloc(p.data.length)}
- if(d===2)profile(patch,[1,6],[0,11],palette,view,male)
- else if(d===0)resting(patch,out,palette)
- else {
-   fitted(patch,[-1,6],[-3,11],1,palette)
-   soften(patch,[-3,11],1,1,palette)
+ const [dx,dy]=offset
+ function put(x,y,key){
+   p.data.writeUInt32BE(key?parseInt(palette[key]+'ff',16):0,4*((16+y)*32+16+x))
  }
- // Keep the collar fixed. Turn only the lower sleeve toward the elbow,
- // measuring from the sword shoulder even on the shifted west sockets.
- const [dx,dy]=offset, ax=j[0]-dx, ay=j[1]-dy
- // SW projects the grip shoulder eight pixels across the chest.
- // Join the two sockets with one sleeve, without enclosing the inner seam.
- if(view===7){
-   const rows=[
-     '......mchhhc',
-     '...mmchhhhccm',
-     '..shhcccccccm',
-     '.Xshcccccccmms',
-     'XshccccccmmmsX',
-     'XshccmmmsssX',
-     '.XsssssXX',
-     '..XXX'
-   ]
+ // Remove the round end of the generic arm under the tailored cap.
+ for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++){
+   if(Math.hypot(x,y)<3.6 && x*j[0]+y*j[1]<1.4*Math.hypot(...j))put(x,y,null)
+ }
+ if(d===0){
+   const rows=['..Xmmcc','.Xhhhcc','Xhhcccc','Xhccccm','Xhcccmh','.Xccmhs','..Xmhs','...Xs']
    rows.forEach((row,r)=>[...row].forEach((key,k)=>{
-     const x=k-3,y=r-2
-     if(Math.hypot(x-h[0],y-h[1])<=2.9)return
-     const idx=4*((16+y)*32+16+x)
-     if(palette[key])p.data.writeUInt32BE(parseInt(palette[key]+'ff',16),idx)
-     else if(y<=0)p.data.writeUInt32BE(0,idx)
+     if(key!=='.')put((2-k)*out,r-3,key)
    }))
    return
  }
- const length=Math.hypot(ax,ay), cuff=Math.min(4,length-1.5)
- const radius=d===2&&male?2.8:2.45
- for(let y=-6;y<=8;y++)for(let x=-9;x<=9;x++){
-   if(Math.hypot(x-h[0],y-h[1])<=2.9)continue
-   const X=x-dx,Y=y-dy
-   const u=(X*ax+Y*ay)/length,v=(X*ay-Y*ax)/length
-   const idx=4*((16+y)*32+16+x)
-   const c=patch.data.readUInt32BE(4*((16+Y)*32+16+X))
-   const set=key=>p.data.writeUInt32BE(parseInt(palette[key]+'ff',16),idx)
-   if(c && Y<=0 && u<2.4){
-     p.data.writeUInt32BE(c,idx)
-   }else if(u>=0 && u<=cuff && Math.abs(v)<=radius){
-     const rim=Math.abs(v)>radius-.8
-     const end=cuff-u
-     const outer=d===2?Y>0:X*out>0
-     set(rim&&outer?'X':end<.85?'s':end<1.65?'h':rim?'m':Y<0?'h':'c')
-   }else if(c && Y<=2 && u<1.8){
-     p.data.writeUInt32BE(c,idx)
-   }else if(Math.hypot(X,Y)<2.9 && u<cuff){
-     set(Y>1?'m':'c')
-   }
+ if(view===1){
+   fitted(p,j,[-9,11],1,palette)
+   soften(p,[-9,11],1,1,palette)
+   return
  }
+ const rows=view===7?across:view===6?west:j[1]>=4?folded:east
+ const left=view===7?-14:view===6?-9:-6
+ rows.forEach((row,r)=>[...row].forEach((key,k)=>{
+   if(key==='.')return
+   const rim=d===2 && male && k===row.length-1
+   put(dx+left+k,dy+r-4,rim?'X':key)
+ }))
 }
-module.exports={finish,bowCap}
+module.exports={finish,bowCap,isFabric}

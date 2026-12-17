@@ -1,6 +1,7 @@
 // Check the files Godot will load, independently of the pose generator.
 const fs=require('fs'),assert=require('node:assert/strict')
 const {PNG}=require('./bone_lib.cjs')
+const {isFabric}=require('./sleeves.cjs')
 const doc=JSON.parse(fs.readFileSync('lab/traveler.obone'))
 const {bones,slots,skins}=doc.skeleton
 assert.equal(doc.textureFilter,'nearest')
@@ -56,6 +57,8 @@ for(const a of doc.animations){
         const p=images.get(tex)
         for(let y=0;y<32;y++)for(let x=0;x<32;x++){
           const rgba=p.data.readUInt32BE((y*32+x)*4)
+          if(id.startsWith('slot_fore_')||id.startsWith('slot_palm_'))
+            assert(!isFabric(rgba),'Fabric in shared '+id+' '+a.id)
           if((rgba&255)&&rgba!==0x512e39ff) interior.add((y-16+dy)*64+x-16+dx)
         }
       }
