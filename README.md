@@ -1,10 +1,23 @@
+> [!IMPORTANT]
+> **开发方向公告（2026-12-17）｜像素版已停止开发，后续只开发新画风游戏。**
+>
+> 所有开发者和 AI 接手时，请先确认任务面向新画风游戏。不要继续为像素版新增功能、修复问题、扩展地图或发布更新。旧版的待办、交接提示词和像素美术规范仅供查阅，与本公告冲突时以本公告为准。
+>
+> **可以借用像素版素材。** 请按新画风需要选用或改绘，保留适用的许可与署名。若找不到新画风工程或无法确定目标分支，请先向项目负责人确认，不要默认在像素版上开工。
+
+# 水车村 · 新画风游戏
+
+[新画风开发交接](docs/HANDOFF.md) · [AI 工作约定](AGENTS.md)
+
+---
+
 # 水车村 · 像素版 1.0
 
 本地试玩入口为「像素版1.0.cmd」。分发时完整解压 Watermill-Pixel-1.0-win64.zip 并启动 Watermill.exe。见[按键与注意事项](docs/PIXEL-1.0.txt)。
 用 Windows Godot 4.8 导入 game 后执行 --path game --export-release Windows。把 magic-lab 内的 Godot 与 PixelFX 许可、声明和 game/addons/openbone/LICENSE 放入导出目录并保留 OpenBone DLL。可用 --path game -- --pixel-check 进行图形集成测试。
 # 水车村 · 风里的订单
 
-## 继续开发
+## 像素版归档与素材参考
 
 [场景开发日志](docs/SCENE_LOG.md) · [简短交接提示词](docs/HANDOFF.md#场景开发交接提示词)
 
