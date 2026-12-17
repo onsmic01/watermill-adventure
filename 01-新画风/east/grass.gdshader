@@ -3,7 +3,7 @@ render_mode unshaded,cull_disabled;
 #include "res://light.gdshaderinc"
 #include "res://plots.gdshaderinc"
 uniform float wind;
-uniform bool high_grass=true;
+
 uniform vec2 trail[8];
 varying vec3 tint;
 void vertex(){
@@ -18,24 +18,27 @@ void vertex(){
  h*=smoothstep(.18,.67,site.y+.17*(COLOR.b-.5));
  float sun=light_at(p);
  float patch=textureLod(clouds,p*.077,0.).r;
- float flow=textureLod(clouds,p*.055-vec2(clock*.128,clock*.023),0.).r;
- float gust=smoothstep(.32,.9,flow);
- float flutter=sin(dot(p,vec2(3.3,-2.1))-clock*5.+COLOR.g*1.5);
- float wave=(gust+.12*flutter+.16*sin(p.x*1.5+p.y*.86-clock*3.+patch*4.))*wind;
+ float wave=meadow_wave(p,patch,COLOR.g,wind);
  vec2 d=p-feet;
  float bend=0.;
  vec2 away=vec2(0.);
  if(dot(d,d)<56.){
+  vec2 left=p-shoe_l.xy;
+  vec2 right=p-shoe_r.xy;
+  float l=(1.-smoothstep(.015,.21,dot(left,left)))*shoe_l.z;
+  float rgt=(1.-smoothstep(.015,.21,dot(right,right)))*shoe_r.z;
+  bend=max(l,rgt);
+  away=l>rgt?left:right;
   for(int i=0;i<8;i++){
    vec2 r=p-trail[i];
-   float force=(1.-smoothstep(.02,.62,dot(r,r)))*(1.-float(i)*.125);
+   float force=.85*(1.-smoothstep(.02,.62,dot(r,r)))*(1.-float(i)*.125);
    if(force>bend){bend=force;away=r;}
   }
  }
  // Broad islands with uneven margins. Keep the worn track clear.
  float swath=textureLod(clouds,p*vec2(.024,.039)+vec2(.387,.623),0.).r;
  float margin=textureLod(clouds,p*.18,0.).r;
- float tall=high_grass?smoothstep(.44,.74,swath*.74+.18*patch+.08*margin):0.;
+ float tall=smoothstep(.44,.74,swath*.74+.18*patch+.08*margin);
  tall*=1.-smoothstep(.0,.26,m.a);
  h*=(.76+.36*patch)*(1.+tall*(.93+.53*COLOR.b));
  float tilt=(.06+.68*COLOR.g+.23*patch)*(1.-.55*tall);

@@ -12,7 +12,6 @@ var overview_mode:=false
 var water:ShaderMaterial
 var mats:Array=[]
 var rng:=RandomNumberGenerator.new()
-var tall:=true
 var gust:=1.
 var trail:=PackedVector2Array()
 var elapsed:=0.
@@ -300,6 +299,3 @@ func update(p:Vector2,dt:float,time:float,phase:float,yaw:float):
 		mat.set_shader_parameter("feet",p)
 	mats[1].set_shader_parameter("trail",trail)
 	mats[1].set_shader_parameter("wind",gust)
-
-
-	mats[1].set_shader_parameter("high_grass",tall)

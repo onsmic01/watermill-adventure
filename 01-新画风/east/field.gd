@@ -49,7 +49,7 @@ func _ready():
 		Plots.restore()
 		p=Vector2(-10.8,16.)
 		follow=p
-		facing=Vector2(.74,-.67)
+		facing=Vector2(.18,.98)
 	Plots.sync(land.mats)
 	land.trail.fill(p)
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
@@ -57,7 +57,10 @@ func _ready():
 	camera.rotation_degrees.x=-Land.ANGLE
 	add_child(camera)
 	camera.current=true
+	hero.shade_map=land.mats[0].get_shader_parameter("shade_map")
 	add_child(hero)
+	for i in 2:
+		land.mats[i].set_shader_parameter("actor_scale",hero.CHARACTER_SCALE)
 
 	var ui:=CanvasLayer.new()
 	add_child(ui)
@@ -77,7 +80,7 @@ func _ready():
 	message.offset_top=-58
 	message.offset_bottom=-22
 	if not (testing or survey or check_grass or ford_film):
-		message.text="沿石径上坡    /    R 返回河湾    /    M 全景"
+		message.text="Tab 切换角色    /    R 河湾    /    M 全景"
 		message_time=6.
 	stats.position=Vector2(22,18)
 	stats.add_theme_constant_override("outline_size",5)
@@ -91,6 +94,8 @@ func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_ESCAPE: get_tree().quit()
+			KEY_TAB:
+				hero.switch_character()
 			KEY_M: map_open=not map_open
 			KEY_R:
 				p=START
@@ -104,7 +109,6 @@ func _input(e):
 					if Plots.enabled&(1<<i): visible_sites.append(overview.TITLES[i])
 				message.text="已恢复全部草地" if visible_sites.is_empty() else "地基预览    "+"  ·  ".join(visible_sites)
 				message_time=2.6
-			KEY_G: land.tall=not land.tall
 			KEY_F: wind_on=not wind_on
 			KEY_H:
 				hero.visible=not hero.visible
@@ -201,9 +205,33 @@ func _process(delta:float):
 		if step>64 and step<=169: move=Vector2(.96,.28)
 		if step>169 and step<=211: move=Vector2.UP
 		run=step>105
-		if step==310: land.tall=false
 		if step==280: wind_on=false
 		if step==350: wind_on=true
+	if "--wind-shots" in OS.get_cmdline_user_args():
+		report=OS.get_environment("FIELD_REVIEW")
+		message_time=0.
+		step+=1
+		dt=1./30.
+		p=Vector2(-4.3,10.3)
+		follow=p
+		facing=Vector2.UP
+		zoom=6.
+		camera.size=zoom
+		if step==1:
+			land.trail.fill(p)
+			clock=2.
+		if step in [12,36]:
+			var key:=InputEventKey.new()
+			key.keycode=KEY_F
+			key.pressed=true
+			_input(key)
+		if step in [10,31,57]: snap(1000+step)
+		if step==31: assert(land.gust==0.)
+		if step==57: assert(land.gust==1.)
+		if step==60:
+			print("WIND_TEST enabled -> still -> enabled")
+			get_tree().quit()
+
 	land.gust=move_toward(land.gust,float(wind_on),dt*2.)
 	clock+=dt*land.gust
 	var previous:=p
@@ -211,6 +239,7 @@ func _process(delta:float):
 	if move!=Vector2.ZERO: facing=move
 	hero.pose(p,facing,previous.distance_to(p),run,0. if check_grass or survey else dt)
 	move_camera(dt)
+	hero.apply_weather(clock,land.gust,land.mats)
 	land.update(p if hero.visible else Vector2(100.,100.),dt,clock,hero.phase,hero.rotation.y)
 	if bank_shots and step>235 and step<247:
 		camera.rotation_degrees.x=-39.
@@ -220,6 +249,44 @@ func _process(delta:float):
 	if east_shots and step in [21,42,62,82,102,122,152,162,172,182,222,249]:
 		snap(step)
 	if east_shots and step==254: get_tree().quit()
+	if "--solo-shots" in OS.get_cmdline_user_args():
+		report=OS.get_environment("FIELD_REVIEW")
+		message_time=0.
+		step+=1
+		if step==5:
+			snap(10)
+			zoom=10.
+		if step==6: camera.size=zoom
+		if step in [10,20,30]:
+			snap(step+1)
+			assert(hero.get_child_count()==1)
+			assert(hero.model.global_basis.get_scale().is_equal_approx(Vector3.ONE*hero.CHARACTER_SCALE))
+			assert(hero.index==(1 if step==20 else 0))
+			for mesh in hero.find_children("*","MeshInstance3D",true,false):
+				assert(mesh.material_overlay==null)
+		if step in [12,22]:
+			var key:=InputEventKey.new()
+			key.keycode=KEY_TAB
+			key.pressed=true
+			var before:=hero.transform
+			_input(key)
+			assert(hero.transform==before)
+		if step==32:
+			print("SOLO_TEST Rowan -> Luna -> Rowan, single model, no overlay, same transform")
+			get_tree().quit()
+
+	if "--paint-shots" in OS.get_cmdline_user_args():
+		report=OS.get_environment("FIELD_REVIEW")
+		step+=1
+		message.hide()
+		hero.player.speed_scale=0.
+		hero.player.seek(.32,true)
+		clock=1.35
+		camera.size=[17.,10.,4.5][int((step-1)/5.)%3]
+		if step==16: hero.switch_character()
+		if step%5==4: snap(500+step)
+		if step==31: get_tree().quit()
+
 	if ford_film: save_ford_frame()
 	if survey: survey_frame()
 	land.set_overview(camera.size>60.)

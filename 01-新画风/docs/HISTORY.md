@@ -119,3 +119,11 @@
 - 验证：Godot 4.8 图形运行 --review 的 BANK_TEST 通过，核对左岸与河道高度，双向通行最大单帧高差约 0.067 米。RIDGE_TEST、EAST_TEST、COMPASS_TEST、RIVER_TEST、MEADOW_TEST 通过。检查全景、两岸、人物视距与树冠截图，Windows 导出及 qa/check.ps1 通过。
 - 未完成与风险：小阶坡为局部草地地形，开关地基会影响局部坡面。坡形待负责人试玩。
 - 下一步：对照上版全景确认层次，保留草地地貌，不在其他区域复制阶坡。
+
+## 2026-12-18 · 风吹原东岸 · 单人角色与自然草地
+
+- 分支与基线：feat/east-solo-heroes，基于 origin/main 06c2385 上的东岸场景 0757e2d（PR #36）。
+- 本次变更：加入两位远征装角色、骨骼动画和 Tab 单人切换。场景人物比例 165%，无描边，手绘笔触随视距简化。接入云影、风场、脚底阴影和踩草，移除 G 键与全矮草模式。同步操作说明和实机截图。
+- 验证：Godot 4.8 重新导入 east，通过 SOLO_TEST、WIND_TEST、RIDGE_TEST、BANK_TEST、EAST_TEST、COMPASS_TEST、RIVER_TEST 和 MEADOW_TEST。qa/check.ps1 通过。
+- 未完成与风险：仅接入远征装。披风采用风场位移，极端动作或陡坡仍可能穿插。
+- 下一步：后续调整按 east/README.md 复测默认视距、近景、切换和通行。
