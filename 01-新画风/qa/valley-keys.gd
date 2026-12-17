@@ -20,12 +20,34 @@ func key(code:Key):
 	field._input(event)
 	await process_frame
 
+func verify_meadow():
+	var base=preload("res://ground.png").get_image()
+	var paving=preload("res://paving.png").get_image()
+	for z in base.get_height():
+		for x in base.get_width():
+			if absf(base.get_pixel(x,z).a-paving.get_pixel(x,z).r)>.005:
+				verify(false,"Extra track outside the gravel road")
+				return
+	var centers:Array[Vector2]=[]
+	for patch in preload("res://wildflowers.gd").PATCHES:
+		verify(patch.size() in [1,2],"Too many flowers")
+		for previous in centers:
+			verify(previous.distance_to(patch[0])>=13.,"Flower patches too close")
+		centers.append(patch[0])
+		for p in patch:
+			var uv:Vector2=(p/96.+Vector2(.5,.5))*base.get_width()
+			verify(base.get_pixel(int(uv.x),int(uv.y)).a==0.,"Flower on the path")
+			var profile:=preload("res://river.gd").section(p.y)
+			verify(absf(p.x-profile.x)>profile.y+1.22,"Flower in river")
+	if not broken: print("MEADOW_LAYOUT_OK one gravel track, ",centers.size()," flower patches")
+
 func run():
 	var sandbox:=OS.get_environment("VALLEY_QA_DATA")
 	if sandbox.is_empty() or not OS.get_user_data_dir().replace("\\","/").to_lower().begins_with(sandbox.replace("\\","/").to_lower()+"/"):
 		push_error("Run in an isolated application data directory")
 		quit(1)
 		return
+	verify_meadow()
 	field=load("res://field.tscn").instantiate()
 	root.add_child(field)
 	await process_frame

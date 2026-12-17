@@ -11,7 +11,7 @@ for(let y=0;y<256;y++)for(let x=0;x<256;x++){
 // Stamp distance to the winding gravel track in world units.
 const knots=[[-78,25],[-56,27],[-39,23],[-24,20],[-11,16],[-6,11],[-9,5],[-6,1],[6,-2],[12,-7],[9,-14],[14,-19],[29,-21],[41,-26],[56,-29],[78,-27]]
 const distance=new Float32Array(N*N).fill(10)
-const earth=new Float32Array(N*N).fill(10)
+
 const paving=new PNG({width:N,height:N})
 function stamp(knots,distance){
 for(let k=1;k<knots.length-2;k++)for(let step=0;step<512;step++){
@@ -29,26 +29,14 @@ for(let k=1;k<knots.length-2;k++)for(let step=0;step<512;step++){
 }
 }
 stamp(knots,distance)
-// New branches are packed earth. Keep the old gravel mask independent.
-const paths=[
- [[18,-19],[14,-19],[8,-22],[1,-24],[-9,-21],[-18,-23],[-27,-24],[-33,-19],[-36,-14],[-42,-9],[-53,-12],[-65,-16]],
- [[-4,4],[-8,3],[-14,1],[-19,-2],[-26,-2],[-33,-5],[-36,-14],[-37,-19]],
- [[-10,12],[-6.5,12],[3,14],[12,12],[19,8],[26,7],[30,1],[26,-6],[19,-8],[12,-7],[8,-4]],
- [[20,8],[26,7],[34,10],[42,9],[52,4],[60,4]],
- [[2,12],[6,14],[11,18],[16,23],[25,25],[32,30],[40,42],[51,53],[52,60]]
-]
-for (const trail of paths) stamp(trail,earth)
 for(let y=0;y<N;y++)for(let x=0;x<N;x++){
  let X=(x+.5-N/2)/16,Z=(y+.5-N/2)/16,i=(y*N+x)*4,f=n(X*.19+83,Z*.19+82),g=n(X*.62+35,Z*.68),q=n(x*.12,y*.12),r=rand(),a=sm(.55*f+.31*g+.14*q+.30*Math.sin(X*.12-Z*.21+.9)),d=distance[y*N+x],trail=sm((1.83-d+(q-.5)*.38+(g-.5)*.75+(r-.5)*.19)/.51)
  let v=(r-.5)*10+(q-.5)*13+12*Math.sin(X*.37+Z*.27)+(g-.5)*14
- const dist=earth[y*N+x]
- const dirt=sm((1.38-dist+(g-.5)*.62+(q-.5)*.40+(r-.5)*.30)/.62)
- const wear=7*Math.sin(dist*8+f*3)+12*(g-.5)+11*(q-.5)
  for(let j=0;j<3;j++){
   const meadow=mix([83,143,111][j],[154,198,119][j],a)
-  T.data[i+j]=Math.round(mix(mix(meadow,[199,165,122][j]+wear,dirt),[202,184,154][j],trail)+v)
+  T.data[i+j]=Math.round(mix(meadow,[202,184,154][j],trail)+v)
  }
- T.data[i+3]=Math.round(255*Math.max(trail,dirt))
+ T.data[i+3]=Math.round(255*trail)
  paving.data.fill(Math.round(255*trail),i,i+3);paving.data[i+3]=255
 }
 for(let [k,a] of [['ground',T],['wind',C],['paving',paving]])fs.writeFileSync(require('path').join(__dirname,k+'.png'),PNG.sync.write(a))

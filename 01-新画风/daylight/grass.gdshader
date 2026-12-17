@@ -48,5 +48,16 @@ void vertex(){
  float contrast=mix(.27,.94,sun);
  float paint=(COLOR.r-.5)*.38+.24*t-.175+.045*wave+.12*(patch-.55);
  tint=hillside(ground.gb)*col*(1.+contrast*paint-.24*bend)+vec3(.036,.039,.028)*t*sun;
+ // Sparse flower geometry shares the grass's wind, lighting and trampling.
+ if(COLOR.a<.95){
+  vec2 offset=UV2*smoothstep(.04,.38,h)*(1.-.3*bend);
+  VERTEX+=vec3(offset.x,offset.y*.74,-offset.y*.67);
+  if(COLOR.a<.8){
+   vec3 ivory=mix(vec3(.73,.80,.77),vec3(1.,.99,.925),smoothstep(.50,.70,COLOR.a));
+   bool heart=COLOR.a<.3;
+   if(heart) VERTEX+=vec3(0.,.009,.010);
+   tint=(heart?vec3(.96,.71,.24):ivory)*(.81+.19*sun)*mix(vec3(1.),hillside(ground.gb),.3);
+  }
+ }
 }
 void fragment(){ALBEDO=tint;}

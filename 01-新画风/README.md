@@ -2,7 +2,7 @@
 
 ![河谷全景](docs/windfield/valley.png)
 
-[浅滩](docs/windfield/ford.png) · [可撤销地基](docs/windfield/valley-map.png)
+[白花近景](docs/windfield/flowers.png) · [浅滩](docs/windfield/ford.png) · [可撤销地基](docs/windfield/valley-map.png)
 
 按 M 查看全景，H 隐藏人物与标记。地基默认关闭，按 B 全开或清空，数字 1、2、3 分别切换西岸、草甸和高地。会在本机记住选择，关闭时恢复草和地形。
 

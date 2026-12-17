@@ -254,14 +254,14 @@ func survey_frame():
 		if step<=24: p=START
 		elif step<=36: p=Vector2(-15.,17.)
 		elif step<=48: p=Vector2(-18.5,-2.)
-		elif step<=60: p=Vector2(12.,12.)
+		elif step<=60: p=Vector2(-4.8,12.5)
 		elif step<=72:
 			p=Vector2(0.,12.)
 			facing=Vector2.UP
 		else:
 			p=Vector2(0.,.9)
 			facing=Vector2.RIGHT
-		zoom=12. if step>24 and step<=36 else 17.
+		zoom=10. if step>48 and step<=60 else 12. if step>24 and step<=36 else 17.
 		follow=p
 		land.trail.fill(p)
 		move_camera(1.)
