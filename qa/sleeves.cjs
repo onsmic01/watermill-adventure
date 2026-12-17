@@ -171,4 +171,29 @@ function finish(p,j,h,dye,{male,d,view,out,near,rest}){
  }
  if(near)soften(p,h,d,out,palette)
 }
-module.exports={finish}
+// Project the same sword cap onto the bow shoulder. Don't overwrite fingers
+// when the drawing hand folds back against the chest.
+function bowCap(p,h,dye,{d,view,male,out,offset}){
+ const palette=dye?forest:linen
+ const patch={data:Buffer.alloc(p.data.length)}
+ if(d===2)profile(patch,[1,6],[0,11],palette,view,male)
+ else if(d===0)resting(patch,out,palette)
+ else {
+   fitted(patch,[-1,6],[-3,11],1,palette)
+   soften(patch,[-3,11],1,1,palette)
+ }
+ const [dx,dy]=offset
+ for(let y=-6;y<=6;y++)for(let x=-6;x<=6+dx;x++){
+   if(Math.hypot(x-h[0],y-h[1])<=2.9)continue
+   const idx=4*((16+y)*32+16+x)
+   const c=patch.data.readUInt32BE(4*((16+y-dy)*32+16+x-dx))
+   if(c)p.data.writeUInt32BE(c,idx)
+   else if(dx>0&&x>=0&&x<dx&&y>=dy-1&&y<=dy+3)
+     p.data.writeUInt32BE(parseInt(palette[y===dy+3?'m':'c']+'ff',16),idx)
+   else if(dx>0 && x>=-2 && x<dx && y<dy-1)
+     p.data.writeUInt32BE(0,idx)
+   else if(Math.hypot(x,y)<=3.25 && p.data.readUInt32BE(idx)===0x512e39ff)
+     p.data.writeUInt32BE(parseInt(palette.m+'ff',16),idx)
+ }
+}
+module.exports={finish,bowCap}

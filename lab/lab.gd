@@ -4,7 +4,7 @@ const SOURCE = preload("res://reference.png")
 const DIRS = ["南","东南","东","东北","北","西北","西","西南"]
 const MODES = ["单手剑","弓箭","魔杖","剑盾"]
 const NAMES = {"idle":"待机","walk":"行走","run":"奔跑","jump":"跳跃","slash":"挥击","return":"回锋","finish":"收势","draw":"拉弓","cast":"施法","brace":"举盾格挡"}
-const COAT_NAMES = ["旅人","林卫","游侠皮甲","银鳞甲"]
+const COAT_NAMES = ["旅人","林卫","游侠皮甲","银鳞甲","宽袖 A","随动 B"]
 const HAT_NAMES = ["无","翠羽带","翼冠"]
 const PAPER = Color("f6eed6")
 const TEAL = Color("86e1c1")
@@ -86,6 +86,7 @@ func command(id: String):
 		"body": doll.set_body_type(1-doll.body)
 		"hair": doll.set_dye("hair","lilac" if doll.parts.hair=="natural" else "natural")
 		"coat": doll.equip_part("coat",Doll.COATS[(Doll.COATS.find(doll.parts.coat)+1)%Doll.COATS.size()])
+		"robe": doll.equip_part("coat","robe_fit" if doll.parts.coat=="robe" else "robe")
 		"hat": doll.equip_part("hat",Doll.HATS[(Doll.HATS.find(doll.parts.hat)+1)%Doll.HATS.size()])
 		"set":
 			var next := (Doll.HATS.find(doll.parts.coat)+1)%3 if doll.parts.coat in ["ranger","steel"] else 1
@@ -135,6 +136,7 @@ func _input(event):
 			KEY_G: command("guard")
 			KEY_H: command("hat")
 			KEY_C: command("coat")
+			KEY_V: command("robe")
 			KEY_J: command("jump")
 			KEY_SPACE: command("pause")
 			KEY_PERIOD: command("step")
@@ -183,7 +185,7 @@ func _draw():
 	buttons.clear()
 	draw_rect(Rect2(0,0,1280,720),INK)
 	draw_rect(Rect2(30,29,5,33),GOLD)
-	label(51,55,"水车村   /   动作实验室   R15",26)
+	label(51,55,"水车村   /   动作实验室   R16",26)
 	label(565,53,"OPENBONE    ·    48 × 64    /    "+DIRS[doll.view]+"    /    "+str(zoom)+"×",16,TEAL)
 	draw_rect(STAGE,Color("1b3339"))
 	for i in range(40,868,24):
@@ -196,6 +198,8 @@ func _draw():
 	draw_texture_rect(canvas.get_texture(),Rect2(pos-ANCHOR*zoom,Vector2(canvas.size)*zoom),false)
 	if debug: draw_bones(pos)
 	label(50,124,MODES[mode]+"     /     "+NAMES[doll.gait]+("  ·  "+NAMES[doll.action] if doll.action else ""),17,GOLD)
+	var robe_label = {"robe":"A  宽袖遮臂","robe_fit":"B  骨骼随动"}.get(doll.parts.coat,"法袍对比")
+	button("robe",668,103,180,"V    "+robe_label,doll.parts.coat in ["robe","robe_fit"],36)
 	label(50,534,"WASD  移动      Shift  跑步      J  跳跃      左键  单段     F  完整动作      空格  暂停      .  逐帧      Tab  慢放",15,DIM)
 	label(32,587,"原图对照    /    点击切换朝向",17,PAPER)
 	label(502,587,"加载 %d ms    换装 %d μs    更新 %d μs" % [doll.load_us/1000,doll.equip_us,doll.pose_us],14,DIM)

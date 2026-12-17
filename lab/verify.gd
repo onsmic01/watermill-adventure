@@ -23,6 +23,7 @@ func measure():
 		slots.append(entry.slot)
 		check(entry.type=="region","non-region")
 	var bow = doll.parts.off=="bow"
+	var wide = doll.item("coat")=="robe"
 	if doll.action=="cast":
 		check(doll.last_tracks[5]=="main_wand","wand model during cast")
 	if doll.view==0 and doll.action in doll.CHAIN:
@@ -37,7 +38,7 @@ func measure():
 			check(slots.find("slot_weapon_off")>slots.find("slot_outfit") and slots.find("slot_string")>slots.find("slot_weapon_off"),"bow plane")
 		for hand in [far,near]:
 			var whole = "slot_arm_front" if hand=="main" else "slot_arm_back"
-			var pieces = ["slot_upper_"+hand,"slot_fore_"+hand,"slot_palm_"+hand] if bow else [whole]
+			var pieces = [whole,"slot_palm_"+hand] if wide else ["slot_upper_"+hand,"slot_fore_"+hand,"slot_palm_"+hand] if bow else [whole]
 			for piece in pieces:
 				check(slots.has(piece) and (slots.find(piece)<torso)==(hand==far),"diagonal depth "+piece)
 	check(slots.has("slot_string")==bow,"string")
@@ -46,7 +47,7 @@ func measure():
 	check(slots.has("slot_weapon_main")==not bow,"main")
 	check(slots.has("slot_weapon_off")==(doll.parts.off!="none"),"off")
 	check(slots.has("slot_effect")==(doll.action=="cast" and doll.tick in [3,4,5,6]),"wand tip")
-	check(sprite.get_skin()==("forest" if doll.parts.coat=="forest" else "default"),"skin")
+	check(sprite.get_skin()==("forest" if doll.parts.coat in ["forest","robe_fit"] else "default"),"skin")
 	if doll.view in [3,4,5] and not bow:
 		check(slots.find("slot_weapon_main")<slots.find("slot_hair_front"),"rear")
 	if doll.parts.off=="shield":
@@ -74,9 +75,11 @@ func measure():
 			check(tr.origin==Vector2.ZERO,"foot drift")
 	for hand in ["main","off"]:
 		var whole = "slot_arm_front" if hand=="main" else "slot_arm_back"
-		check(slots.has(whole)!=bow,"whole arm")
+		var hidden = hand=="main" and bow and doll.view==6
+		check(slots.has(whole)==(not hidden and (wide or not bow)),"whole arm")
 		for part in ["upper","fore","palm"]:
-			check(slots.has("slot_"+part+"_"+hand)==bow,"split arm")
+			var visible = (part=="palm" if wide else bow) and not hidden
+			check(slots.has("slot_"+part+"_"+hand)==visible,"split arm")
 		var a = sprite.get_bone_transform("shoulder_"+hand).origin
 		var b = sprite.get_bone_transform("fore_"+hand).origin
 		var c = sprite.get_bone_transform("palm_"+hand).origin
@@ -161,6 +164,7 @@ func check_gear(scene):
 								doll.equip_part("hat",hat)
 								check(doll.action==move and doll.tick==4 and doll.get_grip_transform("off")==hand,"gear interruption")
 								count+=1
+							measure()
 					measure()
 					doll.advance(dt)
 				check(doll.action=="","release")
@@ -256,7 +260,7 @@ func run(scene):
 		doll.set_body_type(m)
 		for hair in ["natural","lilac"]:
 			doll.equip_part("hair",hair)
-			for coat in ["linen","forest"]:
+			for coat in doll.COATS:
 				doll.equip_part("coat",coat)
 				swaps.append(doll.equip_us)
 				for cape in ["none","ruby"]:
@@ -300,6 +304,6 @@ func run(scene):
 	costs.sort()
 	swaps.sort()
 	print("DIRECTION_TEST samples=",direction_tests)
-	print("LAB_TEST ",fails==0," errors=",fails," outfits=512 frames=",frames," max_step=",jump,
+	print("LAB_TEST ",fails==0," errors=",fails," outfits=",256*doll.COATS.size()," frames=",frames," max_step=",jump,
 		" load_us=",doll.load_us," coat_us_med=",swaps[swaps.size()/2]," pose_us_med=",costs[costs.size()/2]," p95=",costs[int(costs.size()*.95)])
 	scene.get_tree().quit(int(fails>0))

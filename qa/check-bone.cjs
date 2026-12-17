@@ -41,6 +41,11 @@ for(const a of doc.animations){
     const joint=[pose['fore_'+hand+'.x'],-pose['fore_'+hand+'.y']]
     const palm=[joint[0]+pose['palm_'+hand+'.x'],joint[1]-pose['palm_'+hand+'.y']]
     const whole='slot_arm_'+(hand==='main'?'front':'back')
+    if(hand==='main' && /^pose_(m_)?(draw|aim)_6_/.test(a.id)){
+      for(const slot of [whole,'slot_upper_main','slot_fore_main','slot_palm_main'])
+        assert.equal(pose[slot+'.attachment'],null,'West draw hand visible')
+      continue
+    }
     const selected=pose[whole+'.attachment']?[[whole,[0,0]]]:
       [['slot_upper_'+hand,[0,0]],['slot_fore_'+hand,joint],['slot_palm_'+hand,palm]]
     for(const skin of skins){

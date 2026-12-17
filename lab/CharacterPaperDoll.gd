@@ -2,7 +2,7 @@ extends Node2D
 ## Design pixels, local origin at (24,64) in the source cell.
 const DURATIONS = {"jump":0.68, "slash":0.345, "return":0.348, "finish":0.49, "draw":0.8, "cast":0.8, "brace":0.72}
 const COUNTS = {"jump":8, "slash":4, "return":4, "finish":5, "draw":8, "cast":8, "brace":8}
-const COATS = ["linen","forest","ranger","steel"]
+const COATS = ["linen","forest","ranger","steel","robe","robe_fit"]
 const HATS = ["none","ranger","steel"]
 const CHAIN = ["slash","return","finish"]
 var sprite = OpenBoneSprite.new()
@@ -168,7 +168,8 @@ func apply_pose():
 	var shield := kind(parts.off) == "shield"
 	var bow := kind(parts.off) == "bow"
 	var coat := item("coat")
-	var skin := "forest" if coat == "forest" else "default"
+	var wide := coat=="robe"
+	var skin := "forest" if coat in ["forest","robe_fit"] else "default"
 	var step := int((phase+0.000001)*10)%8
 	var arms := "aim" if bow else "hold" if shield else gait
 	tick = 0 if arms in ["idle","aim","hold"] else step
@@ -199,7 +200,7 @@ func apply_pose():
 	var base := "base_%d_%d" % [body,d]
 	if movement in ["run","jump"]:
 		base += "_%s_%d" % [movement,step]
-	var male_pose := body == 1 and (arms in CHAIN or view == 3 or (view in [2,6] and arms in ["idle","hold"]))
+	var male_pose := body == 1 and (arms in CHAIN or view == 3 or (view in [2,6] and arms in ["idle","hold","draw","aim"]))
 	var support := "unmask"
 	if shield and action in CHAIN:
 		support = ("block_m_" if body and view in [2,3,6] else "block_")+str(view)
@@ -207,15 +208,18 @@ func apply_pose():
 		support = ("carry_m_" if body and view in [2,3,6] else "carry_")+str(view)
 	elif action=="brace" and tick in range(1,7):
 		support = "brace_%d_%d"%[view,tick]
+	if wide and support!="unmask":
+		support = "robe_"+support.replace("_m_","_")
+	var prefix := "robe_pose_" if wide else "pose_m_" if male_pose else "pose_"
 	var tracks := [
 		"view_0_3" if view==0 and action in CHAIN else "view_%d_%d" % [view,2 if bow else int(shield)],
 		base,
 		"hair_%d_%d_%d" % [body,int(item("hair")=="lilac"),d] if item("hair")!="none" else "no_hair",
-		"coat_%d_%d_%d" % [body,COATS.find(coat),d] if coat!="none" else "no_coat",
+		"coat_%d_%d_%d" % [body,4 if coat=="robe_fit" else COATS.find(coat),d] if coat!="none" else "no_coat",
 		"cape_%d"%d if item("cape")=="ruby" else "no_cape",
 		"main_"+main, "off_"+off,
 		"step_%d_%s_%d" % [view,movement,step],
-		("pose_m_" if male_pose else "pose_") + "%s_%d_%d" % [arms,view,arm_frame],
+		prefix + "%s_%d_%d" % [arms,view,arm_frame],
 		support,
 		"hat_%d_%s_%d"%[body,item("hat"),d] if item("hat")!="none" else "no_hat",
 		"mask_bow" if bow and not shown.off else "mask_wand" if not shown.main else "unmask"]

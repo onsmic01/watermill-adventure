@@ -2,6 +2,7 @@
 const fs=require('fs'), crypto=require('crypto')
 const {rig,PNG}=require('./bone_lib.cjs')
 const art=require('./bone_art.cjs')
+const robe=require('./robe.cjs')
 const {doc,bone,slot,image,attach,clip,save}=rig('traveler')
 const dirs=['down','down_left','left','up_left','up']
 const sides=['main','off']
@@ -68,6 +69,7 @@ for(const [d,dir] of dirs.entries()){
       pose('coat_'+m+'_'+(i+2)+'_'+d,{[S('outfit')]:region('outfit',id+'_'+tag,art.armour(m,d,i),0,-32)})
       pose('hat_'+m+'_'+id+'_'+d,{[S('hat')]:region('hat','hat_'+id+'_'+tag,art.headwear(m,d,i),0,-32)})
     }
+    pose('coat_'+m+'_4_'+d,{[S('outfit')]:region('outfit','robe_'+tag,robe.coat(d,m),0,-32)})
   }
 }
 pose('mask_bow',{[S('string')]:null})
@@ -229,7 +231,7 @@ for(const d of range(5)){
     }
     for(const male of [false,true]) for(const action of ['idle','walk','run','jump','slash','return','finish','cast','draw','guard','hold','aim']){
       const sword=['slash','return','finish'].includes(action)
-      if(male && !sword && view!==3 && !(d===2 && ['idle','hold'].includes(action))) continue
+      if(male && !sword && view!==3 && !(d===2 && ['idle','hold','aim','draw'].includes(action))) continue
       const bow=['draw','aim'].includes(action)
       const count=sword?(action==='finish'?5:4):action==='idle'||action==='hold'||action==='aim'?1:8
       const frames=range(count).map(k=>{
@@ -245,14 +247,20 @@ for(const d of range(5)){
           // On SW the stationary off arm is the near sleeve. On SE it is the main arm.
           const diagonal=d===1 && i===(mir?0:1) && (sword||action==='idle'||action==='hold')
           const profile=d===2 && i===(mir?0:1) && (sword||action==='idle'||action==='hold')
-          const style=bow && i===1 && [6,7].includes(view) ? {clasp:true,code:'clasp'} :
+          const bowSeam=bow && (d===0 || (d<=2 && i===(mir?0:1)))
+          const style=bowSeam ? {bow:true,clasp:i===1&&[6,7].includes(view),d,view,male,
+            out:Math.sign(shoulder[i][0]),offset:sub(shoulder[i],socket),code:'join'+view+i+Number(male)} :
           rest || diagonal || profile || (sword && i===0 && view===0) ? {
             rest,
             male,d,view,out:Math.sign(shoulder[i][0]),near:true,
             code:rest?'rest'+i:'cut'+view+(male?'m':'f')
           } : male && view===3 && i===1 ? {softHand:true,code:'neHand'} : null
           hands.push(add(socket,h))
-          Object.assign(frame,armPose(i,j,h,bow,style))
+          if(bow && view===6 && i===0){
+            // The nock still follows the right hand; the entire far arm is occluded.
+            Object.assign(frame,xy('fore_main',j),xy('palm_main',sub(h,j)))
+            for(const id of ['arm_front','upper_main','fore_main','palm_main'])frame[S(id)]=null
+          } else Object.assign(frame,armPose(i,j,h,bow,style))
           frame[B('angle_'+s,'rotation')]=rot
         }
         if(bow){
@@ -285,6 +293,32 @@ for(const v of range(8)){
     pose('block_'+prefix+v,support([3,4,5].includes(v)?'guard':'hold'))
     pose('carry_'+prefix+v,support('hold'))
   }
+}
+// Replace only the visible arm regions. The same clocks, joint coordinates,
+// handedness, draw order and support overrides drive both coat variants.
+for(const {id} of [...doc.animations]){
+  if(!/^(pose_|block_|carry_|brace_)/.test(id)||id.includes('_m_'))continue
+  const frame=sample(id)
+  for(const [i,s] of sides.entries()){
+    const upper=S('upper_'+s),fore=S('fore_'+s),palm=S('palm_'+s),whole=S(armNames[i])
+    if(!frame[whole]&&!frame[upper])continue
+    const h=['x','y'].map(axis=>frame[B('fore_'+s,axis)]+frame[B('palm_'+s,axis)])
+    const raised=h[1]<8 && !/^pose_(idle|walk|run)_/.test(id)
+    const view=Number(id.split('_').at(/^(block|carry)_/.test(id)?-1:-2))
+    const rest=sample('view_'+view+'_0')
+    const sign=rest[B('shoulder_'+s,'x')]<0?1:-1
+    const bow=i===1 && [6,7].includes(view) && !!frame[upper]
+    const shift=['x','y'].map(axis=>{
+      const bone=B('shoulder_'+s,axis)
+      return bow?rest[bone]-sample('view_'+view+'_2')[bone]:0
+    })
+    const code='mantle_'+Number(raised)+'_'+(sign<0?'l':'r')+(bow?view:'')
+    frame[whole]=region(armNames[i],code,robe.shoulder(raised,sign,shift))
+    frame[upper]=null
+    frame[fore]=null
+    frame[palm]=region('palm_'+s,'cuff_'+h.join('x').replaceAll('-','m'),robe.cuff(h))
+  }
+  pose('robe_'+id,frame)
 }
 // Standalone full-pose clips for CLI review without the Godot track controller.
 function sample(id,k=0) {

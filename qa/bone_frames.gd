@@ -110,9 +110,10 @@ func run():
 	print("SIDE_CUT_TEST changed_regions=",side_changes)
 	var cape_ok = await check_cape(lab,folder)
 	var gear_ok = await check_gear(lab,folder)
+	var robe_ok = await check_robes(lab,folder)
 	print("REAR_DRAW_TEST frames=",rear_frames," leaks=",back_leaks," cape=",cape_ok)
 	var ok = side_changes==0 and missing+drift+leaks+lost_grips==0 and captures==28 and pixels==2520 and arrows==96 and seams==192
-	ok = ok and gear_ok and cape_ok and rear_frames==144 and back_leaks==0 and grip_frames==276
+	ok = ok and robe_ok and gear_ok and cape_ok and rear_frames==144 and back_leaks==0 and grip_frames==276
 	print("BOW_GRIP_TEST west_sw=",grip_frames," covered=",lost_grips)
 	ok = ok and south_cuts==156 and short_cuts==0 and reversed==0
 	ok = ok and casts==384 and changed_wands==0 and missed_gems==0
@@ -122,6 +123,40 @@ func run():
 	print("FRAME_TEST ",ok," samples=",2*4*3*8*23," palm_pixels=",pixels,
 		" missing=",missing," diagonal_shots=",arrows," drift=",drift)
 	quit(int(not ok))
+
+func check_robes(lab,folder):
+	var doll = lab.doll
+	doll.equip_part("cape","none")
+	doll.equip_part("hat","none")
+	doll.equip_part("coat","robe")
+	var ok = true
+	var count = 0
+	for body in 2:
+		doll.set_body_type(body)
+		for mode in 4:
+			lab.select_mode(mode)
+			var sheet = Image.create(128*9,112*16,false,Image.FORMAT_RGBA8)
+			for v in 8:
+				lab.face(v)
+				doll.stop_action()
+				doll.phase = 0
+				doll.play_action("idle")
+				for k in 9:
+					if k==1: lab.command("guard" if mode==3 else "sequence")
+					var before = doll.last_tracks[3]
+					var main = doll.get_grip_transform()
+					var off = doll.get_grip_transform("off")
+					for variant in 2:
+						await RenderingServer.frame_post_draw
+						var pic = lab.canvas.get_texture().get_image()
+						sheet.blit_rect(pic,Rect2i(0,0,128,112),Vector2i(k*128,(v*2+variant)*112))
+						count+=1
+						lab.command("robe")
+						if main!=doll.get_grip_transform() or off!=doll.get_grip_transform("off") or before!=doll.last_tracks[3]: ok=false
+					if k: lab.step_pose()
+			if sheet.save_png(folder+"robe-%d-%d.png"%[body,mode])!=OK: ok=false
+	print("ROBE_COMPARE frames=",count," stable=",ok)
+	return ok and count==1152
 
 func check_gear(lab,folder):
 	var doll = lab.doll
