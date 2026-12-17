@@ -8,7 +8,7 @@ do
             exit 1 ;;
         refs/heads/*)
             if [ "$local_ref" != "(delete)" ]; then
-                pwsh -NoProfile -File qa/check-handoff.ps1 -Base origin/main -Revision "$local_sha" </dev/null || exit 1
+                pwsh -NoProfile -File 01-新画风/qa/check-handoff.ps1 -Base origin/main -Revision "$local_sha" </dev/null || exit 1
             fi ;;
     esac
 done
