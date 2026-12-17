@@ -1,16 +1,18 @@
 # 水车村 · 跨电脑交接
 
+> **2026-12-17 画风更新**　新场景与改造采用[《风吹原》2.5D 手绘风格与实机例图](windfield/README.md)。**先做基础地形。收到负责人方案后，再按方案放置树木、石头等物件。** 不自行散布，不烘焙进底图。 旧版像素画和布景记录仅供回溯。
+
 当前分支 fix/liujin-continuity 的[世界试玩 11](COUNTRYSIDE.md) 包含主游戏郊野与柳津空景 08，尚待验收。继续该任务前先核对最新分支和日志。
 
 ## 场景开发交接提示词
 
-> 请用中文接手 https://github.com/onsmic01/watermill-adventure 的 `fix/liujin-continuity` 分支，保留本地改动。先读 AGENTS.md、README.md、docs/SCENE_LOG.md 和仓库交接规范。用 Godot 4.8 实走水车村到烟雨柳津，重点复查银杏寺两端、村北河道和南街五处石阶。保留十五块独立画布、连续步行与旧档兼容。按我的最新要求继续，完成后跑回归，追加场景日志和 HISTORY.md。
+> 请用中文接手 https://github.com/onsmic01/watermill-adventure ，从最新 origin/main 新开任务分支，保留本地改动。先读 docs/windfield/README.md，按《风吹原》2.5D 手绘风格先做基础地形，树木和石头等物件按负责人方案放置。再读 AGENTS.md、README.md、docs/SCENE_LOG.md 和仓库交接规范。用 Godot 4.8 实走水车村到烟雨柳津，重点复查银杏寺两端、村北河道和南街五处石阶。保留十五块独立画布、连续步行与旧档兼容。按我的最新要求继续，完成后跑回归，追加场景日志和 HISTORY.md。
 
 [场景开发日志](SCENE_LOG.md) · [试走路线](COUNTRYSIDE.md)
 
 ## 通用项目交接提示词
 
-> 用中文接手《水车村·异世界冒险》。克隆或同步 https://github.com/onsmic01/watermill-adventure ，保留本地修改，从最新 origin/main 开分支。先读 AGENTS.md、README.md 和 docs 下的 HANDOFF、GAME、HISTORY、WORKFLOW、JIANGNAN、OPENBONE、WEAPONS。用 Godot 4.8 标准版打开 game/project.godot，选 game/jiangnan.tscn 按 F6，实看昼夜和天气，再按我的最新要求继续。同一维度的场景必须自然衔接，同维度仅在玩家主动选点并点击地图传送按钮时允许传送，受世界模式限制。共用世界时间，允许各地天气不同，花草和晒布帘等装饰不阻挡。场景统一水车村斜俯视，真实像素，地区可独立配色，底图无人。柳津保留横河、连排街屋和垂柳。暂不加 NPC，人物试装间待我验收，不接主游戏。每次修改追加交接日志，实机自查并跑回归，核对最新提交后经 PR 合并。
+> 用中文接手《水车村·异世界冒险》。克隆或同步 https://github.com/onsmic01/watermill-adventure ，保留本地修改，从最新 origin/main 开分支。先读 docs/windfield/README.md，按《风吹原》2.5D 手绘风格先做基础地形，树木和石头等物件按负责人方案放置。再读 AGENTS.md、README.md 和 docs 下的 HANDOFF、GAME、HISTORY、WORKFLOW、JIANGNAN、OPENBONE、WEAPONS。用 Godot 4.8 标准版打开 game/project.godot，选 game/jiangnan.tscn 按 F6，实看昼夜和天气，再按我的最新要求继续。同一维度的场景必须自然衔接，同维度仅在玩家主动选点并点击地图传送按钮时允许传送，受世界模式限制。共用世界时间，允许各地天气不同，花草和晒布帘等装饰不阻挡。场景固定斜俯视，底图无人。柳津保留横河、连排街屋和垂柳。暂不加 NPC，人物试装间待我验收，不接主游戏。每次修改追加交接日志，实机自查并跑回归，核对最新提交后经 PR 合并。
 
 ## 完成情况
 
