@@ -120,12 +120,16 @@ const profileSleeve=[
  '....smhhhmX',
  '.....ssssX'
 ]
+const slimProfile=[
+ '.....ccm','....chhcm','...chhhcs','...mchccs','...mccccs',
+ '...mcccmX','...smccmX','....mcchX','....smhhX','.....sssX'
+]
 function profile(p,j,h,palette,view,male){
  const shield=view===6&&j[0]<0
  const shieldCuff=['...mcccm','...smccm','....mhhhm','....ssss']
  for(let y=-4;y<=7;y++)for(let x=-6;x<=4;x++){
    const idx=4*((16+y)*32+16+x)
-   const row=shield&&y>=2?shieldCuff[y-2]:male&&y===1?'...mccccmm':profileSleeve[y+4]
+   const row=shield&&y>=2?shieldCuff[y-2]:!male?slimProfile[y+4]:y===1?'...mccccmm':profileSleeve[y+4]
    const key=row?.[x+6]
    if(palette[key]&&!(shield&&y>=2&&x>=2)){
      // Follow the back-facing edge only, leaving the chest blend intact.

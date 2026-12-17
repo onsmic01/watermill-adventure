@@ -19,6 +19,7 @@ var changed_wands := 0
 var missed_gems := 0
 var back_leaks := 0
 var rear_frames := 0
+var grip_frames := 0
 
 func _initialize():
 	run.call_deferred()
@@ -70,6 +71,13 @@ func run():
 							check_palm(lab,pic)
 						if mode==1 and v in [1,7] and doll.action=="draw":
 							check_arrow(lab,pic)
+						if mode==1 and v in [6,7]:
+							var grip = center(lab,"off")
+							grip_frames+=1
+							for delta in [Vector2i.ZERO,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+								var skin = pic.get_pixelv(grip+delta)
+								if skin.a<1 or skin.r<0.8 or skin.g<0.48 or skin.b<0.4:
+									lost_grips+=1
 						if mode==1 and v in [3,4,5] and doll.action=="draw":
 							rear_frames+=1
 							var origin = Vector2i(lab.ANCHOR+doll.sprite.get_bone_transform("body").origin)
@@ -104,7 +112,8 @@ func run():
 	var gear_ok = await check_gear(lab,folder)
 	print("REAR_DRAW_TEST frames=",rear_frames," leaks=",back_leaks," cape=",cape_ok)
 	var ok = side_changes==0 and missing+drift+leaks+lost_grips==0 and captures==28 and pixels==2520 and arrows==96 and seams==192
-	ok = ok and gear_ok and cape_ok and rear_frames==144 and back_leaks==0
+	ok = ok and gear_ok and cape_ok and rear_frames==144 and back_leaks==0 and grip_frames==276
+	print("BOW_GRIP_TEST west_sw=",grip_frames," covered=",lost_grips)
 	ok = ok and south_cuts==156 and short_cuts==0 and reversed==0
 	ok = ok and casts==384 and changed_wands==0 and missed_gems==0
 	print("WAND_TEST casts=",casts," changed_models=",changed_wands," missing_south_gems=",missed_gems)

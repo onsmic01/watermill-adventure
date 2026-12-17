@@ -135,7 +135,8 @@ function order(d,mir,guard) {
   // stays with its sleeve behind the body, including after root reflection.
   if(guard===2 && (d===1||d===2)) {
     // Keep both bow tips and the string in the same plane, below the face.
-    const late=d===1?['palm_'+sides[near]]:['palm_off','palm_main']
+    // West: the drawing fingers stay behind the near holding arm.
+    const late=d===1?['palm_'+sides[near]]:mir?['palm_off','palm_main']:['palm_off']
     for(const key of late) list.splice(list.indexOf(key),1)
     list.splice(list.indexOf('weapon_off'),1)
     list.splice(list.indexOf('head'),0,'weapon_off','string')
@@ -176,9 +177,11 @@ for(const d of range(5)){
     const x=[-8,-7,3,7,8][d]*(mir?-1:1)
     // Both side-view sockets sit inside the narrow profile. Swap depth with the root flip.
     const shoulder=d===2?[[mir?-1:-4,-28],[mir?-4:-1,-28]]:[[x,-28],[-x,-28]]
+    // Project the shoulders forward only in these three bow views.
+    const bowShoulder=({3:[[-7,-28],[-2,-28]],6:[[-1,-28],[-5,-26]],7:[[-9,-28],[-1,-28]]})[view]??shoulder
     for(const guard of (view===0?[0,1,2,3]:[0,1,2])) pose('view_'+view+'_'+guard,{
       [B('root','scaleX')]:mir?-1:1,'drawOrder.skeleton.order':order(d,mir,guard),
-      ...xy('shoulder_main',shoulder[0]),...xy('shoulder_off',shoulder[1])
+      ...xy('shoulder_main',(guard===2?bowShoulder:shoulder)[0]),...xy('shoulder_off',(guard===2?bowShoulder:shoulder)[1])
     })
     for(const mode of ['idle','walk','run','jump']){
       const frames=range(8).map(k=>{
@@ -236,17 +239,19 @@ for(const d of range(5)){
         for(const i of [0,1]){
           const s=sides[i]
           // Keep R6 joint transforms. The resting sleeve stays identical throughout a cut.
-          const {j,h,rot}=motion.solve(view,d,i,shoulder[i],action,k)
+          const socket=bow?bowShoulder[i]:shoulder[i]
+          const {j,h,rot}=motion.solve(view,d,i,socket,action,k)
           const rest=d===0 && (action==='idle'||action==='hold'||(sword&&i===1))
           // On SW the stationary off arm is the near sleeve. On SE it is the main arm.
           const diagonal=d===1 && i===(mir?0:1) && (sword||action==='idle'||action==='hold')
           const profile=d===2 && i===(mir?0:1) && (sword||action==='idle'||action==='hold')
-          const style=rest || diagonal || profile || (sword && i===0 && view===0) ? {
+          const style=bow && i===1 && [6,7].includes(view) ? {clasp:true,code:'clasp'} :
+          rest || diagonal || profile || (sword && i===0 && view===0) ? {
             rest,
             male,d,view,out:Math.sign(shoulder[i][0]),near:true,
             code:rest?'rest'+i:'cut'+view+(male?'m':'f')
           } : male && view===3 && i===1 ? {softHand:true,code:'neHand'} : null
-          hands.push(add(shoulder[i],h))
+          hands.push(add(socket,h))
           Object.assign(frame,armPose(i,j,h,bow,style))
           frame[B('angle_'+s,'rotation')]=rot
         }

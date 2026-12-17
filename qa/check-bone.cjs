@@ -80,9 +80,24 @@ for(let m=0;m<2;m++) for(let d=0;d<5;d++) for(const style of ['steel','ranger'])
 const delta=(a,b)=>plus(a,mul(b,-1))
 const cross=(a,b)=>a[0]*b[1]-a[1]*b[0]
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]
+// Body and wardrobe are independent of the arm clips. Check their actual
+// combined alpha bounds, including the cloth underneath the removable coat.
+const torso=images.get(keys.get('base_0_2')['slot_torso.attachment'])
+for(let coat=0;coat<4;coat++){
+  const outfit=images.get(keys.get('coat_0_'+coat+'_2')['slot_outfit.attachment'])
+  for(let y=35;y<=49;y++){
+    const columns=Array.from({length:48},(_,x)=>x).filter(x=>
+      [torso,outfit].some(p=>p.data[4*(48*y+x)+3]))
+    assert.equal(columns.length,y<39||y>=45?13:11,'Female profile '+[coat,y])
+    assert.equal(columns.at(-1),y>=45?26:25,'Back edge '+[coat,y])
+    if(y<39)assert.equal(columns[0],13,'Original chest contour')
+  }
+}
+for(const [id,pose] of keys) if(/^(pose_|brace_|block_|carry_)/.test(id))
+  assert(!Object.keys(pose).some(k=>/^(body|slot_torso|slot_outfit)\./.test(k)),id+' moves torso')
 let bows=0, bends=0
 for(let v=0;v<8;v++){
-  const view=keys.get('view_'+v+'_0')
+  let view=keys.get('view_'+v+'_0')
   const dir=[[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]][Math.min(v,8-v)]
   const pose=(name,k=0)=>keys.get('pose_'+name+'_'+v+'_'+k)
   const hand=(p,s)=>plus(point(view,'shoulder_'+s),plus(point(p,'fore_'+s),point(p,'palm_'+s)))
@@ -110,10 +125,18 @@ for(let v=0;v<8;v++){
     const y=[0,1,2].map(k=>hand(pose('slash',k),'main')[1])
     assert(y[2]>y[1] && y[2]>y[0],'Downstroke '+v)
   }
+  view=keys.get('view_'+v+'_2')
   let last=0
   for(let k=0;k<8;k++){
     const p=pose('draw',k), bow=hand(p,'off')
     const nock=delta(hand(p,'main'),bow)
+    if(v===3) assert(bow[0]<=-12,'NE bow too close')
+    if(v===7) assert(bow[0]<=-10,'SW hand hidden')
+    if(v===6){
+      const order=view['skeleton.order']
+      assert(order.indexOf('slot_palm_main')<order.indexOf('slot_fore_off'),'West arm crossing')
+      assert(order.indexOf('slot_palm_off')>order.indexOf('slot_string'),'West grip')
+    }
     const ready=hand(pose('aim'),'off')
     const raised=hand(pose('draw',2),'off')
     assert.equal(ready[1]-raised[1],2,'Missing lift '+v)

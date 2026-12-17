@@ -121,6 +121,22 @@ function cell(m,d,n,dye=false) {
     for(let y=33;y<=40;y++)for(let x=26;x<=29;x++)
       pixel(p,x-24,y-32,['f1dec3','f1dec3','dfbc9f','c8957c'][x-26])
   }
+  if(!m && d===2 && n===3){
+    // Fixed profile rows, retaining the source trim and belt. All coats use
+    // this stencil, independent of the arm frame and the equipment tracks.
+    for(let y=33;y<50;y++){
+      const row=Buffer.from(p.data.subarray(192*y,192*(y+1)))
+      // Retain the original front curve at x=13, taking the two pixels
+      // from the covered back panel. Taper to the 11 px waist at the belt.
+      const waist=y>=39 && y<45
+      const left=y<35||y>=45?14:waist?15:13
+      const columns=y<35?[14,15,16,17,18,19,20,21,22,23,25,26,27]:
+        waist?[y<43?14:13,15,16,17,18,19,20,21,22,25,26]:
+        [13,14,15,16,17,18,19,20,21,22,23,26,27]
+      p.data.fill(0,192*y,192*(y+1))
+      columns.forEach((src,i)=>p.data.writeUInt32BE(row.readUInt32BE(4*src),4*(48*y+left+i)))
+    }
+  }
   const palette=n<2?['3a3050','634777','9975ac','d5b1dc','ffedf8']:['224352','226869','3a9790','84ceb0','dcf6ce']
   if(dye) for(let i=0;i<p.data.length;i+=4) {
     const [r,g,b,a]=p.data.subarray(i,i+4)
@@ -349,7 +365,12 @@ function arm(j,h,dye,split,style) {
   line(p,wrist,h,'ffdbc3',.85)
   pixel(p,h[0],h[1]-1,'fff0d8')
   pixel(p,h[0]+1,h[1]+1,'de927c')
-  if(style?.softHand){
+  if(style?.clasp){
+    // Mark the knuckles without a closed seam through the wrist.
+    pixel(p,h[0]-1,h[1]-1,'fff0d8')
+    pixel(p,h[0]-1,h[1]+1,'c77b65')
+    pixel(p,h[0]+1,h[1],'df9279')
+  } else if(style?.softHand){
     // Include the wrist overlap, but leave the upper arm and cuff alone.
     for(let y=-4;y<=4;y++) for(let x=-4;x<=4;x++){
       if(Math.hypot(x,y)>4 || Math.hypot(h[0]+x,h[1]+y)<6) continue
