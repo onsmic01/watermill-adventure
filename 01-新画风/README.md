@@ -1,5 +1,11 @@
 # 风吹原 · Daylight 自然光高草版
 
+> [!IMPORTANT]
+> **[生成或扩建场景前，先读《风吹原场景生成必读》](docs/windfield/SCENE-FIRST.md)**
+> 按确认的实机图制作植物。禁止大批量摆放植被，禁止连续重复相同的阶梯上下坡。
+
+![已确认的植被试放实机参考](docs/windfield/flora-oak.png)
+
 ![晴草坡](docs/windfield/daylight.png)
 
 本目录可以单独复制。下列路径均以本目录为起点。
