@@ -72,6 +72,11 @@ const keys=new Map(doc.animations.map(a=>[a.id,Object.fromEntries(
 const point=(p,id)=>[p[id+'.x'],-p[id+'.y']]
 const plus=(a,b)=>a.map((x,i)=>x+b[i])
 const mul=(p,n)=>p.map(x=>x*n)
+for(let m=0;m<2;m++) for(let d=0;d<5;d++) for(const style of ['steel','ranger']){
+  const hat=images.get(keys.get('hat_'+m+'_'+style+'_'+d)['slot_hat.attachment'])
+  assert(hat.data.subarray(0,48*18*4).some((v,i)=>i%4===3&&v),'Missing headwear')
+  assert(!hat.data.subarray(48*18*4).some((v,i)=>i%4===3&&v),'Headwear below brow')
+}
 const delta=(a,b)=>plus(a,mul(b,-1))
 const cross=(a,b)=>a[0]*b[1]-a[1]*b[0]
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]
@@ -110,10 +115,12 @@ for(let v=0;v<8;v++){
     const p=pose('draw',k), bow=hand(p,'off')
     const nock=delta(hand(p,'main'),bow)
     const ready=hand(pose('aim'),'off')
-    const raised=hand(pose('draw',1),'off')
+    const raised=hand(pose('draw',2),'off')
     assert.equal(ready[1]-raised[1],2,'Missing lift '+v)
     assert(Math.abs(ready[0]-raised[0])<=1)
-    assert.deepEqual(bow,k===0||k===7?ready:raised,'Bow drift '+v)
+    if(k===1) assert(bow[1]===raised[1]+1 && Math.abs(bow[0]-raised[0])<=1)
+    else assert.deepEqual(bow,k===0||k===7?ready:raised,'Bow drift '+v)
+    if(k===5) assert(dot(dir,delta(hand(p,'main'),hand(pose('draw',4),'main')))<0,'Release '+v)
     if(k<=4){
       assert(cross(dir,nock)===0 && dot(dir,nock)<0,'Off axis '+[v,k])
       const reach=Math.hypot(...nock)

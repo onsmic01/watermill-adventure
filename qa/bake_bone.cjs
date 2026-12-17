@@ -64,8 +64,10 @@ for(const [d,dir] of dirs.entries()){
       pose('hair_'+m+'_'+t+'_'+d,{[S('hair_back')]:part('hair_back',0,t),[S('hair_front')]:part('hair_front',1,t)})
       pose('coat_'+m+'_'+t+'_'+d,{[S('outfit')]:part('outfit',3,t)})
     }
-
-
+    for(const [i,id] of ['ranger','steel'].entries()){
+      pose('coat_'+m+'_'+(i+2)+'_'+d,{[S('outfit')]:region('outfit',id+'_'+tag,art.armour(m,d,i),0,-32)})
+      pose('hat_'+m+'_'+id+'_'+d,{[S('hat')]:region('hat','hat_'+id+'_'+tag,art.headwear(m,d,i),0,-32)})
+    }
   }
 }
 pose('mask_bow',{[S('string')]:null})
@@ -74,6 +76,7 @@ pose('unmask',{})
 pose('no_hair',{[S('hair_front')]:null,[S('hair_back')]:null})
 pose('no_coat',{[S('outfit')]:null})
 pose('no_cape',{[S('cape')]:null})
+pose('no_hat',{[S('hat')]:null})
 const items={}
 for(const id of ['sword','wand','bow','shield','flare']){
   const s=id==='flare'?'effect':id==='shield'||id==='bow'?'weapon_off':'weapon_main'
@@ -215,6 +218,12 @@ for(const d of range(5)){
       clip(mode+'_'+d+'_'+mir,frames)
       frames.forEach((p,k)=>pose('step_'+view+'_'+mode+'_'+k,p))
     }
+    // Brace only overrides the shield arm. Keep the main hand in its hold pose.
+    for(const k of range(8)){
+      const {j,h,rot}=motion.solve(view,d,1,shoulder[1],'brace',k)
+      if(k===0||k===7) continue
+      pose('brace_'+view+'_'+k,{...armPose(1,j,h,false,null),[B('angle_off','rotation')]:rot})
+    }
     for(const male of [false,true]) for(const action of ['idle','walk','run','jump','slash','return','finish','cast','draw','guard','hold','aim']){
       const sword=['slash','return','finish'].includes(action)
       if(male && !sword && view!==3 && !(d===2 && ['idle','hold'].includes(action))) continue
@@ -266,9 +275,10 @@ fs.writeFileSync('lab/south.json',JSON.stringify(south,null,2)+'\n')
 // The shield uses a dedicated off-hand hold, including during all three swings.
 for(const v of range(8)){
   for(const prefix of [2,3,6].includes(v)?['','m_']:['']){
-    const hold=sample('pose_'+prefix+([3,4,5].includes(v)?'guard_':'hold_')+v+'_0')
-    const off=Object.fromEntries(Object.entries(hold).filter(([key])=>key.includes('_off.')||key===S('arm_back')))
-    pose('block_'+prefix+v,off)
+    const support=action=>Object.fromEntries(Object.entries(sample('pose_'+prefix+action+'_'+v+'_0'))
+      .filter(([key])=>key.includes('_off.')||key===S('arm_back')))
+    pose('block_'+prefix+v,support([3,4,5].includes(v)?'guard':'hold'))
+    pose('carry_'+prefix+v,support('hold'))
   }
 }
 // Standalone full-pose clips for CLI review without the Godot track controller.

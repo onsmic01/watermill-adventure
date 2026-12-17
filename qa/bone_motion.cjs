@@ -51,9 +51,20 @@ function angles(view,d,i,out,action,k) {
     return [a,b,tool]
   }
   if(i && (action==='hold'||action==='guard')) {
+    // NE: leave the shield rim visible beyond the far shoulder.
+    if(view===3) return action==='hold'?[90,177,0]:[52,205,-8]
     if(view===6 && action==='guard') return [64,166,0]
     if(action==='guard') return [[72,123,0],[94,169,0],[83,164,0],[149,209,0],[242,311,0]][d]
     return [[71,116,0],[93,149,0],[102,184,0],[159,203,0],[254,304,0]][d]
+  }
+  if(i && action==='brace'){
+    const rest=angles(view,d,i,out,'hold',0)
+    const block=[
+      [124,196,8],[115,204,-8],[125,205,-9],[52,205,-8],
+      [215,259,-7],[138,218,-7],[117,205,-9],[124,203,-7]
+    ][view]
+    const t=[0,.38,.8,1,1,.84,.45,0][k]
+    return rest.map((a,n)=>a+(block[n]-a)*t)
   }
   const rest=[135,155,165,193,18][d]
   if(action==='jump'){
@@ -102,6 +113,15 @@ const ready = [
   [1,[3,5],[-4,5]], [1,[-5,3],[-1,6]], [0,[-5,3],[-6,2]], [0,[2,5],[-6,0]],
   [0,[-3,-5],[5,-2]], [0,[-6,-1],[2,-6]], [1,[-6,1],[-5,3]], [1,[2,6],[-5,4]]
 ]
+// Intermediate rise, then a short release follow-through on the free hand.
+const rise = [
+  [0,[3,5],[-4,5]], [0,[-5,4],[0,6]], [0,[-4,4],[-6,2]], [0,[3,5],[-6,0]],
+  [0,[-4,-5],[5,-3]], [0,[-6,1],[1,-6]], [0,[-6,1],[-5,4]], [1,[3,5],[-6,2]]
+]
+const recoil = [
+  [5,2,0,-1],[-4,4,2,-1],[-3,5,1,0],[5,4,1,1],
+  [-5,-2,0,1],[-2,6,1,1],[-3,5,1,0],[6,0,1,-1]
+]
 function solve(view,d,i,shoulder,action,k) {
   const split=action==='draw'||action==='aim'
   if(split) {
@@ -109,9 +129,15 @@ function solve(view,d,i,shoulder,action,k) {
     const [length,x,y]=keys[[0,1,2,3,3,3,2,0][k]]
     const [dx,dy]=[[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]][d]
     const low=k===0||k===7
-    const origin=low?add(center,[ready[view][0],2]):center
+    const stage=low?ready[view]:k===1?rise[view]:null
+    const origin=stage?add(center,[stage[0],low?2:1]):center
     const target=i?origin:sub(origin,[dx*length,dy*length])
-    return {j:low?ready[view][1+i]:i?hold:[x,y],h:sub(target,[shoulder[0],0]),rot:i?90+45*d:0}
+    const h=sub(target,[shoulder[0],0])
+    if(!i && k===5){
+      const [a,b,u,v]=recoil[view]
+      return {j:[a,b],h:add(h,[u,v]),rot:0}
+    }
+    return {j:stage?stage[1+i]:i?hold:[x,y],h,rot:i?90+45*d:0}
   }
   const [upper,fore,rot]=angles(view,d,i,Math.sign(shoulder[0]),action,k)
   const j=bone(upper,6)

@@ -42,6 +42,7 @@ func measure():
 				check(slots.has(piece) and (slots.find(piece)<torso)==(hand==far),"diagonal depth "+piece)
 	check(slots.has("slot_string")==bow,"string")
 	check(slots.has("slot_cape")==(doll.parts.cape=="ruby"),"cape")
+	check(slots.has("slot_hat")==(doll.item("hat")!="none"),"headwear")
 	check(slots.has("slot_weapon_main")==not bow,"main")
 	check(slots.has("slot_weapon_off")==(doll.parts.off!="none"),"off")
 	check(slots.has("slot_effect")==(doll.action=="cast" and doll.tick in [3,4,5,6]),"wand tip")
@@ -131,6 +132,50 @@ func check_standing_cuts(scene):
 	scene.select_mode(0)
 	doll.set_body_type(0)
 
+func check_gear(scene):
+	var count := 0
+	var key := InputEventKey.new()
+	key.keycode = KEY_G
+	key.pressed = true
+	for template in 2:
+		doll.set_body_type(template)
+		for mode in [1,3]:
+			scene.select_mode(mode)
+			for v in 8:
+				scene.face(v)
+				doll.play_action("idle")
+				var start = doll.get_grip_transform("off")
+				scene._input(key)
+				var move = "draw" if mode==1 else "brace"
+				var dt = doll.DURATIONS[move]/8
+				for k in 8:
+					check(doll.action==move and doll.tick==k,"guard timeline")
+					var hand = doll.get_grip_transform("off")
+					if k==4:
+						doll.advance(1.6,true)
+						check(doll.tick==4 and doll.action==move,"sustain")
+						check(hand.origin!=start.origin,"lift")
+						for coat in doll.COATS:
+							for hat in doll.HATS:
+								doll.equip_part("coat",coat)
+								doll.equip_part("hat",hat)
+								check(doll.action==move and doll.tick==4 and doll.get_grip_transform("off")==hand,"gear interruption")
+								count+=1
+					measure()
+					doll.advance(dt)
+				check(doll.action=="","release")
+				if mode==3:
+					check(doll.get_grip_transform("off")==start,"brace recovery")
+					doll.play_action("run")
+					var local = sprite.get_bone_transform("palm_off").origin-sprite.get_bone_transform("body").origin
+					for k in 8:
+						doll.advance(1.0/12)
+						check(sprite.get_bone_transform("palm_off").origin-sprite.get_bone_transform("body").origin==local,"shield carry")
+	doll.equip_part("hat","none")
+	doll.equip_part("coat","linen")
+	doll.play_action("idle")
+	print("GEAR_TEST changes=",count)
+
 func run(scene):
 	doll = scene.doll
 	sprite = doll.sprite
@@ -206,6 +251,7 @@ func run(scene):
 	doll.advance(.28)
 	check(doll.action=="" and doll.last_tracks[5]=="main_wand_oblique","wand recovery")
 	check_standing_cuts(scene)
+	check_gear(scene)
 	for m in 2:
 		doll.set_body_type(m)
 		for hair in ["natural","lilac"]:

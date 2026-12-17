@@ -131,6 +131,71 @@ function cell(m,d,n,dye=false) {
   }
   return p
 }
+// Use the trimmed coat as a stencil. The armour never paints over the sleeve,
+// belt or leg slots, even when the arm turns away from the viewer.
+function armour(m,d,steel) {
+  const p=cell(m,d,3), waist=m?43:41
+  const cx=[24,21,17,21,24][d]
+  for(let y=30;y<(m?46:50);y++) for(let x=0;x<48;x++){
+    if(!p.data[4*(48*y+x)+3]) continue
+    const u=x-cx,v=y-33,r=Math.abs(u)
+    const edge=[-1,1].some(dx=>!p.data[4*(48*y+x+dx)+3])
+    let c
+    if(y>=waist && y<waist+(m?3:2)){
+      c=y===waist+1?'955333':'432636'
+      if(r<2 && d<2) c=r===1||y!==waist+1?'f1bb65':'5b3932'
+    } else if(y>=waist){
+      c=y===49?'292337':y===48?'dfaa61':steel?['284469','386089','203551'][x%3]:['285453','316761','1e4145'][x%3]
+    } else if(steel){
+      const plate=(v+12-Math.floor((7-r)*.42))%4
+      c=plate===0?'2d3d5a':plate===1?'a6d5e0':u<0?'648daa':'486988'
+      if(v<2) c=v===1?'e2ac58':'203853'
+      if(r===0&&d!==2)c='cfe9ec'
+      if(d<2 && r+Math.abs(v-4)<=2)c=r+Math.abs(v-4)===2?'ffd585':u===0&&v===3?'e1ffff':'1cb8bd'
+    } else {
+      c=u<0?'ad5c38':'87402d'
+      if(v<2+Math.max(0,3-r)) c=v<1?'57b5a1':'237574'
+      const strap=u+(d>2?-1:1)*(v-4)
+      if(Math.abs(strap)<=1)c=strap===-1?'dda064':'542834'
+      if(Math.abs(strap)<2&&v===5)c='ffcd70'
+    }
+    pixel(p,u+cx-24,y-32,edge?'322437':c)
+  }
+  return p
+}
+
+// A slim band follows the hairline. The plume changes side with the root.
+function headwear(m,d,steel){
+  const p=blank(48,64),cx=[0,-2,-3,-1,0][d],w=m?12:13
+  const band=12+(m?0:1)
+  const stone=cx+[0,-6,-10,-6,0][d]
+  for(let u=-w;u<=w;u++){
+    const y=band-Math.floor(3*u*u/(w*w))
+    for(let q=-1;q<=2;q++)pixel(p,cx+u,y+q-32,
+      (steel?['26354b','c2eeff','6183a9','333d59']:['34233b','ea9954','b64538','612939'])[q+1])
+  }
+  const x=cx+w-3,y=band-2-32
+  if(!steel){
+    path(p,[[x,y-1],[x+2,y-5],[x+6,y-8],[x+5,y-4],[x,y]],'222943',1)
+    path(p,[[x,y-1],[x+2,y-5],[x+6,y-8],[x+4,y-4],[x,y]],'39a49a')
+    line(p,[x,y],[x+5,y-6],'a2efcc')
+  }
+  for(const a of steel?[cx-w+2,cx+w-2]:[x]){
+    const sign=Math.sign(a-cx)
+    if(steel)for(let k=0;k<3;k++){
+      const top=[a+sign*(4-k),y-5+3*k]
+      line(p,[a,y+k],top,'26354b',1)
+      line(p,[a,y+k],top,k===0?'e2f6ff':'9bc6dd')
+    }
+    line(p,[a,y+1],[a,y+1],gold,1)
+    pixel(p,a,y+1,'933b32')
+  }
+  if(steel&&d<3)for(let u=-3;u<=3;u++)for(let v=-3;v<=3;v++){
+    const r=Math.abs(u)+Math.abs(v)
+    if(r<=3)pixel(p,stone+u,band-(d===2?2:0)+v-32,r===3?'403044':r===2?gold:v<0?'d0fff8':'18b9c4')
+  }
+  return p
+}
 function weapon(id,exposeGrip=false) {
   const p=blank(64), o=[0,0]
   if(id==='sword') {
@@ -325,7 +390,7 @@ function string(hand,angle,released,front=false) {
   }
   return p
 }
-module.exports={cell,arm,string,cape,weapon,projected,gem}
+module.exports={cell,arm,string,cape,weapon,projected,gem,armour,headwear}
 
 // Underpaint only within the contours of the source head and coat.
 module.exports.underlay=function(m,d,head) {

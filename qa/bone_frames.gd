@@ -101,9 +101,10 @@ func run():
 				save(sheet,folder+name)
 	print("SIDE_CUT_TEST changed_regions=",side_changes)
 	var cape_ok = await check_cape(lab,folder)
+	var gear_ok = await check_gear(lab,folder)
 	print("REAR_DRAW_TEST frames=",rear_frames," leaks=",back_leaks," cape=",cape_ok)
 	var ok = side_changes==0 and missing+drift+leaks+lost_grips==0 and captures==28 and pixels==2520 and arrows==96 and seams==192
-	ok = ok and cape_ok and rear_frames==144 and back_leaks==0
+	ok = ok and gear_ok and cape_ok and rear_frames==144 and back_leaks==0
 	ok = ok and south_cuts==156 and short_cuts==0 and reversed==0
 	ok = ok and casts==384 and changed_wands==0 and missed_gems==0
 	print("WAND_TEST casts=",casts," changed_models=",changed_wands," missing_south_gems=",missed_gems)
@@ -112,6 +113,35 @@ func run():
 	print("FRAME_TEST ",ok," samples=",2*4*3*8*23," palm_pixels=",pixels,
 		" missing=",missing," diagonal_shots=",arrows," drift=",drift)
 	quit(int(not ok))
+
+func check_gear(lab,folder):
+	var doll = lab.doll
+	doll.equip_part("cape","none")
+	var count = 0
+	var ok = true
+	for body in 2:
+		doll.set_body_type(body)
+		for mode in [1,3]:
+			lab.select_mode(mode)
+			var outfit = "ranger" if mode==1 else "steel"
+			doll.equip_part("coat",outfit)
+			doll.equip_part("hat",outfit)
+			var sheet = Image.create(128*8,112*8,false,Image.FORMAT_RGBA8)
+			for view in 8:
+				lab.face(view)
+				doll.phase = 0
+				doll.play_action("idle")
+				lab.command("guard")
+				for k in 8:
+					await RenderingServer.frame_post_draw
+					var pic = lab.canvas.get_texture().get_image()
+					if doll.tick!=k or doll.action!=("draw" if mode==1 else "brace"): ok=false
+					sheet.blit_rect(pic,Rect2i(0,0,128,112),Vector2i(k*128,view*112))
+					count+=1
+					lab.step_pose()
+			if sheet.save_png(folder+"gear-%d-%d.png"%[body,mode])!=OK: ok=false
+	print("GEAR_CAPTURE frames=",count," ok=",ok)
+	return ok and count==256
 
 func check_cape(lab,folder):
 	var sheet = Image.create(128*8,112*4,false,Image.FORMAT_RGBA8)
