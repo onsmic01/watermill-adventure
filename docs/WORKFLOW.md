@@ -2,7 +2,7 @@
 
 ## 开工
 
-1. 读取根目录 AGENTS.md、README.md、[游戏目标与进度](GAME.md) 和 [接力日志](HISTORY.md) 末尾。核对用户最新要求与实际代码。先运行 `git status -sb`，不要清理未提交工作。
+1. 读取根目录 AGENTS.md、README.md、[第一阶段规划](PHASE1.md)、[任务拆分](PHASE1_TASKS.md)、[游戏目标与进度](GAME.md) 和 [接力日志](HISTORY.md) 末尾。核对用户最新要求与实际代码。先运行 `git status -sb`，不要清理未提交工作。
 2. 每个独立任务都从最新远端主线分支开始。示例中的名字换成具体任务名。工作区有未提交改动时可使用另一个 worktree 隔离。
 
 ```sh
@@ -60,4 +60,4 @@ pwsh -File qa/check.ps1 -WithGut -Godot ./tools/Godot_v4.8-stable_win64_console.
 
 ## 给另一位 AI 的开场指令
 
-> 请接手 onsmic01/watermill-adventure。先读 AGENTS.md、README.md、docs/GAME.md、docs/HISTORY.md 末尾和 docs/WORKFLOW.md，核对当前分支与代码。概述已完成、未完成和本次验收目标。每个任务从最新 origin/main 单独开分支，每次修改后追加接力日志，更新受影响的进度和说明。测试通过再提 PR，合并前检查最新提交。不覆盖旧版本。用中文说明测试证据、未验证项和下一步。
+> 请接手 onsmic01/watermill-adventure。先读 AGENTS.md、README.md、docs/PHASE1.md、docs/PHASE1_TASKS.md、docs/GAME.md、docs/HISTORY.md 末尾和 docs/WORKFLOW.md，核对当前分支与代码。区分已实现、待开发与待确认事项。未经负责人确认不取消核心玩法或改变游戏定位。每个任务从最新 origin/main 单独开分支，每次修改后追加接力日志，更新受影响的进度和说明。测试通过再提 PR，合并前检查最新提交。不覆盖旧版本。用中文说明测试证据、未验证项和下一步。

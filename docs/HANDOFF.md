@@ -2,7 +2,11 @@
 
 ## 可直接复制给下一位 AI
 
-> 用中文接手《水车村·异世界冒险》。克隆或同步 https://github.com/onsmic01/watermill-adventure ，保留本地修改，从最新 origin/main 开分支。先读 AGENTS.md、README.md 和 docs 下的 HANDOFF、GAME、HISTORY、WORKFLOW、JIANGNAN、OPENBONE、WEAPONS。用 Godot 4.8 标准版打开 game/project.godot，选 game/jiangnan.tscn 按 F6，实看昼夜和天气，再按我的最新要求继续。同一维度的场景必须自然衔接，同维度仅在玩家主动选点并点击地图传送按钮时允许传送，受世界模式限制。共用世界时间，允许各地天气不同，花草和晒布帘等装饰不阻挡。场景统一水车村斜俯视，真实像素，地区可独立配色，底图无人。柳津保留横河、连排街屋和垂柳。暂不加 NPC，人物试装间待我验收，不接主游戏。每次修改追加交接日志，实机自查并跑回归，核对最新提交后经 PR 合并。
+> 请用中文接手 https://github.com/onsmic01/watermill-adventure 。先读 AGENTS.md、README.md、docs 下的 PHASE1.md、PHASE1_TASKS.md、GAME.md、HISTORY.md 末尾及 WORKFLOW.md。规划未合并时从 docs/phase1-plan 读取。核对最新主线和 fix/liujin-continuity 分支，保留旧档与现有功能。按第一阶段规划一次做一项可验收任务，优先 A1 的标识与旧档兼容。未经我确认不改定位、不取消核心玩法、不把建议当定案。按规范开分支、测试、更新进度与日志并提 PR。
+
+[第一阶段规划](PHASE1.md) · [任务依赖、验收与待确认项](PHASE1_TASKS.md)
+
+独立柳津空景保持无人。主游戏后续按规划增加独立 NPC 与服务。OpenBone R5 仍待负责人验收。当前主线与郊野分支的地图范围不同，合并时保留双方的历史条目。
 
 ## 完成情况
 
