@@ -10,14 +10,14 @@
 pwsh -File daylight/start.ps1 -Godot ./tools/Godot_v4.8-stable_win64_console.exe
 ~~~
 
-首次运行会通过 qa/setup-bone.ps1 下载并校验 OpenBone 0.4.20，再从 lab/ 复制角色资源并导入。离线时可先放入经过校验的 tools/ob/plugin.zip。只准备依赖可加 -PrepareOnly，随后用 Godot 打开 daylight/project.godot。脚本会刷新被忽略的角色和插件副本，勿在副本中改角色。
+角色由 figure.gd 和 figure.gdshader 生成，使用纯白立体模型，不依赖旧人物贴图或插件。只导入项目可加 -PrepareOnly，随后用 Godot 打开 daylight/project.godot。
 
 - WASD 或方向键移动，Shift 奔跑，滚轮缩放。按 G 切换高低草混生与全短草，按 F 开关风。
 - M 进出全景。B 全开或清空地基，1/2/3 分别切换西岸、草甸、高地。仅保存地基选择，位置与地形不写入存档。首次进入为空地。
 - H 隐藏角色，R 回到起点，F3 显示高度与帧率，F11 全屏，Esc 退出。
 - 白花的位置和网格见 wildflowers.gd，地形和分块草网格见 land.gd，风、草高与踩踏见 grass.gdshader，共用光照见 light.gdshaderinc。field.gd 控制镜头、角色与预览。
 - 工程已包含地表和风场贴图。仅在需要重新生成时使用 Node.js 和 pngjs 7 运行 daylight/bake.cjs，输出会覆盖本目录的 ground.png、gravel.png、paving.png、grain.png 和 wind.png。
-- 导出时使用 Godot 4.8 Windows 模板，将生成的 DLL 和 OpenBone 许可随程序保留。试玩构建物不提交到 Git。
+- 导出时使用 Godot 4.8 Windows 模板，可直接运行生成的独立程序。试玩构建物不提交到 Git。
 
 ## 复查地形
 

@@ -51,6 +51,12 @@ func run():
 	field=load("res://field.tscn").instantiate()
 	root.add_child(field)
 	await process_frame
+	verify(field.hero is Node3D and field.hero.head is MeshInstance3D,"Expected a 3D player")
+	verify(field.hero.find_children("*","Sprite3D").is_empty(),"Legacy player sprite loaded")
+	var foot:Vector3=field.hero.legs[2].position
+	for i in 8:
+		field.hero.pose(field.p,Vector2.RIGHT,.075,true,1./60.)
+	verify(foot.distance_to(field.hero.legs[2].position)>.05,"Running animation missing")
 	Plots.enabled=0
 	await key(KEY_M)
 	verify(field.map_open and field.overview.visible,"Map failed to open")

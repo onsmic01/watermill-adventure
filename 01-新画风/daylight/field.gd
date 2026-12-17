@@ -3,11 +3,10 @@ const Plots=preload("res://plots.gd")
 const Land=preload("res://land.gd")
 var land:=Land.new()
 var camera:=Camera3D.new()
-var actor=preload("res://CharacterPaperDoll.gd").new()
-var hero:=Sprite3D.new()
+var hero:=preload("res://figure.gd").new()
 const START=Vector2(-6,11)
 var p:=START
-var facing:=Vector2.RIGHT
+var facing:=Vector2(.46,.89)
 var follow:=START
 var zoom:=17.
 var clock:=0.
@@ -40,38 +39,6 @@ func _ready():
 	camera.rotation_degrees.x=-Land.ANGLE
 	add_child(camera)
 	camera.current=true
-	var sv:=SubViewport.new()
-	sv.size=Vector2i(128,112)
-	sv.transparent_bg=true
-	sv.snap_2d_transforms_to_pixel=true
-	sv.snap_2d_vertices_to_pixel=true
-	sv.render_target_update_mode=SubViewport.UPDATE_ALWAYS
-	add_child(sv)
-	sv.add_child(actor)
-	actor.position=Vector2(64,84)
-	actor.equip_part("coat","forest")
-	actor.equip_part("cape","ruby")
-	actor.equip_part("off","bow")
-	hero.texture=sv.get_texture()
-	hero.pixel_size=.030
-	hero.rotation_degrees.x=Land.ANGLE-90.
-	hero.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	hero.shaded=false
-	# Keep the lower 10 pixels at the feet depth-tested. The uphill bank
-	# must not intersect the head of this camera-facing paper doll.
-	const CUT=74
-	var boots:=Sprite3D.new()
-	boots.texture=hero.texture
-	boots.pixel_size=hero.pixel_size
-	boots.texture_filter=hero.texture_filter
-	boots.region_enabled=true
-	boots.region_rect=Rect2(0,CUT,128,112-CUT)
-	boots.offset=Vector2(0,28-CUT*.5)
-	hero.region_enabled=true
-	hero.region_rect=Rect2(0,0,128,CUT)
-	hero.offset=Vector2(0,84-CUT*.5)
-	hero.no_depth_test=true
-	hero.add_child(boots)
 	add_child(hero)
 
 	var ui:=CanvasLayer.new()
@@ -182,12 +149,10 @@ func _process(delta:float):
 		if step==350: wind_on=true
 	land.gust=move_toward(land.gust,float(wind_on),dt*2.)
 	clock+=dt*land.gust
+	var previous:=p
 	p=travel(p,move,dt,run)
 	if move!=Vector2.ZERO: facing=move
-	actor.set_direction(facing)
-	actor.gait="idle" if move==Vector2.ZERO else "run" if run else "walk"
-	actor.advance(0. if check_grass else dt*1.34)
-	hero.position=Land.point(p)+Vector3.UP*.06
+	hero.pose(p,facing,previous.distance_to(p),run,0. if check_grass or survey else dt)
 	move_camera(dt)
 	land.update(p if hero.visible else Vector2(100.,100.),dt,clock)
 	if survey: survey_frame()
@@ -260,7 +225,7 @@ func survey_frame():
 			facing=Vector2.UP
 		else:
 			p=Vector2(0.,.9)
-			facing=Vector2.RIGHT
+			facing=Vector2(.46,.89)
 		zoom=10. if step>48 and step<=60 else 12. if step>24 and step<=36 else 17.
 		follow=p
 		land.trail.fill(p)
