@@ -1,6 +1,6 @@
 config_version=5
 [application]
-config/name="Daylight • 风吹原 · 晴草坡"
+config/name="Daylight • 风吹原 · 河谷草坡"
 run/main_scene="res://field.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 [display]

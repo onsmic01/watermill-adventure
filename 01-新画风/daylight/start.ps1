@@ -11,7 +11,21 @@ try {
         $dest = Join-Path 'daylight' $item
         if (Test-Path $source -PathType Container) {
             New-Item -ItemType Directory -Force $dest | Out-Null
-            Copy-Item "$source/*" $dest -Recurse -Force
+            if ($item -eq 'addons/openbone') {
+                # Windows locks loaded plugins. Leave an identical DLL in place.
+                $base = (Resolve-Path $source).Path
+                foreach ($file in Get-ChildItem -LiteralPath $base -Recurse -File) {
+                    $target = Join-Path $dest ([IO.Path]::GetRelativePath($base, $file.FullName))
+                    if ((Test-Path -LiteralPath $target) -and
+                        (Get-FileHash -LiteralPath $target).Hash -eq (Get-FileHash -LiteralPath $file.FullName).Hash) {
+                        continue
+                    }
+                    New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+                    Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+                }
+            } else {
+                Copy-Item "$source/*" $dest -Recurse -Force
+            }
         } else {
             Copy-Item $source $dest -Force
         }

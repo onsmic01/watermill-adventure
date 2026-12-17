@@ -15,8 +15,11 @@ vec3 lit(vec3 color,vec2 p,float sun){
 }
 
 uniform sampler2D relief:filter_linear,repeat_disable;
+vec2 terrain_uv(vec2 p){
+ return (p/96.+.5)*(384./385.)+.5/385.;
+}
 vec3 terrain(vec2 p){
- return textureLod(relief,(p/96.+.5)*(384./385.)+.5/385.,0.).rgb;
+ return textureLod(relief,terrain_uv(p),0.).rgb;
 }
 vec3 hillside(vec2 slope){
  vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));

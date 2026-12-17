@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled;
 #include "res://light.gdshaderinc"
+#include "res://plots.gdshaderinc"
 uniform float wind;
 uniform bool high_grass=true;
 uniform vec2 trail[8];
@@ -10,8 +11,11 @@ void vertex(){
  vec4 m=textureLod(meadow,p/96.+.5,0.);
  float t=UV.y;
  float h=VERTEX.y*(1.-smoothstep(.09,.83,m.a+.24*(COLOR.b-.5)));
- vec3 ground=terrain(p);
- float base=ground.r;
+ vec4 ground=textureLod(relief,terrain_uv(p),0.);
+ h*=smoothstep(.27,1.22,ground.a+.22*(COLOR.g-.5));
+ vec2 site=grade(p,ground.r);
+ float base=site.x;
+ h*=smoothstep(.18,.67,site.y+.17*(COLOR.b-.5));
  float sun=light_at(p);
  float patch=textureLod(clouds,p*.077,0.).r;
  float flow=textureLod(clouds,p*.055-vec2(clock*.128,clock*.023),0.).r;

@@ -1,5 +1,12 @@
 extends Node3D
 const ANGLE=42.
+const Plots=preload("res://plots.gd")
+const River=preload("res://river.gd")
+var current:=0.
+var last_step:=Vector2(100.,100.)
+var rings:=PackedVector4Array()
+var grass_tiles:Array[MeshInstance3D]=[]
+var water:ShaderMaterial
 var mats:Array=[]
 var rng:=RandomNumberGenerator.new()
 var tall:=true
@@ -11,6 +18,12 @@ const CELL=96.0/GRID
 
 # Two crossing points soften the banks where the road climbs.
 static func y_at(p:Vector2)->float:
+	return Plots.grade(p,base_height(p))
+
+static func base_height(p:Vector2)->float:
+	return River.carve(p.x,upland(p),River.section(p.y))
+
+static func upland(p:Vector2)->float:
 	var x:=p.x
 	var z:=p.y
 	var south:=8.0+3.1*sin(.18*x+1.6)+1.3*sin(.43*x+2.9)+.13*x+.35*sin(.91*x)
@@ -29,16 +42,17 @@ static func point(p:Vector2)->Vector3:
 
 # Bake the mesh heights and gradients together so blades follow the same surface.
 func relief_map()->ImageTexture:
-	var img:=Image.create(GRID+1,GRID+1,false,Image.FORMAT_RGBF)
+	var img:=Image.create(GRID+1,GRID+1,false,Image.FORMAT_RGBAF)
 	for j in GRID+1:
 		for i in GRID+1:
 			var p:=Vector2(i,j)*CELL-Vector2(48,48)
-			img.set_pixel(i,j,Color(y_at(p),0,0))
+			img.set_pixel(i,j,Color(base_height(p),0,0))
 	for j in GRID+1:
+		var s:=River.section(j*CELL-48.)
 		for i in GRID+1:
 			var dx:=(img.get_pixel(mini(i+1,GRID),j).r-img.get_pixel(maxi(i-1,0),j).r)/(2.*CELL)
 			var dz:=(img.get_pixel(i,mini(j+1,GRID)).r-img.get_pixel(i,maxi(j-1,0)).r)/(2.*CELL)
-			img.set_pixel(i,j,Color(img.get_pixel(i,j).r,dx,dz))
+			img.set_pixel(i,j,Color(img.get_pixel(i,j).r,dx,dz,absf(i*CELL-48.-s.x)-s.y))
 	return ImageTexture.create_from_image(img)
 
 func install(mesh:Mesh,mat:Material)->MeshInstance3D:
@@ -61,7 +75,13 @@ func _ready():
 	rng.seed=651
 	var floor_mat:=material(preload("res://ground.gdshader"))
 	floor_mat.set_shader_parameter("gravel",preload("res://gravel.png"))
+	floor_mat.set_shader_parameter("paving",preload("res://paving.png"))
 	var blades:=material(preload("res://grass.gdshader"))
+	water=material(preload("res://river.gdshader"))
+	water.set_shader_parameter("gravel",preload("res://gravel.png"))
+	for surface in [floor_mat,water]:
+		surface.set_shader_parameter("grain",preload("res://grain.png"))
+	install(River.surface(),water)
 	var relief:=relief_map()
 	for mat in mats: mat.set_shader_parameter("relief",relief)
 	var plane:=PlaneMesh.new()
@@ -71,7 +91,7 @@ func _ready():
 	var arrays:=plane.get_mesh_arrays()
 	var verts:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
 	for i in verts.size():
-		verts[i].y=y_at(Vector2(verts[i].x,verts[i].z))
+		verts[i].y=base_height(Vector2(verts[i].x,verts[i].z))
 	arrays[Mesh.ARRAY_VERTEX]=verts
 	var soil:=ArrayMesh.new()
 	soil.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
@@ -82,8 +102,11 @@ func _ready():
 	for x in range(-6,6):
 		for z in range(-6,6):
 			var tile:=install(tiles[rng.randi_range(0,2)],blades)
+			grass_tiles.append(tile)
 			tile.position=Vector3(x*8,0,z*8)
 			tile.custom_aabb=AABB(Vector3(-2,-1,-2),Vector3(12,18,12))
+	rings.resize(4)
+	rings.fill(Vector4(0,0,-10,0))
 	trail.resize(8)
 	trail.fill(Vector2.ZERO)
 
@@ -113,7 +136,24 @@ func make_grass()->ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
 	return mesh
 
+# Water rings start where a foot lands and drift downstream after it lifts.
+func step_ripples(p:Vector2):
+	if River.immersion(p)<.015:
+		last_step=Vector2(100.,100.)
+	elif last_step.distance_to(p)>.67:
+		var direction:=p-last_step
+		var splash:=p
+		if direction.length()<1.:
+			splash+=direction.normalized().orthogonal()*.13*signf(rings[0].w)
+		for i in range(3,0,-1): rings[i]=rings[i-1]
+		rings[0]=Vector4(splash.x,splash.y,current,-1. if rings[1].w>=0. else 1.)
+		last_step=p
+	water.set_shader_parameter("rings",rings)
+
 func update(p:Vector2,dt:float,time:float):
+	current+=dt
+	step_ripples(p)
+	water.set_shader_parameter("current",current)
 	elapsed+=dt
 	if elapsed>=.078:
 		elapsed-=.078

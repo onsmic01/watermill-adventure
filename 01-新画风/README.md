@@ -1,8 +1,10 @@
 # 风吹原 · Daylight 自然光高草版
 
-![草坡全景](docs/windfield/ridge.png)
+![河谷全景](docs/windfield/valley.png)
 
-[坡口](docs/windfield/pass.png) · [路边高草](docs/windfield/meadow-edge.png) · [上坡近景](docs/windfield/gravel.png)
+[浅滩](docs/windfield/ford.png) · [可撤销地基](docs/windfield/valley-map.png)
+
+按 M 查看全景，H 隐藏人物与标记。地基默认关闭，按 B 全开或清空，数字 1、2、3 分别切换西岸、草甸和高地。会在本机记住选择，关闭时恢复草和地形。
 
 沿石子路向画面上方走，经过中段草甸后向右上方继续爬坡。可自由穿过草坡，按 F3 查看高度，R 回到下段坡口。
 
