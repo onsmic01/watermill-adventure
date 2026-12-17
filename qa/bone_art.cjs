@@ -379,7 +379,7 @@ function arm(j,h,dye,split,style) {
         pixel(p,h[0]+x,h[1]+y,y>0?'975956':'b47764')
     }
   } else if(style&&!style.bow) sleeves.finish(p,j,h,dye,style)
-  if(style?.bow)sleeves.bowCap(p,h,dye,style)
+  if(style?.bow)sleeves.bowCap(p,j,h,dye,style)
   if(!split) return [p]
   const parts=[blank(32),blank(32),blank(32)]
   for(let y=-16;y<16;y++) for(let x=-16;x<16;x++){

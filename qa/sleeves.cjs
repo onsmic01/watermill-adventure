@@ -173,7 +173,7 @@ function finish(p,j,h,dye,{male,d,view,out,near,rest}){
 }
 // Project the same sword cap onto the bow shoulder. Don't overwrite fingers
 // when the drawing hand folds back against the chest.
-function bowCap(p,h,dye,{d,view,male,out,offset}){
+function bowCap(p,j,h,dye,{d,view,male,out,offset}){
  const palette=dye?forest:linen
  const patch={data:Buffer.alloc(p.data.length)}
  if(d===2)profile(patch,[1,6],[0,11],palette,view,male)
@@ -182,18 +182,52 @@ function bowCap(p,h,dye,{d,view,male,out,offset}){
    fitted(patch,[-1,6],[-3,11],1,palette)
    soften(patch,[-3,11],1,1,palette)
  }
- const [dx,dy]=offset
- for(let y=-6;y<=6;y++)for(let x=-6;x<=6+dx;x++){
+ // Keep the collar fixed. Turn only the lower sleeve toward the elbow,
+ // measuring from the sword shoulder even on the shifted west sockets.
+ const [dx,dy]=offset, ax=j[0]-dx, ay=j[1]-dy
+ // SW projects the grip shoulder eight pixels across the chest.
+ // Join the two sockets with one sleeve, without enclosing the inner seam.
+ if(view===7){
+   const rows=[
+     '......mchhhc',
+     '...mmchhhhccm',
+     '..shhcccccccm',
+     '.Xshcccccccmms',
+     'XshccccccmmmsX',
+     'XshccmmmsssX',
+     '.XsssssXX',
+     '..XXX'
+   ]
+   rows.forEach((row,r)=>[...row].forEach((key,k)=>{
+     const x=k-3,y=r-2
+     if(Math.hypot(x-h[0],y-h[1])<=2.9)return
+     const idx=4*((16+y)*32+16+x)
+     if(palette[key])p.data.writeUInt32BE(parseInt(palette[key]+'ff',16),idx)
+     else if(y<=0)p.data.writeUInt32BE(0,idx)
+   }))
+   return
+ }
+ const length=Math.hypot(ax,ay), cuff=Math.min(4,length-1.5)
+ const radius=d===2&&male?2.8:2.45
+ for(let y=-6;y<=8;y++)for(let x=-9;x<=9;x++){
    if(Math.hypot(x-h[0],y-h[1])<=2.9)continue
+   const X=x-dx,Y=y-dy
+   const u=(X*ax+Y*ay)/length,v=(X*ay-Y*ax)/length
    const idx=4*((16+y)*32+16+x)
-   const c=patch.data.readUInt32BE(4*((16+y-dy)*32+16+x-dx))
-   if(c)p.data.writeUInt32BE(c,idx)
-   else if(dx>0&&x>=0&&x<dx&&y>=dy-1&&y<=dy+3)
-     p.data.writeUInt32BE(parseInt(palette[y===dy+3?'m':'c']+'ff',16),idx)
-   else if(dx>0 && x>=-2 && x<dx && y<dy-1)
-     p.data.writeUInt32BE(0,idx)
-   else if(Math.hypot(x,y)<=3.25 && p.data.readUInt32BE(idx)===0x512e39ff)
-     p.data.writeUInt32BE(parseInt(palette.m+'ff',16),idx)
+   const c=patch.data.readUInt32BE(4*((16+Y)*32+16+X))
+   const set=key=>p.data.writeUInt32BE(parseInt(palette[key]+'ff',16),idx)
+   if(c && Y<=0 && u<2.4){
+     p.data.writeUInt32BE(c,idx)
+   }else if(u>=0 && u<=cuff && Math.abs(v)<=radius){
+     const rim=Math.abs(v)>radius-.8
+     const end=cuff-u
+     const outer=d===2?Y>0:X*out>0
+     set(rim&&outer?'X':end<.85?'s':end<1.65?'h':rim?'m':Y<0?'h':'c')
+   }else if(c && Y<=2 && u<1.8){
+     p.data.writeUInt32BE(c,idx)
+   }else if(Math.hypot(X,Y)<2.9 && u<cuff){
+     set(Y>1?'m':'c')
+   }
  }
 }
 module.exports={finish,bowCap}
