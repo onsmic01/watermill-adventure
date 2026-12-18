@@ -1,0 +1,12 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 Core Profile Context 25.10.30.18.260111 - Compatibility - Using Device: ATI Technologies Inc. - AMD Radeon(TM) 740M
+
+EAST_TO_TOWN (259.8999, -119.9961) steps=1546 passed=true
+TOWN_TO_EAST (158.0731, -13.04197) steps=2426 max slope=0.09005288096221 passed=true
+EAST_TEST both directions OK, peak grade=0.29858094952622
+BANK_TEST west bank and river unchanged, two-way ford path OK, max vertical step=0.06730793360182
+plaza 0
+world 0
+street 0
+court 0
+route 0
