@@ -1,0 +1,5 @@
+.godot/
+.import/
+export_credentials.cfg
+*.log
+capture.rgb
