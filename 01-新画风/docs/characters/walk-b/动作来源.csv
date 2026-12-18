@@ -1,0 +1,53 @@
+分类,动作,标识,源文件
+剑盾,持剑待机,Guard,Pro_Sword_And_Shield_Pack/sword_and_shield_idle.fbx
+剑盾,挥剑,Cut,Pro_Sword_And_Shield_Pack/sword_and_shield_slash.fbx
+剑盾,反手斩,Reverse,Pro_Sword_And_Shield_Pack/sword_and_shield_slash_1.fbx
+剑盾,横扫,Sweep,Pro_Sword_And_Shield_Pack/sword_and_shield_slash_2.fbx
+剑盾,重劈,Chop,Pro_Sword_And_Shield_Pack/sword_and_shield_attack_1.fbx
+剑盾,突进斩,Rush,Pro_Sword_And_Shield_Pack/sword_and_shield_attack.fbx
+剑盾,连击,Combo,Pro_Melee_Axe_Pack/standing_melee_combo_attack_ver._1.fbx
+剑盾,突刺,Pierce,1/thrust_slash.fbx
+剑盾,举盾,Raise,Pro_Sword_And_Shield_Pack/sword_and_shield_block.fbx
+剑盾,持盾防守,Hold,Pro_Sword_And_Shield_Pack/sword_and_shield_block_idle.fbx
+剑盾,格挡,Deflect,Pro_Sword_And_Shield_Pack/sword_and_shield_block_1.fbx
+剑盾,蹲姿格挡,Low,Pro_Sword_And_Shield_Pack/sword_and_shield_crouch_block.fbx
+剑盾,盾击,Bash,13/lead_jab.fbx + Pro_Sword_And_Shield_Pack/sword_and_shield_idle.fbx
+剑盾,拔剑,Draw,Pro_Sword_And_Shield_Pack/draw_sword_2.fbx
+剑盾,收剑,Sheathe,Pro_Sword_And_Shield_Pack/sheath_sword_1.fbx
+剑盾,踢击,Kick,Pro_Sword_And_Shield_Pack/sword_and_shield_kick.fbx
+长弓,持弓待机,Archer,Pro_Longbow_Pack/standing_idle_01.fbx
+长弓,取箭搭弦,Nock,Pro_Longbow_Pack/standing_draw_arrow.fbx
+长弓,拉弓蓄力,Pull,Pro_Longbow_Pack/standing_aim_overdraw.fbx
+长弓,瞄准,Aim,2/standing_aim_idle_01.fbx
+长弓,松弦放箭,Loose,Pro_Longbow_Pack/standing_aim_recoil.fbx
+长弓,完整射击,Shot,Pro_Longbow_Pack/standing_draw_arrow.fbx + 2/standing_aim_idle_01.fbx + Pro_Longbow_Pack/standing_aim_recoil.fbx
+长弓,瞄准前行,AimWalk,Pro_Longbow_Pack/standing_aim_walk_forward.fbx
+魔法,法师待机,Mage,Pro_Magic_Pack/Standing_idle.fbx
+魔法,挥杖,Wand,Pro_Magic_Pack/Standing_1H_Magic_Attack_01.fbx
+魔法,魔杖施法,Spark,Pro_Magic_Pack/Standing_1H_cast_spell_01.fbx
+魔法,魔力弹,Bolt,Pro_Magic_Pack/Standing_1H_Magic_Attack_02.fbx
+魔法,蓄力释放,Surge,Pro_Magic_Pack/Standing_2H_Cast_Spell_01.fbx
+魔法,范围法术,Nova,Pro_Magic_Pack/Standing_2H_Magic_Area_Attack_01.fbx
+魔法,双手施法,Storm,Pro_Magic_Pack/Standing_2H_Magic_Attack_03.fbx
+魔法,持续引导,Channel,Pro_Magic_Pack/Standing_Block_Idle.fbx
+魔法,展开屏障,Barrier,Pro_Magic_Pack/Standing_Block_Start.fbx
+魔法,治疗术,Heal,23/magic_heal.fbx
+战斗,后撤闪避,Backstep,Pro_Longbow_Pack/standing_dodge_backward.fbx
+战斗,侧闪,Side,Pro_Longbow_Pack/standing_dodge_left.fbx
+战斗,前滚翻,Roll,10/stand_to_roll.fbx
+战斗,轻受击,Hit,Pro_Magic_Pack/Standing_React_Small_From_Front.fbx
+战斗,重受击,Stagger,Pro_Magic_Pack/Standing_React_Large_From_Front.fbx
+战斗,被击倒,Down,03/knocked_down.fbx
+战斗,起身,Rise,17/getting_up.fbx
+战斗,阵亡,Fall,Pro_Magic_Pack/Standing_React_Death_Backward.fbx
+日常,站立,Idle,East017
+日常,走路,Walk,East017
+日常,跑步,Run,East017
+日常,跑步收势 · 左脚,RunStopL,qa/jumps.cjs
+日常,跑步收势 · 右脚,RunStopR,qa/jumps.cjs
+日常,蓄力跳,Jump,Pro_Magic_Pack/Standing_Jump.fbx + qa/jumps.cjs
+日常,轻盈跳,LightJump,qa/jumps.cjs
+日常,拾取,Pick,1/Unarmed_Grab_Torch_From_Floor.fbx
+日常,开门,Door,12/open_door_outwards.fbx
+日常,按机关,Use,37/button_pushing.fbx
+日常,挥手,Wave,03/waving.fbx
