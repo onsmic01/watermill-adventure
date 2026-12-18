@@ -1,0 +1,7 @@
+# Preserve byte-identical historic snapshots on all Git clients.
+* -text
+*.png binary
+*.glb binary
+*.jpg binary
+*.wav binary
+*.webp binary

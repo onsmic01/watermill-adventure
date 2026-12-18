@@ -30,3 +30,7 @@ pwsh -File ./daylight/start.ps1 -Godot 'C:/Godot/Godot_v4.8-stable_win64_console
 [场景工程](daylight/README.md) 首次导入前需运行启动脚本。角色源文件在 lab，插件安装和测试在 qa。daylight 中由脚本生成的角色副本会被刷新。地面及风场贴图随工程保存。
 
 [地形与美术参考](docs/windfield/README.md) · [人物三视图](docs/characters/README.md) · [开发进度](docs/GAME.md) · [日志](docs/HISTORY.md)
+
+## 小镇与天气独立试玩
+
+[启动说明、实机效果与阶段资料](windfield/README.md) · [场景制作标准和进度](windfield/STATUS.md)。Godot 4.8，使用自带的角色与素材，不依赖主场景启动脚本。

@@ -23,3 +23,5 @@
 | [02-像素版归档](02-像素版归档/) | 双击 世界传送.cmd 进入原版主游戏。已停止开发，保留试玩和素材。 |
 
 [只读历史版本与发布包](https://github.com/onsmic01/watermill-adventure/releases)
+
+[风吹原独立试玩 · 冒险者小镇、地图、昼夜与天气](01-新画风/windfield/README.md)
