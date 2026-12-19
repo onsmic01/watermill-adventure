@@ -1,0 +1,8 @@
+.godot/
+addons/
+art/
+catalog.json
+south.json
+traveler.obone
+CharacterPaperDoll.gd*
+export_credentials.cfg
