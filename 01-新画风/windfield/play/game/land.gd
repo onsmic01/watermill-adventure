@@ -64,7 +64,7 @@ static func y_at(p:Vector2)->float:
 	return Plots.grade(p,sample_height(sculpt,p) if sculpt else base_height(p))
 
 static func base_height(p:Vector2)->float:
-	if north_base and (p.y<=-192. or p.x>351. or (p.y< -136. and p.x>194. and p.x<317.)): return sample_height(north_base,p)
+	if north_base and (p.y<=-192. or p.x>351. or (p.x>282. and p.y< -24.) or (p.y< -136. and p.x>194. and p.x<317.)): return sample_height(north_base,p)
 	return profile_height(p,River.section(p.y))
 
 static func profile_height(p:Vector2,channel:Vector4)->float:

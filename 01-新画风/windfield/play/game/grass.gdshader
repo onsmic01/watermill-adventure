@@ -16,6 +16,7 @@ void vertex(){
  warmth=lamplight(p);
  vec4 m=meadow_at(p);
  vec3 urban=textureLod(town_mask,town_uv(p),0.).rgb;
+ if(street_open) urban*=old_east_end(p);
  float t=UV.y;
  float h=VERTEX.y*(1.-smoothstep(.09,.83,m.a+.24*(COLOR.b-.5)));
  vec4 ground=textureLod(relief,terrain_uv(p),0.);
@@ -111,8 +112,21 @@ void vertex(){
   float edge=yard_edge(yard_local(p));
   h*=smoothstep(-.72,.89,edge+.43*(COLOR.r-.5));
  }
+ float yard_turf=0.;
  if(street_open || market_yard.z>0.){
   float grow=smoothstep(-.63,.81,market_edge(p));
+
+  if(near_homes(p)){
+   yard_turf=1.-smoothstep(-.5,.05,green_edge(p));
+   float grass=.34*(1.-smoothstep(-.81,-.39,green_edge(p)))*smoothstep(-.06,.17,stepping_stone(p));
+   grow*=max(grass,smoothstep(-1.95,3.35,homes_edge(p)));
+  }
+  if(in_east_lane(p)){
+   vec4 lane=east_lane(p);
+   grow*=mix(1.,smoothstep(.04,.44,lane.x),smoothstep(39.,41.,lane.y));
+   if(green_edge(p)>.05) grow*=smoothstep(-.16,.78,well_gravel(p));
+   if(lane.w<3.2) grow=.24*smoothstep(1.52,1.94,lane.w)*(1.-smoothstep(2.84,3.18,lane.w));
+  }
   if(in_shopping_row(p)){
    float verge=path_at(p).x;
    float bed=lawn_at(p).x;
@@ -139,6 +153,7 @@ void vertex(){
   float overhang=textureLod(relief,terrain_uv(p-vec2(0.,12.)),0.).r-ground.r;
   tint*=mix(vec3(1.),vec3(.54,.64,.71),smoothstep(2.,29.,overhang));
  }
+ if(yard_turf>0.) tint=mix(tint,common_turf(tint,sun),yard_turf);
  // Sparse flower geometry shares the grass's wind, lighting and trampling.
  if(COLOR.a<.95){
   vec2 offset=UV2*smoothstep(.04,.38,h)*(1.-.3*bend);

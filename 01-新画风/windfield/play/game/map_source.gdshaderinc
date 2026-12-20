@@ -6,6 +6,10 @@ vec2 terrain_uv(vec2 p){
  return ((p+vec2(96.,480.))*4.+.5)/vec2(textureSize(relief,0));
 }
 uniform sampler2D town_mask:filter_linear,repeat_disable;
+// Fade the obsolete flared end of the east arm under the new through road.
+float old_east_end(vec2 p){
+ return 1.-smoothstep(41.,47.,dot(p-vec2(260.,-120.),vec2(.973666395,.227977524)));
+}
 // Inverse of Guild.ANGLE. Mirror a continuous run of original north paving
 // so the art, coverage, atlas and rain all follow the same street.
 vec2 town_uv(vec2 p){

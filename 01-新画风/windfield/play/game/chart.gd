@@ -59,8 +59,10 @@ func draw_grove():
 
 func _draw():
 	destinations.clear()
-	draw_grove()
+	if markers: draw_grove()
 	if street:
+		street.homes.draw_on(self)
+		street.East.draw_on(self,street.garden.art[street.garden.WELL])
 		var rim=PackedVector2Array()
 		for i in 9:
 			rim.append(xy(street.garden.rim(Vector2(38.6,38.6*tan(PI/8.)).rotated(i*PI/4.))))
@@ -70,7 +72,7 @@ func _draw():
 		for j in street.LAWNS.size():
 			var bed=street.LAWNS[j]
 			draw_line(xy(Vector2(bed.x,bed.y)),xy(Vector2(bed.z,bed.w)),Color("77994f"),2.*street.RADII[j]*SCALE*magnification,true)
-		for lane in street.PATHS:
+		for lane in street.paths:
 			draw_line(xy(Vector2(lane.x,lane.y)),xy(Vector2(lane.z,lane.w)),Color("d5c8ab"),2.*street.HALF_WIDTH*SCALE*magnification,true)
 		for i in [1,2,3,0]:
 			var shop=street.shops[i]

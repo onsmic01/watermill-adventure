@@ -2,6 +2,7 @@ shader_type spatial;
 uniform float object_fade=0.;
 render_mode depth_prepass_alpha,ambient_light_disabled,specular_disabled, cull_disabled, fog_disabled;
 #include "res://building_light.gdshaderinc"
+#include "res://guild_finish.gdshaderinc"
 uniform sampler2D exterior:source_color,filter_linear,repeat_disable;
 uniform sampler2D interior:source_color,filter_linear_mipmap,repeat_disable;
 uniform sampler2D outer_depth:filter_nearest,repeat_disable;
@@ -66,14 +67,16 @@ void fragment(){
    vec3 door=texture(exterior,uv).rgb;
    // Keep the old interior jambs outside the wider painted arch.
    vec2 floor_uv=UV-vec2(.973666,.15254)*x*.36/26.;
-   vec3 hall=texture(interior,floor_uv).rgb*.78+vec3(.062,.036,.022);
+   vec3 hall=interior_finish(texture(interior,floor_uv).rgb,floor_uv*26.*building_unit)*.78+vec3(.062,.036,.022);
    aperture=abs(x)<abs(shift);
    a.rgb=aperture?hall:door;
   }
  }
  vec4 b=room;
- // Match the oak and limestone palette of the cutaway mill.
- b.rgb=mix(b.rgb,vec3(dot(b.rgb,vec3(.27,.61,.12))),.15)*vec3(.96,.97,1.);
+ if(reveal>0.){
+  float inner_z=(.5-dot(texture(inner_depth,UV).rg,vec2(256.,1.))/257.)*44.;
+  b.rgb=interior_finish(b.rgb,UV*26.*building_unit)*recess_tone(inner_depth,UV,inner_z,26.);
+ }
  float pick=fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711,.005838))));
  vec4 paint=mix(a,b,reveal);
  vec2 dz=(aperture || pick<reveal)?texture(inner_depth,UV).rg:texture(outer_depth,UV).rg;

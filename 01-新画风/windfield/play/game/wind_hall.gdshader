@@ -2,6 +2,7 @@ shader_type spatial;
 uniform float object_fade=0.;
 render_mode depth_prepass_alpha,ambient_light_disabled,specular_disabled,cull_disabled,fog_disabled;
 #include "res://building_light.gdshaderinc"
+#include "res://guild_finish.gdshaderinc"
 uniform sampler2D painting:source_color,filter_linear_mipmap,repeat_disable;
 uniform sampler2D room:source_color,filter_linear_mipmap,repeat_disable;
 uniform vec3 visitor;
@@ -103,7 +104,7 @@ void fragment(){
   z=down*1.11061+2.91;
   vec2 u=vec2(min(rp.x,1536.-rp.x),rp.y);
 
-  vec3 paint=mix(b.rgb,vec3(dot(b.rgb,vec3(.27,.61,.12))),.14)*vec3(.79,.85,.94);
+  vec3 paint=interior_finish(b.rgb,rp*vec2(.81,.72)*building_unit/34.);
   view_point.z+=z*building_unit;
   col=building_light(paint,(INV_VIEW_MATRIX*vec4(view_point,1.)).xyz,1.);
   // Warm pools fall towards the floor, away from the glass.

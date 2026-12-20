@@ -3,7 +3,8 @@ const River=preload("res://river.gd")
 const Flowers=preload("res://wildflowers.gd")
 const ACTOR_CENTER:=Vector3.UP*1.47
 const SHADE_SCALE=8
-var shade:=Image.create(480*SHADE_SCALE,288*SHADE_SCALE,false,Image.FORMAT_R8)
+const SHADE_ORIGIN=Vector2(96,256)
+var shade:=Image.create(480*SHADE_SCALE,int(SHADE_ORIGIN.y+96)*SHADE_SCALE,false,Image.FORMAT_R8)
 var trees:Array[Vector3]=[]
 var flower_patches:Array=Flowers.PATCHES.duplicate(true)
 const WIND_TREE=Vector2(73.,-31.5)
@@ -123,7 +124,7 @@ func animate(p:Vector2,time:float,gust:float,dt:float):
 	stone_mat.set_shader_parameter("clock",time)
 
 func stamp(center:Vector2,rx:float,ry:float,strength:float):
-	var c:=(center+Vector2(96,192))*SHADE_SCALE
+	var c:=(center+SHADE_ORIGIN)*SHADE_SCALE
 	var sx:=rx*SHADE_SCALE
 	var sy:=ry*SHADE_SCALE
 	for j in range(maxi(0,int(c.y-sy)),mini(shade.get_height(),ceili(c.y+sy))):

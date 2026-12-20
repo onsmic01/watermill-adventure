@@ -1,6 +1,12 @@
 #include "res://sunlight.gdshaderinc"
 #include "res://map_source.gdshaderinc"
 uniform sampler2D shade_map:filter_linear,repeat_disable;
+// Grove shade has eight texels per metre and a fixed southern edge at Z=96.
+float grove_cover(vec2 p){
+ vec2 extent=vec2(textureSize(shade_map,0))/8.;
+ vec2 uv=(p+vec2(96.,extent.y-96.))/extent;
+ return textureLod(shade_map,uv,0.).r;
+}
 uniform sampler2D placed_cover:hint_default_black,filter_linear,repeat_disable;
 vec2 cover_uv(vec2 p){return (p+vec2(96.,480.))/vec2(928.,576.);}
 global uniform float original_palette;
@@ -52,9 +58,9 @@ vec3 lit(vec3 color,vec2 p,float sun){
  float core=1.-smoothstep(.0,.48,length(delta*vec2(1.,1.35)));
  float sole=max(contact(p,shoe_l),contact(p,shoe_r));
  vec2 drift=textureLod(clouds,p*.25,0.).rg-.5;
- float cover=textureLod(shade_map,(p+drift*.63+vec2(1.35,.62)-axis*reach*2.1+vec2(96.,192.))/vec2(480.,288.),0.).r;
+ float cover=grove_cover(p+drift*.63+vec2(1.35,.62)-axis*reach*2.1);
  vec2 placed=textureLod(placed_cover,cover_uv(p+drift*.52-axis*reach*2.7),0.).rg;
- float canopy=max(placed.r,cover*smoothstep(-197.,-192.,p.y));
+ float canopy=max(placed.r,cover);
  float masonry=textureLod(placed_cover,cover_uv(p+drift*.18),0.).b;
  color*=1.-(.055+.235*direct)*canopy-.11*placed.g;
  color*=mix(vec3(1.),vec3(.61,.69,.76),direct*masonry);

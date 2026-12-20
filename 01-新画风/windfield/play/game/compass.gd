@@ -32,6 +32,7 @@ func bind(overview):
 		chart.set_shader_parameter(key,overview.terrain.get_shader_parameter(key))
 	# Cache the unzoomed atlas artwork. Movement only changes the sampled region.
 	source=overview.art
+	art.street=source.street
 	layer.size=Vector2i(Chart.PAGE)
 	layer.transparent_bg=true
 	layer.disable_3d=true

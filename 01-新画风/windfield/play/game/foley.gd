@@ -53,6 +53,8 @@ static func trail_z(x:float)->float:
 		-3.5*smoothstep(141.,157.,x)+5.*smoothstep(157.,176.,x)
 
 func surface_at(p:Vector2)->Surface:
+	if street and street.homes.room.household>=0: return Surface.WOOD
+	if street and street.active_room and street.active_room.local_point(p).y<0.: return Surface.WOOD
 	if p.y< -105. and Land.Roads.paved(p): return Surface.STONE
 	const Guild=preload("res://guild.gd")
 	var q:=Guild.metres(p)
@@ -60,6 +62,8 @@ func surface_at(p:Vector2)->Surface:
 	if absf(q.x)<1.97 and q.y>=4.72 and q.y<=6.46: return Surface.STONE
 	if p.y< -217.: return Surface.GRASS
 	var local:=(p-Land.TOWN).rotated(-Guild.ANGLE)
+	if street and local.x>44. and absf(local.y)<10.:
+		return Surface.STONE if street.paved(p) else Surface.GRASS
 	if local.x< -35.8 and local.y<0.: local.y=-local.y
 	if local.y< -36. and local.y>=-62. and absf(local.x)<9.:
 		var north:=-local.y

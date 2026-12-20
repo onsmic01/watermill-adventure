@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-uniform sampler2D paving:source_color,filter_linear_mipmap_anisotropic,repeat_disable;
+#include "res://masonry.gdshaderinc"
 
 // Coordinates in the 1254 px guild painting, measured from the left porch.
 // The projected cross-street pitch is sin(42 deg) * tan(.23) * .77/.715.
@@ -39,14 +39,12 @@ vec3 stair_course(vec3 original,vec2 p){
  else if(h<189.) x+=6.;
  else x-=10.;
  float v=mix(row.x+2.,row.y-6.,t)-face*11.;
- vec2 uv=(vec2(2714.,240.)+vec2(x,v))/vec2(5760.,4608.);
- vec3 brick=textureLod(paving,uv,0.).rgb;
  float lip=smoothstep(level.y-1.4,level.y,h)*(1.-smoothstep(level.y,level.y+1.,h));
  float shade=mix(1.,.82,smoothstep(level.y,level.y+1.4,h))-.105*face;
  shade*=mix(.78,1.,smoothstep(0.,8.,h-level.x));
  shade*=mix(.69,1.,smoothstep(0.,18.,p.x-left));
  shade*=mix(.86,1.,smoothstep(0.,7.,right-p.x));
- vec3 top=brick*vec3(1.13,1.085,1.01)*shade+vec3(.12,.11,.085)*lip;
+ vec3 top=dressed_step(x,v,lip,shade);
  return mix(original,top,mask);
 }
 void fragment(){

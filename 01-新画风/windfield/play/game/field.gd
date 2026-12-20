@@ -16,7 +16,7 @@ const Mill=preload("res://wind_hall.gd")
 var mill:Mill
 var market
 var street:=preload("res://market_study/street.gd").new()
-var shop_room:=preload("res://market_study/room.gd").new()
+
 var cycle:=preload("res://cycle.gd").new()
 var clock:=0.
 var step:=0
@@ -104,7 +104,7 @@ func _ready():
 	hall.install(land)
 	overview.art.guild_art=hall.ink.get_shader_parameter("exterior")
 	add_child(street)
-	add_child(shop_room)
+
 	street.install(land,overview.art)
 	foley.street=street
 	overview.bind(land)
@@ -126,7 +126,7 @@ func _ready():
 	message.offset_bottom=-22
 	if not (testing or survey or check_grass or ford_film):
 		message.text="P 广场全景     M 地图     F8 管理模式"
-		if has_studio: message.text+="     F9 建筑编辑"
+
 		message_time=6.
 	stats.position=Vector2(22,50)
 	stats.add_theme_constant_override("outline_size",5)
@@ -149,6 +149,15 @@ func _ready():
 		studio.span=40.
 		studio.view(0.)
 		studio.change_tab(studio.WATER)
+	elif "--east-homes" in OS.get_cmdline_user_args():
+		get_window().title="风吹原 · 东街石拱廊"
+		admin_apply(0,660,1)
+		relocate(Vector2(348,-117))
+		zoom=38.
+		facing=Vector2.UP
+		move_camera(0.)
+		message.text="沿门口向前走进屋　　M 地图"
+		message_time=4.
 	elif "--market-street" in OS.get_cmdline_user_args():
 		get_window().title="风吹原 · 冒险小镇 · 西北商街"
 		admin_apply(0,660,1)
@@ -156,8 +165,13 @@ func _ready():
 		zoom=38.
 		facing=Vector2.UP
 		move_camera(0.)
-		message.text="走到店门前按 E 进入　　P 广场全景"
+		message.text="沿台阶走进店铺　　P 广场全景"
 		message_time=5.
+	elif "--market-shops" in OS.get_cmdline_user_args():
+		admin_apply(0,660,1)
+		market=load("res://market_study/shop.gd").new()
+		add_child(market)
+		visit_shop(0)
 	elif Mill.enabled():
 		get_window().title="风吹原 · 风车大厅样楼"
 		admin_apply(0,630,1)
@@ -206,7 +220,7 @@ func _ready():
 		zoom=22.
 		camera.size=zoom
 		message.text="N 周边全景    M 地图    F8 切换地点"
-		if has_studio: message.text+=""
+
 		message_time=5.
 	elif "--north-valley" in OS.get_cmdline_user_args():
 		admin_apply(7,780,1)
@@ -223,7 +237,7 @@ func _ready():
 		zoom=22.
 		camera.size=zoom
 		message.text="O 古橡林全景     M 地图     Tab 切换角色"
-		if has_studio: message.text+="     F9 建筑编辑"
+
 		message_time=6.
 	if "--weather-preview" in OS.get_cmdline_user_args(): weather_preview()
 	if "--weather-check" in OS.get_cmdline_user_args(): check_weather()
@@ -254,10 +268,11 @@ func visit_shop(i:int):
 	market.track(hero,p,clock,land.gust)
 	move_camera(0.)
 	get_window().title="风吹原 · "+market.NAMES[i]+"  |  1–4 切换建筑"
-	message.text="1 酒馆　 2 武器铺　 3 药剂店　 4 杂货铺　 ·　滚轮缩放　 F9 编辑"
+	message.text="1 酒馆　 2 武器铺　 3 药剂店　 4 杂货铺　 ·　滚轮缩放"
 	message_time=5.
 
 func relocate(point:Vector2):
+	street.reset_room()
 	if mill: mill.inside=false
 	landscape_view=false
 	forest_view=false
@@ -333,6 +348,7 @@ func travel_to_cursor(screen:Vector2):
 
 func start_studio(autoload_slot:=false):
 	if not has_studio: return
+	if street.homes.room.household>=0: p=street.homes.room.leave()
 	if not studio:
 		studio=load(STUDIO_PATH).new()
 		add_child(studio)
@@ -349,19 +365,6 @@ func start_studio(autoload_slot:=false):
 		studio.toggle()
 
 func _input(e):
-	if shop_room.visible:
-		if e is InputEventKey and e.pressed and not e.echo:
-			match e.keycode:
-				KEY_E,KEY_ESCAPE: shop_room.leave(self)
-				KEY_TAB: hero.switch_character()
-				KEY_F8:
-					shop_room.leave(self)
-					_input(e)
-		return
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_E and not admin.visible and not (studio and studio.visible):
-		var index=shop_room.nearby(self)
-		if index>=0: shop_room.enter(self,index)
-		return
 	if e is InputEventMouse: cursor_position=e.position
 	if not cursor_position.is_finite(): cursor_position=get_viewport().get_mouse_position()
 	if has_studio and e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F9 and not map_open:
@@ -396,6 +399,7 @@ func _input(e):
 		match e.keycode:
 			KEY_ESCAPE:
 				if map_open: map_open=false
+				elif street.homes.room.household>=0: p=street.homes.room.leave()
 				elif studio: studio.request_close()
 				else: get_tree().quit()
 
@@ -469,7 +473,7 @@ func move_camera(dt:float):
 		return
 	if forest_view:
 		camera.rotation_degrees.x=-Land.ANGLE
-		camera.size=149.
+		camera.size=190.
 		camera.position=Land.point(Forest.VIEW)+camera.basis.y*13.7+camera.basis.z*185.
 		return
 	if town_view:
@@ -495,6 +499,8 @@ func camera_distance(focus_y:float,base:float)->float:
 	return distance
 
 func travel(origin:Vector2,move:Vector2,dt:float,run:bool)->Vector2:
+	if street.homes.room.household>=0:
+		return street.homes.room.walk(origin,move*dt*(5.2 if run else 3.45))
 	if hall and move.x==0. and move.y!=0.:
 		var q:=Guild.metres(origin)
 		if absf(q.x)<.85 and q.y> -3.2 and q.y<(Guild.ROAD_END+Guild.OFFSET_TO_STEPS+1.)/Guild.M: move=move.rotated(Guild.ANGLE)
@@ -507,6 +513,7 @@ func travel(origin:Vector2,move:Vector2,dt:float,run:bool)->Vector2:
 			var foot=inn.local_floor(inn.plan(origin))
 			if absf(foot.x)<37. and foot.y>=-75. and foot.y<=300.:
 				move=move.rotated(PI/4.)
+	move=street.guide(origin,move)
 	var wading:=smoothstep(.025,.55,land.depth_at(origin))
 	var stride:=move*dt*(7.3 if run else 4.65)*(1.-.48*wading)
 	# Maintain travel speed along the surface, including steep grassy banks.
@@ -519,6 +526,10 @@ func travel(origin:Vector2,move:Vector2,dt:float,run:bool)->Vector2:
 		var normal:=Vector2(Land.y_at(origin+right)-Land.y_at(origin-right),Land.y_at(origin+down)-Land.y_at(origin-down)).normalized()
 		stride=stride.slide(normal)
 		if cliff_face(origin+stride): return origin
+	if origin.x>308. and origin.x<422. and origin.y< -65. and origin.y> -157.:
+		var room=street.homes.room
+		var door=room.crossing(origin,stride)
+		if door>=0: return room.enter(door,origin,stride)
 	var dest:=land.grove.slide(origin+stride).clamp(WALK_MIN,WALK_MAX)
 	if hall: dest=hall.slide(dest)
 	if mill: dest=mill.slide(dest)
@@ -536,14 +547,6 @@ func _process(delta:float):
 	if move==Vector2.ZERO:
 		move=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).normalized()
 	var run:=Input.is_key_pressed(KEY_SHIFT)
-	if shop_room.visible:
-		shop_room.update_room(self,move,run,dt)
-		return
-	if not (studio and studio.visible) and hero.visible:
-		var doorway=shop_room.nearby(self)
-		if doorway>=0:
-			message.text="E 进入"+street.shops[doorway].NAMES[doorway]
-			message_time=.65
 	if not map_open and move!=Vector2.ZERO:
 		landscape_view=false
 		forest_view=false
@@ -633,6 +636,19 @@ func _process(delta:float):
 	if mill: mill.track(hero,p,dt,clock,land.gust)
 	if market: market.track(hero,p,clock,land.gust,dt)
 	street.track(hero,p,clock,land.gust,dt)
+	var room=street.homes.room
+	var hint=""
+	if room.household>=0:
+		if room.stairs: hint="W 上楼　　S 下楼"
+		elif room.upper: hint="二楼　　走到右后方楼梯口，按 S 下楼"
+		else: hint="一楼　　右前方楼梯按 W 上楼　　正门按 S 出屋"
+	elif p.x>308. and p.x<422. and room.nearest(p)>=0:
+		hint="对准门口，向前走进屋"
+	if hint!="" and not map_open:
+		message.text=hint
+		message_time=.3
+		message.visible=hero.visible
+		message.modulate.a=1.
 	move_camera(dt)
 	cycle.rainfall=weather.state.z
 	var focus:=Forest.VIEW if forest_view else (Land.TOWN if town_view else follow)
@@ -640,7 +656,7 @@ func _process(delta:float):
 	cycle.advance(delta,camera,focus,not map_open and hero.visible)
 	weather.advance(delta,cycle.lighting(cycle.hour).x,focus,camera)
 
-	weather.illuminate(cycle.hour,cycle.lighting(cycle.hour),maxf(hall.reveal if hall else 0.,mill.reveal if mill else 0.))
+	weather.illuminate(cycle.hour,cycle.lighting(cycle.hour),maxf(street.reveal,maxf(hall.reveal if hall else 0.,mill.reveal if mill else 0.)))
 	hero.apply_weather(clock,land.gust,land.mats)
 	land.update(p if hero.visible else Vector2(100.,100.),dt,clock,hero.phase,hero.rotation.y)
 	foley.immerse(land.depth_at(p) if hero.visible else 0.,dt)

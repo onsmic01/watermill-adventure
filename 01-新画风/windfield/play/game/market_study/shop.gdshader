@@ -2,6 +2,16 @@ shader_type spatial;
 uniform float object_fade=0.;
 render_mode depth_prepass_alpha,ambient_light_disabled,specular_disabled,cull_disabled,fog_disabled;
 #include "res://building_light.gdshaderinc"
+#include "res://masonry.gdshaderinc"
+uniform vec4 flight;
+uniform vec4 courses[3];
+uniform int course_count;
+uniform float pitch;
+uniform vec2 arch;
+uniform float opening;
+uniform vec3 door_view;
+uniform sampler2D interior:source_color,filter_linear_mipmap,repeat_disable;
+uniform float reveal;
 uniform sampler2D painting:source_color,filter_linear_mipmap,repeat_disable;
 uniform vec4 sheet;
 uniform vec4 lamps;
@@ -27,6 +37,33 @@ float shop_windows(vec2 p){
    +pane(p,vec2(808.,539.),vec2(26.,30.));
 }
 
+#include "res://guild_finish.gdshaderinc"
+vec4 porch(vec2 p,vec3 paint){
+ vec2 d=p-flight.xy;
+ float h=d.y-pitch*d.x;
+ float end=flight.w-flight.y-pitch*(flight.z-flight.x);
+ float x=d.x-(flight.z-flight.x)*clamp(h/end,0.,1.);
+ float mask=0.;
+ if(h>=0. && h<=end){
+  for(int i=0;i<3;i++){
+   vec4 level=courses[i];
+   if(i>=course_count || h<level.x || h>level.z) continue;
+   float t=clamp((h-level.x)/(level.y-level.x),0.,1.);
+   float face=clamp((h-level.y)/(level.z-level.y),0.,1.);
+   float side=level.w-abs(x);
+   float lip=smoothstep(level.y-1.5,level.y,h)*(1.-smoothstep(level.y,level.y+1.,h));
+   float shade=(1.-.19*smoothstep(0.,1.4,h-level.y)-.12*face)
+      *mix(.76,1.,smoothstep(0.,8.,h-level.x))*mix(.76,1.,smoothstep(0.,9.,side));
+   float start=i==0?116.:(i==1?157.:199.);
+   float texel=213.+x*door.z*48.*length(vec2(1.,pitch/.66913));
+   vec3 brick=dressed_step(texel,start+33.*t-face*10.,lip,shade);
+   paint=mix(paint,brick,smoothstep(-1.,2.,side));
+   mask=1.-smoothstep(level.w+25.,level.w+31.,abs(x));
+  }
+ }
+ return vec4(paint,mask);
+}
+
 void fragment(){
  ALPHA=1.-object_fade;
  vec2 p=sheet.xy+UV*sheet.zw;
@@ -43,6 +80,25 @@ void fragment(){
  }
  vec4 a=texture(painting,(sample_p-sheet.xy)/sheet.zw);
  if(a.a<.54) discard;
+ if(course_count>0){
+  vec2 d=p-flight.xy;
+  float up=pitch*d.x-d.y;
+  if(opening>0. && up>0. && up<arch.y){
+   float cap=max(0.,(up-arch.y+arch.x)/arch.x);
+   float width=arch.x*sqrt(max(0.,1.-cap*cap));
+   if(abs(d.x)<width){
+    float shift=(d.x<0.?-1.:1.)*width*opening*.94;
+    vec2 tap=p-vec2(shift,shift*pitch);
+    vec4 hall=texture(interior,door_view.xy+d*door_view.z);
+    vec3 shade=mix(vec3(.135,.093,.068),interior_finish(hall.rgb,d*door.z)*.65,hall.a)+vec3(.11,.068,.035)*exp(-up*.024);
+    a.rgb=abs(d.x)<abs(shift)?shade:texture(painting,(tap-sheet.xy)/sheet.zw).rgb;
+   }
+  }
+  vec4 step_paint=porch(p,guild_finish(a.rgb,p*door.z));
+  a.rgb=step_paint.rgb;
+  ALPHA*=mix(1.-reveal,1.,step_paint.a);
+  if(ALPHA<.005) discard;
+ }
  vec2 gap=(p-actor.xy)*door.z;
  float down=(p.y-door.y)*door.z;
  float base=down*1.11061;

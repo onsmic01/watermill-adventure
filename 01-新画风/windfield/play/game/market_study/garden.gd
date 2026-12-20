@@ -1,5 +1,6 @@
 extends Node3D
-enum { BED, POTS, SEAT, STEPS, BUSH, VIOLET, GOLD }
+enum { BED, POTS, SEAT, STEPS, BUSH, VIOLET, GOLD, WELL }
+const East=preload("res://market_study/east.gd")
 const DIR="res://market_study/garden/"
 var art=[]
 var inks=[]
@@ -20,6 +21,12 @@ func install(land):
 	for i in 4: cut(page.get_region(Rect2i(Vector2i(i%2,i/2)*half,half)))
 	for file in ["07_红莓灌木","08_蓝紫花穗","09_金盏野花"]:
 		cut(Image.load_from_file(ProjectSettings.globalize_path(DIR+file+".png")))
+	cut(Image.load_from_file(ProjectSettings.globalize_path(DIR+"well.png")))
+	var centre=East.world(East.CENTRE)
+	place(land,WELL,centre,4.9)
+	for angle in [-2.82,-2.46,-1.18,-.69,-.32,.22,.56,2.54,2.95]:
+		var offset=Vector2.from_angle(angle)*(2.53+.19*sin(angle*7.))
+		place(land,GOLD if angle<0. else VIOLET,centre+offset,.94+.22*cos(5.*angle))
 	# Wall-side clusters, away from door sills and the delivery ramp.
 	for point in [Vector2(219,-144),Vector2(226,-155),Vector2(238,-164),Vector2(243,-173),Vector2(260,-184),Vector2(283,-180),Vector2(295,-146),Vector2(307,-142)]:
 		place(land,POTS,point,1.86)
@@ -65,7 +72,8 @@ func place(land,kind:int,p:Vector2,w:float):
 	var panel=MeshInstance3D.new()
 	var quad=QuadMesh.new()
 	quad.size=Vector2(w,w*tex.get_height()/tex.get_width()/.743145)
-	quad.center_offset.y=quad.size.y*[.17,.34,.25,.16,.33,.4,.4][kind]
+	quad.center_offset.y=quad.size.y*[.17,.34,.25,.16,.33,.4,.4,.332][kind]
+	if kind==WELL: quad.center_offset.x=.1
 	quad.subdivide_depth=24
 	var ink=ShaderMaterial.new()
 	ink.shader=preload("res://forest.gdshader")
@@ -73,15 +81,28 @@ func place(land,kind:int,p:Vector2,w:float):
 	ink.set_shader_parameter("windmap",preload("res://wind.png"))
 	ink.set_shader_parameter("waystone",true)
 	ink.set_shader_parameter("terrace",kind==STEPS)
-	ink.set_shader_parameter("sprite_rect",Vector4(0,quad.center_offset.y,w,quad.size.y))
-	inks.append([ink,kind>=BUSH])
+	ink.set_shader_parameter("sprite_rect",Vector4(quad.center_offset.x,quad.center_offset.y,w,quad.size.y))
+	inks.append([ink,kind>=BUSH and kind<WELL])
 	panel.mesh=quad
 	panel.material_override=ink
 	panel.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	panel.position=land.point(p)+Vector3.UP*.055
 	add_child(panel)
-	contact(land,p,w,[.86,.57,.52,.56,.54,.46,.46][kind])
+	contact(land,p,w,[.86,.57,.52,.56,.54,.46,.46,.86][kind])
 	match kind:
+		WELL:
+			panel.name="EastWell"
+			base(land,p,1.9,1.78)
+			for side in [-1.,1.]:
+				base(land,p+Vector2(side*1.38,0.),.17,5.14,false)
+				var roof=MeshInstance3D.new()
+				var slab=BoxMesh.new()
+				slab.size=Vector3(2.78,.22,3.53)
+				roof.mesh=slab
+				roof.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				roof.position=land.point(p)+Vector3(side*1.16,6.,0.)
+				roof.rotation.z=-side*.58
+				add_child(roof)
 		STEPS:
 			flights.append(p)
 			for side in [-1,1]:
@@ -119,7 +140,7 @@ func base(land,p:Vector2,r:float,h:float,solid:=true):
 	add_child(caster)
 
 func slide(p:Vector2)->Vector2:
-	if not Rect2(196,-208,130,150).has_point(p): return p
+	if not Rect2(196,-208,252,166).has_point(p): return p
 	for b in solids:
 		var center=Vector2(b.x,b.y)
 		var d=p-center

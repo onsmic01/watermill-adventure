@@ -6,9 +6,9 @@ vec3 building_light(vec3 surface,vec3 world,float inside){
  float sun=mix(.5,light_at(world.xz),.63);
  vec3 tint=mix(vec3(.76,.83,.94),vec3(1.12,1.065,.98),sun);
  float value=dot(surface,vec3(.27,.61,.12));
- float matte=smoothstep(.35,.95,value)*(1.-inside);
+ float matte=smoothstep(.35,.95,value);
  surface=mix(surface,vec3(value),.09*matte)*(1.-.16*matte);
- return time_light(surface)*mix(tint,vec3(1.),inside*.78);
+ return time_light(surface)*mix(tint,vec3(1.),inside*.46);
 }
 vec3 building_fill(float inside){
  // Diffuse skylight remains when direct sun is blocked by clouds or a roof.

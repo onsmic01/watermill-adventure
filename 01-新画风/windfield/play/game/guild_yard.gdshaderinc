@@ -29,12 +29,93 @@ uniform vec4 market_yard;
 uniform vec4 shop_yards[4];
 uniform vec4 shop_lanes[11];
 uniform bool street_open=false;
-uniform vec4 market_paths[15];
+uniform vec4 market_paths[16];
 uniform float path_half_width;
 uniform vec4 lawns[5];
 uniform float lawn_radius[5];
+bool in_east_lane(vec2 p){
+ return street_open && p.x>297. && p.x<457. && p.y> -137. && p.y< -88.;
+}
+uniform vec2 apron_points[24];
+uniform vec2 common_points[16];
+bool near_homes(vec2 p){
+ return street_open && p.x>279. && p.x<430. && p.y> -165. && p.y< -55.;
+}
+float homes_edge(vec2 p){
+
+ vec2 a=apron_points[23];
+ float d=10000., side=1.;
+ for(int i=0;i<24;i++){
+  vec2 b=apron_points[i], e=b-a, v=p-a;
+  vec2 r=v-e*clamp(dot(v,e)/max(.001,dot(e,e)),0.,1.);
+  d=min(d,dot(r,r));
+  if((a.y>p.y)!=(b.y>p.y) && (v.x*e.y<v.y*e.x)==(e.y>0.)) side=-side;
+  a=b;
+ }
+ return side*sqrt(d)+3.9*(basin_noise(p*.24)-.5)+1.65*(basin_noise(p*.85)-.5)+.7*(basin_noise(p*2.3)-.5);
+}
+float green_edge(vec2 p){
+ if(abs(p.x-350.)>19. || abs(p.y+115.)>15.) return 20.;
+ vec2 a=common_points[15];
+ float d=10000., side=1.;
+ for(int i=0;i<16;i++){
+  vec2 b=common_points[i], e=b-a, v=p-a;
+  vec2 r=v-e*clamp(dot(v,e)/max(.001,dot(e,e)),0.,1.);
+  d=min(d,dot(r,r));
+  if((a.y>p.y)!=(b.y>p.y) && (v.x*e.y<v.y*e.x)==(e.y>0.)) side=-side;
+  a=b;
+ }
+ return side*sqrt(d)-.65;
+}
+// Roll off sunlit turf in both the meadow layer and the short grass above it.
+vec3 common_turf(vec3 rgb,float sun){
+ float value=dot(rgb,vec3(.27,.61,.12));
+ float bright=smoothstep(.28,.88,value);
+ // Matte turf: retain the cloud pattern but soften the pale tips in direct sun.
+ vec3 pigment=mix(rgb,vec3(value),.07*bright);
+ float rolloff=1.-.19*bright*smoothstep(.29,.91,sun)*solar_state.x;
+ return pigment*rolloff*mix(vec3(1.),vec3(.79,.84,.82),solar_state.x*(.28+.72*bright)*(.64+.36*sun));
+}
+float stepping_stone(vec2 p){
+ vec2 d=p-vec2(348.,-116.);
+ float i=clamp(round(d.y/1.62),-7.,6.);
+ d-=vec2(1.7*sin(i*.54)-.39*i,i*1.62);
+ return length(d*vec2(.73,1.))-.57;
+}
+uniform vec2 well_origin;
+uniform vec3 well_strips[9];
+float well_gravel(vec2 p){
+ vec2 d=p-well_origin;
+ float edge=max(well_strips[0].x-d.y,d.y-well_strips[8].x);
+ if(edge>2. || abs(d.x)>17.) return 10.;
+ vec2 bounds=well_strips[0].yz;
+ for(int i=1;i<9;i++){
+  vec3 a=well_strips[i-1], b=well_strips[i];
+  bounds=mix(bounds,b.yz,clamp((d.y-a.x)/(b.x-a.x),0.,1.));
+ }
+ edge=max(edge,max(bounds.x-d.x,d.x-bounds.y));
+ return edge+1.12*(basin_noise(p*.43)-.5)+.42*(basin_noise(p*2.)-.5);
+}
+// Each metre of the road stores X, Z, slope and distance along the arc.
+uniform vec4 east_samples[117];
+vec4 east_sample(float x){
+ int i=clamp(int(floor(x))-42,0,115);
+ return mix(east_samples[i],east_samples[i+1],x-float(i+42));
+}
+vec4 east_lane(vec2 p){
+ vec2 q=mat2(vec2(.973666395,-.227977524),vec2(.227977524,.973666395))*(p-vec2(260.,-120.));
+ // Extend the first tangent into the existing street; only the far end is capped.
+ if(q.x<42.) return vec4(abs(q.y-2.32)-2.82,q.x,q.y-2.32,length(q-vec2(72.,-2.)));
+ vec4 s=east_sample(clamp(q.x,42.,158.));
+ for(int i=0;i<4;i++){
+  float dx=dot(q-s.xy,vec2(1.,s.z))/(1.+s.z*s.z);
+  s=east_sample(clamp(s.x+dx,42.,158.));
+ }
+ float across=dot(q-s.xy,normalize(vec2(-s.z,1.)));
+ return vec4(length(q-s.xy)-2.82,s.w,across,length(q-vec2(72.,-2.)));
+}
 bool in_shopping_row(vec2 p){
- return street_open && p.x>207. && p.x<275. && p.y> -187. && p.y< -129.;
+ return street_open && p.x>207. && p.x<304. && p.y> -187. && p.y< -129.;
 }
 // Signed distance, then longitudinal and transverse coordinates in metres.
 vec3 lawn_at(vec2 p){
@@ -49,7 +130,7 @@ vec3 lawn_at(vec2 p){
 }
 vec3 path_at(vec2 p){
  vec3 best=vec3(100.);
- for(int i=0;i<15;i++){
+ for(int i=0;i<16;i++){
   vec4 axis=market_paths[i];
   vec2 dir=normalize(axis.zw-axis.xy);
   float d=segment(p,axis.xy,axis.zw)-path_half_width;

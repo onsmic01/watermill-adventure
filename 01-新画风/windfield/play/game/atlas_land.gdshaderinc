@@ -42,6 +42,7 @@ vec3 atlas_land(vec2 p){
  land=mix(sand,land,max(road,smoothstep(.18,1.32,shore+.42*(grit-.5))));
  land=foundation(p,land,fleck);
  vec4 town=texture(town_art,town_uv(p));
+ town.a*=old_east_end(p);
  land=mix(land,town.rgb,town.a);
  vec3 water=mix(vec3(.17,.52,.53),vec3(.44,.76,.71),smoothstep(-3.,.0,shore));
  water+=.056*(fleck.g-.5);

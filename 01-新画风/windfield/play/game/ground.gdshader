@@ -8,6 +8,7 @@ uniform sampler2D paving:filter_linear,repeat_disable;
 uniform sampler2D grain:filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D town_art:source_color,filter_linear_mipmap_anisotropic,repeat_disable;
 uniform vec2 shop_sills[4];
+uniform vec4 landings[4];
 #include "res://guild_yard.gdshaderinc"
 varying vec2 pos;
 varying float recess;
@@ -188,6 +189,25 @@ vec3 market_stones(vec2 p,float wetness){
  stone=vec3(.58,.575,.54)+1.16*(stone-vec3(.76,.72,.66));
  return clamp(stone,vec3(.18),vec3(.88))*(.95+.10*basin_noise(p*.53))*(1.-.18*wetness);
 }
+vec3 court_light(vec3 earth,vec2 p,float sun){
+ vec3 color=mix(earth*vec3(.81,.87,.94)+vec3(.073,.094,.08),earth*1.035+vec3(.025,.027,.022),sun);
+ return color*lit(vec3(1.),p,sun)/mix(mix(vec3(.75,.81,.94)*vec3(1.02,.972,.965),vec3(.235,.365,.326),.39),vec3(1.02,.972,.965),sun);
+}
+uniform vec4 home_sills[20];
+float sill_shade(vec2 p){
+ float nearest=6.;
+ for(int i=0;i<20;i++){
+  vec4 sill=home_sills[i];
+  vec2 q=p-sill.xy;
+  if(abs(q.x)>sill.z+3. || abs(q.y)>5.) continue;
+  float u=clamp(.5+.5*q.x/sill.z,0.,1.);
+  if(sill.w==0.) q.y+=1.51*sin(PI*u);
+  if(sill.w==1.) q.y+=max(0.,u-.46)*3.88;
+  if(sill.w==4. || sill.w==6.) q.y+=.48;
+  nearest=min(nearest,length(vec2(max(0.,abs(q.x)-sill.z+.3),q.y)));
+ }
+ return 1.-.23*(1.-smoothstep(.0,1.12,nearest))-.09*(1.-smoothstep(.3,3.45,nearest));
+}
 void fragment(){
  vec4 m=meadow_at(pos);
  float sun=light_at(pos);
@@ -258,7 +278,50 @@ void fragment(){
  surface=mix(sand,surface,max(stones,smoothstep(.31,1.26,bank.a+.52*(grit-.5))));
  surface=foundation(pos,surface,fleck);
  vec4 town=texture(town_art,town_uv(pos));
+ if(in_east_lane(pos)) town.a*=old_east_end(pos);
  vec3 lawn=vec3(100.);
+ float courtyard=0.,yard_turf=0.,east_brick=0.;
+ if(near_homes(pos)){
+  float d=green_edge(pos);
+  yard_turf=1.-smoothstep(.12,.5,d);
+  surface*=1.-.17*(1.-smoothstep(.0,1.14,abs(d)));
+  float edge=homes_edge(pos)+1.6*(grit-.5);
+  float cover=(1.-smoothstep(-2.6,3.4,edge))*smoothstep(-.24,.18,d+.31*(grit-.5));
+  // Keep the painted plaza courses in front of the gravel apron.
+  cover*=1.-town.a;
+  courtyard=cover;
+  if(d<0.){
+   float pad=stepping_stone(pos)+.12*(grit-.5);
+   town=mix(town,vec4(vec3(.68,.635,.57)*(.94+.17*grit-.2*smoothstep(-.11,.04,pad)),1.),1.-smoothstep(-.05,.035,pad));
+  }
+ }
+ if(in_east_lane(pos)){
+  vec4 lane=east_lane(pos);
+  float edge=lane.x;
+  float gravel_edge=well_gravel(pos);
+  if(gravel_edge<.8 && green_edge(pos)>.05){
+   vec2 d=pos-well_origin;
+   float angle=atan(d.y,d.x+.0001);
+   courtyard=max(courtyard,1.-smoothstep(-.48,.54,gravel_edge+.4*(grit-.5)));
+   if(lane.w<3.9) lawn=vec3(lane.w-3.45,angle*4.1072,0.);
+  }
+  if(edge<.25){
+   float lod=clamp(log2(max(1.,aa*36.)),0.,4.);
+   // Reflect the uninterrupted east courses without rotating their bond.
+   float run=46.2-abs(mod(lane.y-46.2+7.9,15.8)-7.9);
+   vec2 uv=vec2(run,2.32+lane.z*mix(1.,.89,smoothstep(44.,51.,lane.y)))/vec2(120.,96.)+.5;
+   vec3 stones_rgb=textureLod(town_art,uv,lod).rgb;
+   float course=lane.y*1.14;
+   float joint=1.-smoothstep(.012,.048+aa*.32,abs(fract(course)-.5));
+   float rim=smoothstep(-.44,-.37,edge);
+   vec3 curb=vec3(.82,.765,.665)*(.94+.14*grit-.29*joint);
+   stones_rgb=mix(stones_rgb,curb,rim);
+   stones_rgb*=1.-.21*(1.-smoothstep(.016,.064,abs(edge+.42)));
+   float fill=smoothstep(40.,41.,lane.y)*(1.-smoothstep(-.05,.06,edge));
+   east_brick=fill;
+   town=mix(town,vec4(stones_rgb,1.),fill);
+  }
+ }
  if(in_shopping_row(pos)){
   vec3 lane=path_at(pos);
   lawn=lawn_at(pos);
@@ -278,6 +341,24 @@ void fragment(){
    }
    town=mix(town,vec4(brick.rgb,1.),cover*(1.-smoothstep(.19,.74,original)));
   }
+  // The last course shares the sill axis, centre and brick joints of the
+  // bottom riser, even where the street approaches at an oblique angle.
+  for(int i=0;i<4;i++){
+   vec4 sill=landings[i];
+   vec2 d=pos-sill.xy;
+   if(dot(d,d)>14.) continue;
+   vec2 a=normalize(vec2(1.,sill.z));
+   vec2 b=vec2(i==0?-.707107:.707107,.707107);
+   float det=a.x*b.y-a.y*b.x;
+   vec2 q=vec2(d.x*b.y-d.y*b.x,a.x*d.y-a.y*d.x)/det;
+   float mask=(1.-smoothstep(sill.w,sill.w+.09,abs(q.x)))
+    *smoothstep(-.32,-.06,q.y)*(1.-smoothstep(.77,1.21,q.y));
+   if(mask>0.){
+    vec2 uv=(vec2(2927.,479.)+48.*q)/vec2(5760.,4608.);
+    vec3 tile=textureLod(town_art,uv,clamp(log2(max(1.,aa*48.)),0.,4.)).rgb;
+    town=mix(town,vec4(tile,1.),mask);
+   }
+  }
   lawn.x=max(lawn.x,.24-lane.x);
  }
 
@@ -286,7 +367,9 @@ void fragment(){
  stone*=lit(vec3(1.),pos,sun)/mix(mix(vec3(.75,.81,.94)*vec3(1.02,.972,.965),vec3(.235,.365,.326),.39),vec3(1.02,.972,.965),sun);
  vec3 slope_light=mix(hillside(bank.gb),vec3(.88,.9,.92),face*.82);
  ALBEDO=time_light(mix(lit(surface,pos,sun)*slope_light,stone,town.a))+lamplight(pos);
- float paved=max(stones,town.a);
+ if(yard_turf>0.) ALBEDO=mix(ALBEDO,common_turf(ALBEDO,sun),yard_turf*(1.-town.a));
+ if(east_brick>0.) ALBEDO*=1.-east_brick*.107*solar_state.x*smoothstep(299.,316.,pos.x);
+ float paved=max(stones,max(town.a,courtyard));
  float water=climate.y;
  if(water>0.){
   float flatness=1.-smoothstep(.045,.32,length(bank.gb));
@@ -311,11 +394,7 @@ void fragment(){
    vec3 earth=guild_gravel(pos,fleck,water,aa);
    earth*=1.-.11*(1.-smoothstep(3.,5.2,q.y))*(1.-smoothstep(9.,10.6,abs(q.x)));
    // Match the approach's lighting and retain its original brick mask.
-   vec3 yard_color=mix(earth*vec3(.81,.87,.94)+vec3(.073,.094,.08),earth*1.035+vec3(.025,.027,.022),sun);
-   vec2 near_box=max(abs(q-vec2(-6.5,4.27))-vec2(2.1,.74),vec2(0.));
-   vec2 post=vec2(abs(q.x-6.38)-1.33,q.y-4.54);
-   yard_color*=1.-.22*exp(-dot(near_box,near_box)*2.)-.25*exp(-dot(post,post)*4.);
-   yard_color*=lit(vec3(1.),pos,sun)/mix(mix(vec3(.75,.81,.94)*vec3(1.02,.972,.965),vec3(.235,.365,.326),.39),vec3(1.02,.972,.965),sun);
+   vec3 yard_color=court_light(earth,pos,sun);
    ALBEDO=mix(ALBEDO,time_light(yard_color)+lamplight(pos),court*(1.-town.a));
    vec2 door=vec2(abs(q.x)-1.92,q.y-5.55);
    vec2 board=vec2(abs(q.x-6.18)-1.76,q.y-4.95);
@@ -331,9 +410,7 @@ void fragment(){
   float edge=lane_distance;
   vec3 lane_color;
   if(street_open && pos.x<327.){
-   vec3 chips=market_stones(pos,water);
-   lane_color=mix(chips*vec3(.81,.87,.94)+vec3(.073,.094,.08),chips*1.035+vec3(.025,.027,.022),sun);
-   lane_color*=lit(vec3(1.),pos,sun)/mix(mix(vec3(.75,.81,.94)*vec3(1.02,.972,.965),vec3(.235,.365,.326),.39),vec3(1.02,.972,.965),sun);
+   lane_color=court_light(market_stones(pos,water),pos,sun);
   }else{
    vec3 earth=vec3(.61,.495,.325)*(.8+.39*basin_noise(pos*.62))+.13*(fleck-.5)+.68*soil_chips(pos*3.4,.05);
    lane_color=lit(earth*(.79+.21*smoothstep(-2.4,-.6,edge)),pos,sun);
@@ -349,6 +426,13 @@ void fragment(){
    }
    ALBEDO+=vec3(.53,.277,.063)*door_pool*guild_night();
   }
+ }
+ if(courtyard>.001){
+  // The visible guild forecourt is the market's grey aggregate over the base yard.
+  vec3 court=court_light(market_stones(pos,water),pos,sun)*sill_shade(pos);
+  float glint=smoothstep(.5,.94,dot(court,vec3(.27,.61,.12)));
+  court*=1.-.14*glint*solar_state.x*smoothstep(310.,329.,pos.x);
+  ALBEDO=mix(ALBEDO,time_light(court)+lamplight(pos),courtyard*(1.-town.a));
  }
  if(lawn.x<.45){
   // Dressed stone lip with recessed joints, low turf and contact shade.

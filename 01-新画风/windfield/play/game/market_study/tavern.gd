@@ -68,8 +68,6 @@ func tavern():
 		var z=RUN*j/17.
 		volume(-46,z,92,RUN/17.,0,h,false)
 		for edge in [-66,46]: volume(edge,z,20,RUN/17.,0,h+.84)
-	for j in 3:
-		volume(-171,j*14.,87,14.,0,.22*(j+1),false)
 	volume(-280,6,94,37,0,1.58)
 	for edge in [[-747,43,685,12],[-753,42,16,312],[-752,339,814,15],[46,250,16,104]]:
 		volume(edge[0],edge[1],edge[2],edge[3],deck_height,1.)
@@ -81,13 +79,16 @@ func tavern():
 
 func elevation(q:Vector2)->float:
 	var uv=local_floor(q)
+	if room and (room.inside or room.on_steps(room.local_point(world(q)))):
+		return room.height(room.local_point(world(q)))
 	if uv.x>=-753 and uv.x<=62 and uv.y<=354:
 		if uv.y>=RUN or (uv.x<=-56 and uv.y>=42): return deck_height
 		if absf(uv.x)<46 and uv.y>=0: return deck_height*uv.y/RUN
-		if uv.x>=-171 and uv.x<=-84 and uv.y>=0 and uv.y<42: return uv.y*.66/42.
 	return 0.
 
 func allowed(p:Vector2,old:float)->bool:
+	if room and old<deck_height-.32 and room.on_steps(room.local_point(p)):
+		return absf(room.height(room.local_point(p))-old)<.32
 	var q=plan(p)
 	var uv=local_floor(q)
 	var h=elevation(q)

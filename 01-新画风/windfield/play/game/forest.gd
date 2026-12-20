@@ -34,15 +34,19 @@ const ROOTS=[
 	# Inner fringe
 	[86,-122,10,.89],[68,-137,8,.92],[59,-96,4,.88],[117,-82,2,.88],
 	# Outer edge in the same planting coordinates. Keep west and east gates clear.
-	[43,-113,2,.92],[40,-126,5,.96],[48,-138,3,.87],[59,-146,9,.93],
+	[43,-113,2,.92],[47,-125,5,.96],[77,-140,3,.87],[59,-146,9,.93],
 	[70,-155,1,.89],[82,-153,6,.97],[97,-155,8,.94],[116,-153,3,.91],
-	[128,-144,7,.96],[136,-132,10,.9],[135,-119,4,.98],[145,-111,2,.88],
+	[128,-144,7,.96],[122,-129,10,.9],[135,-119,4,.98],[145,-111,2,.88],
 	[142,-92,9,.92],[146,-79,6,.95],[141,-66,5,.89],[131,-58,10,.93],
 	[118,-51,4,.89],[102,-55,1,.95],[97,-65,8,.88],
 	[80,-68,5,.98],[70,-61,3,.91],[54,-69,9,.94],[46,-80,6,.92],
-	[41,-95,1,.91]
+	[41,-95,1,.91],
+	# Stagger the northern edge below the ford and the fork.
+	[89,-135,6,.94],[105,-123,3,.91],
+	# Two crowns in the open centre, north of the walking trail.
+	[87,-106,7,.93],[99,-98,4,.96]
 ]
-const VIEW=Vector2(93,-117)
+const VIEW=Vector2(93,-140)
 # Retain the original planting plan as the fixed reference for both maps and the scene.
 static func root_at(spot:Array)->Vector2:
 	var offset:=(Vector2(spot[0],spot[1])-GLADE)*1.30
@@ -50,7 +54,7 @@ static func root_at(spot:Array)->Vector2:
 	if offset.y<0.: offset.y*=1.30
 	return GLADE+offset*1.50+Vector2.UP*38.
 
-const NORTH_LIMIT=-192.
+const NORTH_LIMIT=-240.
 static func active_roots()->Array:
 	return ROOTS.filter(func(spot): return root_at(spot).y>=NORTH_LIMIT)
 
@@ -136,7 +140,7 @@ func animate(player:Vector3,time:float,gust:float):
 		mat.set_shader_parameter("breeze",gust)
 
 func slide(p:Vector2)->Vector2:
-	if not Rect2(-12,-195,215,167).has_point(p): return p
+	if not Rect2(-12,NORTH_LIMIT-3.,215,-25.-NORTH_LIMIT).has_point(p): return p
 	for tree in trunks:
 		var delta:=p-Vector2(tree.x,tree.y)
 		if delta.length_squared()<tree.z*tree.z:

@@ -18,9 +18,9 @@ void vertex(){
  world.y+=.18*abs(flutter);
  VERTEX=(inverse(MODEL_MATRIX)*vec4(world,1.)).xyz;
  vec2 drift=textureLod(clouds,p*.25,0.).rg-.5;
- float cover=textureLod(shade_map,(p+drift*.63+vec2(96.,192.))/vec2(480.,288.),0.).r;
+ float cover=grove_cover(p+drift*.63);
  daylight=mix(vec3(.77,.84,.94),vec3(1.025,.995,.95),light_at(p));
- daylight*=mix(vec3(1.),vec3(.93,.94,.95),cover*smoothstep(-197.,-192.,p.y));
+ daylight*=mix(vec3(1.),vec3(.93,.94,.95),cover);
 }
 uniform bool portrait;
 uniform bool textured;

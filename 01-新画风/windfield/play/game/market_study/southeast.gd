@@ -47,7 +47,6 @@ func armory():
 		for j in 12:
 			var angle=TAU*j/12.
 			part(ring[0]+cos(angle)*ring[2],ring[1]+sin(angle)*ring[2],.96,.86,.78,ring[3])
-	stair(0.,4.4,0.,-1.65,.8,4)
 	for x in [-2.45,2.55]: part(x,-1.15,.82,1.99,1.32)
 
 func pharmacy():
@@ -56,7 +55,6 @@ func pharmacy():
 	part(5.9,-3.16,6.51,6.51,5.72,0.,true)
 	part(-4.1,-1.15,2.68,1.67,1.45)
 	part(1.08,-6.06,9.4,5.,1.43,10.9)
-	stair(0.,4.55,0.,-1.84,.92,4)
 
 func storehouse():
 	yard=Vector4(-.46,-5.9,9.12,6.55)
@@ -70,10 +68,12 @@ func storehouse():
 	part(-6.43,-2.05,4.62,3.0,1.04,0.,false,false)
 	part(-8.3,-3.9,1.98,1.96,1.7,3.87)
 	stair(-6.15,2.6,1.65,-.55,1.04,6)
-	stair(0.,4.,0.,-1.72,.85,3)
 
 func elevation(q:Vector2)->float:
 	var local=(q-origin)*Vector2(unit,unit/S)
+	if room:
+		var at=room.local_point(anchor+local.rotated(-TURN))
+		if room.inside or room.on_steps(at): return room.height(at)
 	if kind==3:
 		var px=origin+local.rotated(-TURN)*Vector2(1.,S)/unit
 		var ramp=px-Vector2(560,1170)
@@ -88,6 +88,8 @@ func elevation(q:Vector2)->float:
 	return 0.
 
 func allowed(p:Vector2,old:float)->bool:
+	if room and room.on_steps(room.local_point(p)):
+		return absf(room.height(room.local_point(p))-old)<.32
 	if outline.contains(p-anchor): return false
 	return absf(elevation(plan(p))-old)<.32
 

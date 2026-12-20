@@ -10,4 +10,4 @@ if not exist "game\.godot\imported" (
   "%engine%" --headless --path game --import
   if errorlevel 1 exit /b 1
 )
-start "" "%engine%" --path game -- --market-street
+start "" "%engine%" --path game -- --east-homes

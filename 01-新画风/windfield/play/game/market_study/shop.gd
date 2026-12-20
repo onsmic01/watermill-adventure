@@ -21,6 +21,7 @@ var outline:=preload("res://market_study/footprint.gd").new()
 var blocks:Array[Dictionary]=[]
 var textures:Dictionary={}
 var shell:Node3D
+var room
 var ramps:Array[Vector4]=[]
 var rises:Array[float]=[]
 var deck_height:float
@@ -276,11 +277,19 @@ func behind_front(p:Vector2)->bool:
 
 func track(hero,p:Vector2,t:float,wind:float,dt:=.016):
 	var h=elevation(plan(p))
-	hero.position.y+=h
+	var entering=false
+	if room:
+		var at=room.local_point(p)
+		entering=room.inside or room.on_steps(at)
+		if entering:
+			h=room.height(at)
+			hero.position.y=position.y+h
+		room.animate(hero,p,dt)
+	if not entering: hero.position.y+=h
 	var q=origin+(p-anchor)*Vector2(1.,S)/unit
 	q.y-=(hero.position.y-position.y)*C/unit
 	var pixel=q-Vector2(art_region.position)-Vector2(0.,1.47*C/unit)
-	var blocked=hero.visible and h<=0. and behind_front(p) and cover.intersects(pixel,Vector2.ONE*unit)
+	var blocked=hero.visible and not entering and h<=0. and behind_front(p) and cover.intersects(pixel,Vector2.ONE*unit)
 	cover.update(ink,blocked,dt)
 	ink.set_shader_parameter("actor",Vector3(q.x,q.y,float(hero.visible)))
 	ink.set_shader_parameter("floor_height",h)
