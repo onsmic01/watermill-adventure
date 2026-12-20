@@ -289,7 +289,7 @@ func track(hero,p:Vector2,t:float,wind:float,dt:=.016):
 	if not entering: hero.position.y+=h
 	var q=origin+(p-anchor)*Vector2(1.,S)/unit
 	q.y-=(hero.position.y-position.y)*C/unit
-	var pixel=q-Vector2(art_region.position)-Vector2(0.,1.47*C/unit)
+	var pixel=q-Vector2(art_region.position)-Vector2(0.,1.47*hero.SIZE_FACTOR*C/unit)
 	var blocked=hero.visible and not entering and h<=0. and behind_front(p) and cover.intersects(pixel,Vector2.ONE*unit)
 	cover.update(ink,blocked,dt)
 	ink.set_shader_parameter("actor",Vector3(q.x,q.y,float(hero.visible)))

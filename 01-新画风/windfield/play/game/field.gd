@@ -53,6 +53,84 @@ var studio
 var cursor_position:=Vector2.INF
 const STUDIO_PATH="res://studio.gd"
 var has_studio:=ResourceLoader.exists(STUDIO_PATH)
+var lab
+var soft_edges:=preload("res://soft_edges.gd").new()
+const RUN_RATE:=1.10
+const RUN_SPEED:=7.3*RUN_RATE*preload("res://figure.gd").SIZE_FACTOR
+const WALK_RATE:=.8
+const WALK_SPEED:=4.65*WALK_RATE*preload("res://figure.gd").SIZE_FACTOR
+var stopping_balance:=false
+var run_tap_pending:=false
+var run_tap_time:=-1.
+var run_tap_weight:=0.
+
+func update_run_tap(dt:float, stationary:bool):
+	# Consume the press even when released between two rendered frames.
+	if run_tap_pending and stationary and run_tap_time<0. and hero.player.current_animation=="Idle":
+		stopping_balance=false
+		hero.footing.tap_mirror=false
+		run_tap_time=0.
+		run_tap_weight=1.
+	run_tap_pending=false
+	if run_tap_time>=0.:
+		run_tap_time+=dt
+		if not stationary or run_tap_weight<1.:
+			run_tap_weight=move_toward(run_tap_weight,0.,dt/.12)
+		if run_tap_time>=(.96 if stopping_balance else 1.20) or run_tap_weight<=0.:
+			cancel_run_tap()
+	hero.footing.run_stop=stopping_balance
+	hero.footing.tap_time=run_tap_time
+	hero.footing.tap_weight=run_tap_weight*smoothstep(.12,.222,run_tap_time) if stopping_balance else run_tap_weight
+
+func cancel_run_tap():
+	stopping_balance=false
+	run_tap_pending=false
+	run_tap_time=-1.
+	run_tap_weight=0.
+	hero.footing.tap_weight=0.
+
+
+func finish_stride(dt:float)->bool:
+	var player=hero.player
+	var id:String=player.current_animation
+	if id in hero.RUN_IDS:
+		cancel_run_tap()
+		# Choose the leading ankle, including during walk-to-run blends.
+		var left:=hero.rig.get_bone_global_pose(hero.shoes[0]).origin
+		var right:=hero.rig.get_bone_global_pose(hero.shoes[2]).origin
+		id="RunStopL" if left.z>=right.z else "RunStopR"
+		player.speed_scale=1.
+		player.play(id,.105)
+	elif id not in ["RunStopL","RunStopR"] or not player.is_playing():
+		return false
+	var before:float=player.current_animation_position
+	var after:float=minf(before+dt,player.current_animation_length)
+	var advance:float=hero.stop_distance(after)-hero.stop_distance(before)
+	if advance>0.:
+		p=travel(p,facing,advance/RUN_SPEED,true)
+	hero.position=Land.point(p)
+	hero.footing.restore()
+	player.advance(after-before)
+	for hand in 2:
+		hero.hands.set_blend_shape_value(hand,hero.RUN_GRIP*(1.-smoothstep(.03,.37,after)))
+	hero.footing.fit(dt,id)
+	# Once forward travel ends, blend the planted stride into the same
+	# balance motion as a stationary Shift press. Lift the trailing foot.
+	if after>=10./60.-.0001:
+		stopping_balance=true
+		hero.footing.tap_mirror=id=="RunStopL"
+		run_tap_time=.12
+		run_tap_weight=1.
+		player.play("Idle",.145)
+		player.advance(0.)
+	return true
+
+func movement_input()->Vector2:
+	var move:=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
+	if move==Vector2.ZERO:
+		move=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).normalized()
+	return move
+
 func _ready():
 	testing="--review" in OS.get_cmdline_user_args()
 	movie="--film" in OS.get_cmdline_user_args()
@@ -86,7 +164,9 @@ func _ready():
 	add_child(camera)
 	camera.current=true
 	hero.shade_map=land.mats[0].get_shader_parameter("shade_map")
+	hero.relief=land.mats[0].get_shader_parameter("relief")
 	add_child(hero)
+	add_child(soft_edges)
 	for i in 2:
 		land.mats[i].set_shader_parameter("actor_scale",hero.CHARACTER_SCALE)
 
@@ -162,8 +242,8 @@ func _ready():
 		get_window().title="风吹原 · 冒险小镇 · 西北商街"
 		admin_apply(0,660,1)
 		relocate(Vector2(234.5,-154.5))
-		zoom=38.
-		facing=Vector2.UP
+		zoom=16.
+		facing=Vector2.DOWN
 		move_camera(0.)
 		message.text="沿台阶走进店铺　　P 广场全景"
 		message_time=5.
@@ -239,6 +319,16 @@ func _ready():
 		message.text="O 古橡林全景     M 地图     Tab 切换角色"
 
 		message_time=6.
+	if OS.get_cmdline_user_args().is_empty() or "--market-street" in OS.get_cmdline_user_args() or "--heroes" in OS.get_cmdline_user_args():
+		lab=preload("res://lab.gd").new()
+		ui.add_child(lab)
+		lab.bind(self)
+		get_window().title="风吹原 · 写实商街 · 罗文与露娜"
+		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+		message.offset_top=-164
+		message.offset_bottom=-128
+		message.text="Tab 换人　Shift 跑　Ctrl 翻滚　走进店门自动透视　F2 实验室"
+		message_time=7.
 	if "--weather-preview" in OS.get_cmdline_user_args(): weather_preview()
 	if "--weather-check" in OS.get_cmdline_user_args(): check_weather()
 	if "--admin-check" in OS.get_cmdline_user_args(): check_admin()
@@ -262,7 +352,6 @@ func visit_shop(i:int):
 	relocate(market.arrival)
 	town_view=false
 	map_open=false
-	zoom=39.
 	facing=Vector2.UP
 	hero.pose(p,facing,0.,false,0.)
 	market.track(hero,p,clock,land.gust)
@@ -281,16 +370,9 @@ func relocate(point:Vector2):
 	land.previous_feet=p
 	cycle.span=Vector2.ZERO
 	follow=p
-	zoom=17.
 
 func map_travel(screen:Vector2):
-	var goal:=overview.destination(screen)
-	if teleport(goal):
-		for site in overview.art.ruins:
-			if goal==site[2]:
-				zoom=22.
-				camera.size=zoom
-				break
+	teleport(overview.destination(screen))
 
 func surface_hit(screen:Vector2)->Vector2:
 	var ray:=camera.project_ray_normal(screen)
@@ -365,6 +447,15 @@ func start_studio(autoload_slot:=false):
 		studio.toggle()
 
 func _input(e):
+	if lab and not admin.visible and not map_open and not (studio and studio.visible):
+		if e is InputEventKey and e.pressed and not e.echo:
+			if e.keycode==KEY_F4 and not e.alt_pressed and not lab.face_editor.visible:
+				soft_edges.cycle()
+				return
+			if e.keycode==KEY_SHIFT and hero.visible and not lab.visible and lab.quick<0:run_tap_pending=true
+			if e.keycode in [KEY_F2,KEY_TAB,KEY_M]:cancel_run_tap()
+		if lab.control(e):return
+		if lab.visible and not (e is InputEventKey and e.keycode in [KEY_ESCAPE,KEY_F11]):return
 	if e is InputEventMouse: cursor_position=e.position
 	if not cursor_position.is_finite(): cursor_position=get_viewport().get_mouse_position()
 	if has_studio and e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F9 and not map_open:
@@ -404,7 +495,8 @@ func _input(e):
 				else: get_tree().quit()
 
 			KEY_TAB:
-				hero.switch_character()
+				if lab:lab.swap()
+				else:hero.switch_character()
 			KEY_M:
 				map_open=not map_open
 				if map_open: foley.unfold()
@@ -490,7 +582,7 @@ func move_camera(dt:float):
 	# A teleport can request a camera update before the next pose.
 	if not Vector2(feet.x,feet.z).is_equal_approx(p):
 		feet=Land.point(p)
-	var focus:=feet+Vector3.UP*1.47
+	var focus:=feet+Vector3.UP*1.47*hero.SIZE_FACTOR
 	camera.position=focus+camera.basis.z*camera_distance(focus.y,110.)
 
 func camera_distance(focus_y:float,base:float)->float:
@@ -515,7 +607,7 @@ func travel(origin:Vector2,move:Vector2,dt:float,run:bool)->Vector2:
 				move=move.rotated(PI/4.)
 	move=street.guide(origin,move)
 	var wading:=smoothstep(.025,.55,land.depth_at(origin))
-	var stride:=move*dt*(7.3 if run else 4.65)*(1.-.48*wading)
+	var stride:=move*dt*(RUN_SPEED if run else WALK_SPEED)*(1.-.48*wading)
 	# Maintain travel speed along the surface, including steep grassy banks.
 	var rise:=Land.y_at(origin+stride)-Land.y_at(origin)
 	if stride.length_squared()>0.:
@@ -526,6 +618,11 @@ func travel(origin:Vector2,move:Vector2,dt:float,run:bool)->Vector2:
 		var normal:=Vector2(Land.y_at(origin+right)-Land.y_at(origin-right),Land.y_at(origin+down)-Land.y_at(origin-down)).normalized()
 		stride=stride.slide(normal)
 		if cliff_face(origin+stride): return origin
+	return resolve_motion(origin,origin+stride)
+
+func resolve_motion(origin:Vector2,goal:Vector2)->Vector2:
+	var stride:=goal-origin
+	if street.homes.room.household>=0:return street.homes.room.walk(origin,stride)
 	if origin.x>308. and origin.x<422. and origin.y< -65. and origin.y> -157.:
 		var room=street.homes.room
 		var door=room.crossing(origin,stride)
@@ -543,9 +640,7 @@ func _process(delta:float):
 	message_time=maxf(message_time-delta,0.)
 	message.visible=message_time>0 and not map_open and hero.visible
 	message.modulate.a=minf(1.,message_time*2.)
-	var move:=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
-	if move==Vector2.ZERO:
-		move=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).normalized()
+	var move:=movement_input()
 	var run:=Input.is_key_pressed(KEY_SHIFT)
 	if not map_open and move!=Vector2.ZERO:
 		landscape_view=false
@@ -624,11 +719,25 @@ func _process(delta:float):
 
 	land.gust=move_toward(land.gust,float(wind_on)*minf(1.55,weather.wind_speed),dt*3.)
 	clock+=dt*land.gust*maxf(1.,weather.wind_speed/1.55)
-	var previous:=p
-	p=travel(p,move,dt,run)
-	if move!=Vector2.ZERO: facing=previous.direction_to(p) if previous!=p else move
-	hero.pose(p,facing,previous.distance_to(p),run,0. if check_grass or survey else dt)
-	hero.position.y+=maxf(0.,land.depth_at(p)-.68)
+	if lab and not map_open:lab.combat.step(dt)
+	if lab and lab.visible:
+		lab.tick(dt)
+		hero.apply_weather(clock,land.gust,land.mats)
+		land.update(p,dt,clock,hero.phase,hero.rotation.y)
+		return
+	if lab and lab.quick>=0:
+		cancel_run_tap()
+		lab.perform(dt,move,run)
+	else:
+		var stopped:=move==Vector2.ZERO and not map_open and hero.visible and finish_stride(dt)
+		if not stopped:
+			update_run_tap(dt,move==Vector2.ZERO)
+			var previous:=p
+			p=travel(p,move,dt,run)
+			if move!=Vector2.ZERO: facing=previous.direction_to(p) if previous!=p else move
+			hero.pose(p,facing,previous.distance_to(p),run,0. if check_grass or survey else dt)
+		if lab:lab.carry(dt)
+	hero.position.y=Land.y_at(p)+maxf(0.,land.depth_at(p)-.68)
 	if hall:
 		hall.ink.set_shader_parameter("clock",clock)
 		hall.ink.set_shader_parameter("wind_force",land.gust)

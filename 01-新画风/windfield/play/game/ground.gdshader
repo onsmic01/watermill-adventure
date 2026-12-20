@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode ambient_light_disabled,specular_disabled,cull_disabled;
 #include "res://light.gdshaderinc"
+#include "res://brush/heat.gdshaderinc"
 #include "res://plots.gdshaderinc"
 #include "res://bed.gdshaderinc"
 uniform sampler2D gravel:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
@@ -452,5 +453,6 @@ void fragment(){
   vec3 earth=vec3(.57,.418,.274)*(.74+.45*basin_noise(pos*.57))+.13*(fleck-.5)+.62*soil_chips(pos*3.4,.05);
   ALBEDO=mix(ALBEDO,time_light(lit(earth,pos,sun)),yard);
  }
+ ALBEDO=ALBEDO*mix(vec3(1.),vec3(.25,.19,.16),charring(pos))+firelight(pos);
  EMISSION=ALBEDO*indirect();
 }

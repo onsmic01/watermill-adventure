@@ -156,11 +156,11 @@ func update_actor(hero,p:Vector2,dt:float):
 	var near_door:=absf(q.x)<1.16 and q.y>3.4 and q.y<5.83
 	opening=move_toward(opening,float(near_door),dt*4.)
 	ink.set_shader_parameter("opening",opening)
-	ink.set_shader_parameter("visitor",hero.position+Vector3.UP*1.47)
+	ink.set_shader_parameter("visitor",hero.position+Vector3.UP*1.47*hero.SIZE_FACTOR)
 	var behind=not inside and q.y<3. and q.y> -26.
 	ink.set_shader_parameter("behind",float(behind))
 	var metres_per_pixel=Vector2(.77,.715)*26.*M/1144.
-	var diff=hero.position+Vector3.UP*1.47-position
+	var diff=hero.position+Vector3.UP*1.47*hero.SIZE_FACTOR-position
 	var px=Vector2(565.,1055.)+Vector2(49.,-269.)/Vector2(.77,.715)
 	px+=Vector2(diff.x,(5.*M-diff.y)*.743145+diff.z*.669131)/metres_per_pixel
 	cover.update(ink,hero.visible and behind and cover.intersects(px,metres_per_pixel),dt)
