@@ -1,10 +1,12 @@
 shader_type spatial;
 render_mode ambient_light_disabled,specular_disabled,cull_disabled;
 #include "res://light.gdshaderinc"
+#include "res://brush/heat.gdshaderinc"
 #include "res://plots.gdshaderinc"
 #include "res://bed.gdshaderinc"
 #include "res://guild_yard.gdshaderinc"
 uniform float wind;
+uniform bool lab_cast=false;
 uniform vec2 herbs[7];
 uniform vec2 waystone_root;
 
@@ -13,7 +15,8 @@ varying vec3 tint;
 varying vec3 warmth;
 void vertex(){
  vec2 p=VERTEX.xz+MODEL_MATRIX[3].xz;
- warmth=lamplight(p);
+ warmth=lamplight(p)+firelight(p);
+ float charred=charring(p);
  vec4 m=meadow_at(p);
  vec3 urban=textureLod(town_mask,town_uv(p),0.).rgb;
  if(street_open) urban*=old_east_end(p);
@@ -137,12 +140,17 @@ void vertex(){
   h*=grow;
  }
  if(mill_site.x>0. && distance(p,mill_site)<51.) h*=smoothstep(-.63,.81,mill_edge(p));
+ // Clear only the foreground for level views in the skill lab.
+ if(lab_cast && p.y>6. && abs(p.x)<9.){
+  h*=smoothstep(.025,.16,abs(INV_VIEW_MATRIX[2].y));
+ }
  float tilt=(.06+.68*COLOR.g+.23*patch)*(1.-.55*tall);
  wave*=1.-.21*tall;
  VERTEX.x+=UV.x*(h>.01?1.:0.)+h*t*(tilt);
  VERTEX.z-=h*t*.16;
  VERTEX.xz+=wind_turn(vec2(.48*t,-.12))*h*t*wave;
  VERTEX.xz+=away*bend*h*t*2.25;
+ h*=1.-.78*charred;
  VERTEX.y=base-.026+h*t*(1.-.17*wave*t-.64*bend);
  vec3 col=lit(m.rgb,p,sun)*mix(vec3(1.),vec3(.68,.76,.76)+vec3(.37,.24,.17)*t,tall);
  float contrast=mix(.27,.94,sun);
@@ -165,6 +173,7 @@ void vertex(){
    tint=(heart?vec3(.96,.71,.24):ivory)*(.81+.19*sun)*mix(vec3(1.),hillside(ground.gb),.3);
   }
  }
+ tint*=mix(vec3(1.),vec3(.22,.145,.095),charred);
 }
 void fragment(){ALBEDO=time_light(tint)+warmth; EMISSION=ALBEDO*indirect();
 }

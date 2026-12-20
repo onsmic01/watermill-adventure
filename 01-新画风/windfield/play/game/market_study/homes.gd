@@ -145,7 +145,7 @@ func track(hero,dt):
 	var focus=room.position+Vector3.UP*room.RISE*room.shown_floor
 	for entry in fronts:
 		var panel=entry[0]
-		var delta=hero.position+Vector3.UP*1.47-panel.position
+		var delta=hero.position+Vector3.UP*1.47*hero.SIZE_FACTOR-panel.position
 		var size=Vector2(entry[3],entry[4])
 		var local=Vector2(delta.x*(-1. if entry[5] else 1.),-delta.y*C+delta.z*S)+size*.5
 		var units=size/Vector2(panel.material_override.get_shader_parameter("painting").get_size())

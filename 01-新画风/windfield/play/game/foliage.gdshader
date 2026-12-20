@@ -6,6 +6,7 @@ uniform sampler2D windmap:filter_linear,repeat_enable;
 uniform float clock;
 uniform float breeze;
 uniform vec3 player;
+uniform bool lab_cast=false;
 uniform bool is_tree=false;
 varying float foliage_mask;
 varying vec3 paint;
@@ -26,6 +27,7 @@ void vertex(){
  vec2 extent=is_tree?vec2(2.1,3.8):vec2(1.05,.85);
  center.y+=extent.y*s;
  object_fade=whole_fade(center,extent*s,root.z-player.z);
+ if(lab_cast && center.z>1.6 && abs(INV_VIEW_MATRIX[2].y)<.18)object_fade=1.;
  float sun=textureLod(windmap,pos.xz*.017+vec2(.01,.025)-cloud_drift()*.006,0.).r;
  paint=pow(max(COLOR.rgb,vec3(0.)),vec3(.45455))*mix(vec3(.69,.78,.84),vec3(.98,1.,.98),mix(.48,smoothstep(.23,.82,sun),1.-climate.x));
 }

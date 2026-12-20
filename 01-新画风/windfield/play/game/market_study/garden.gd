@@ -158,7 +158,7 @@ func track(hero,p,clock,wind):
 			hero.position.y+=.82*smoothstep(-1.85,-.91,q.y)*(1.-smoothstep(-.24,1.48,q.y))
 	for entry in inks:
 		var ink:ShaderMaterial=entry[0]
-		ink.set_shader_parameter("player",hero.position+Vector3.UP*1.47)
+		ink.set_shader_parameter("player",hero.position+Vector3.UP*1.47*hero.SIZE_FACTOR)
 		if entry[1]:
 			ink.set_shader_parameter("clock",clock)
 			ink.set_shader_parameter("breeze",wind)
