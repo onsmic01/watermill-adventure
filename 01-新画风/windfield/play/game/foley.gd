@@ -10,13 +10,14 @@ var page:=AudioStreamPlayer.new()
 var water:=AudioStreamPlayer.new()
 var feet:Array[AudioStreamPlayer]=[]
 var rng:=RandomNumberGenerator.new()
+var street
 var voice:=0
 var take:=0
 var level:=0.
 const BANKS=[GRASS,WOOD,STONE,SPLASHES]
 const GAINS=[-24.,-27.,-23.,-16.]
 const LINK=[Vector2(158,-13),Vector2(172,-21),Vector2(181,-38),Vector2(181,-55),
-	Vector2(172,-79),Vector2(176,-96),Vector2(190,-113),Vector2(209,-118)]
+	Vector2(172,-79),Vector2(176,-96),Vector2(190,-113),Vector2(203,-131),Vector2(210,-132)]
 var town:=preload("res://coverage.png").get_image()
 var paths:=preload("res://paving.png").get_image()
 var edges:=preload("res://wind.png").get_image()
@@ -52,15 +53,27 @@ static func trail_z(x:float)->float:
 		-3.5*smoothstep(141.,157.,x)+5.*smoothstep(157.,176.,x)
 
 func surface_at(p:Vector2)->Surface:
-	var local:=p-Land.TOWN
+	if p.y< -105. and Land.Roads.paved(p): return Surface.STONE
+	const Guild=preload("res://guild.gd")
+	var q:=Guild.metres(p)
+	if (absf(q.x)<9. and q.y>=-7. and q.y<3.) or (absf(q.x)<2.32 and q.y>=3. and q.y<4.72): return Surface.WOOD
+	if absf(q.x)<1.97 and q.y>=4.72 and q.y<=6.46: return Surface.STONE
+	if p.y< -217.: return Surface.GRASS
+	var local:=(p-Land.TOWN).rotated(-Guild.ANGLE)
+	if local.x< -35.8 and local.y<0.: local.y=-local.y
+	if local.y< -36. and local.y>=-62. and absf(local.x)<9.:
+		var north:=-local.y
+		local.x+=1.55*smoothstep(36.,40.,north)
+		local.y=-36.-absf(fposmod(north-36.+6.,12.)-6.)
 	var a:=local.abs()
 	# TownGround03/pave.cjs: inset decks, stone edging and the central octagon.
 	if a.x<60. and a.y<48. and pixel(town,local/Vector2(120,96)+Vector2(.5,.5)).b>.5:
 		var deck:=minf(a.x,a.y)>6.71 and maxf(a.x,a.y)<31.29 and a.x+a.y<44.-.71*sqrt(2.)
 		var centre:=maxf(a.x,a.y)<=15.65 and a.x+a.y<=22.9
-		if (deck and not centre) or Rect2(-47.68,-7.86,10.99,6.78).has_point(local):
+		if deck and not centre:
 			return Surface.WOOD
 		return Surface.STONE
+	if street and street.paved(p): return Surface.STONE
 	for i in Land.Plots.SITES.size():
 		if Land.Plots.enabled & (1<<i):
 			var site:Vector4=Land.Plots.SITES[i]

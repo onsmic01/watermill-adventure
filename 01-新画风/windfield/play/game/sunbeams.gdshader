@@ -1,30 +1,30 @@
-shader_type canvas_item;
-render_mode unshaded;
-uniform sampler2D scene : hint_screen_texture, repeat_disable, filter_linear;
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
+#include "res://map_source.gdshaderinc"
+#include "res://plots.gdshaderinc"
 uniform float strength;
 uniform float slant;
 uniform float seconds;
+varying vec4 seed;
 
-float band(float x, float width) {
-	return exp(-x*x/(width*width));
+void vertex(){
+ seed=INSTANCE_CUSTOM;
+ vec2 p=MODEL_MATRIX[3].xz;
+ float base=grade(p,textureLod(relief,terrain_uv(p),0.).r).x;
+ float h=(1.-UV.y)*(23.+17.*seed.y);
+ // Local origin stays at the same patch of ground at every camera scale.
+ VERTEX=vec3((UV.x-.5)*(13.+9.*seed.x)+h*slant,base+h,-h*.26);
 }
-
+float band(float x,float width){
+ return exp(-x*x/(width*width));
+}
 void fragment(){
-	vec2 uv=SCREEN_UV;
-	vec3 base=textureLod(scene,uv,0.).rgb;
-	// Project a fan of shafts from above the upper left corner.
-	float aspect=SCREEN_PIXEL_SIZE.y/SCREEN_PIXEL_SIZE.x;
-	float x=(uv.x*aspect-uv.y*slant)/(1.+.36*uv.y);
-	float t=seconds*.16;
-	x+=.034*sin(t)+.012*sin(t*1.9+3.*x);
-	float light=.65*band(x-.09,.10)+.56*band(x-.24,.033)
-		+.25*band(x-.31,.016)+.42*band(x-.57,.084)
-		+.35*band(x-.68,.026)+.19*band(x-1.08,.13);
-	light+=.42*band(x-.195,.012)+.18*band(x-.52,.009);
-	float veil=light*(.88+.12*sin(27.*x+t))*(1.-smoothstep(.08,1.15,uv.y));
-	float luma=dot(base,vec3(.27,.61,.12));
-	vec3 color=mix(vec3(luma),base,1.11);
-	color+=color*(1.-color)*vec3(.27,.21,.095);
-	color+=(1.-color)*vec3(1.,.90,.61)*(.53*veil+.045*band(length(uv),.58));
-	COLOR=vec4(mix(base,color,strength),1.);
+ float h=1.-UV.y;
+ float x=(UV.x-.5)*(seed.z>.5?-1.:1.)*(.85+.35*h);
+ float shafts=.62*band(x+.09,.125)+.52*band(x-.108,.032)
+   +.24*band(x-.175,.014)+.24*band(x+.26,.026)+.19*band(x-.25,.068);
+ float envelope=smoothstep(0.,.085,h)*(1.-smoothstep(.44,1.,h));
+ float shimmer=.94+.06*sin(seed.z*TAU+seconds*.35+44.*x);
+ ALBEDO=vec3(1.,.871,.53);
+ ALPHA=shafts*envelope*strength*(.12+.34*seed.w)*shimmer;
 }

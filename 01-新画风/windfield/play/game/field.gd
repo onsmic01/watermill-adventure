@@ -10,6 +10,13 @@ var p:=START
 var facing:=Vector2(.46,.89)
 var follow:=START
 var zoom:=17.
+const Guild=preload("res://guild.gd")
+var hall:Guild
+const Mill=preload("res://wind_hall.gd")
+var mill:Mill
+var market
+var street:=preload("res://market_study/street.gd").new()
+var shop_room:=preload("res://market_study/room.gd").new()
 var cycle:=preload("res://cycle.gd").new()
 var clock:=0.
 var step:=0
@@ -35,12 +42,17 @@ var map_open:=false:
 	set(value):
 		map_open=value
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if value or admin.visible else Input.MOUSE_MODE_HIDDEN
-const WALK_MIN=Vector2(-70,-178)
+const WALK_MIN=Vector2(-70,Land.River.NORTH)
 const WALK_MAX=Vector2(Land.EAST,Land.LIMIT.y)
 var forest_view:=false
+var landscape_view:=false
 var town_view:=false
 var message:=Label.new()
 var message_time:=0.
+var studio
+var cursor_position:=Vector2.INF
+const STUDIO_PATH="res://studio.gd"
+var has_studio:=ResourceLoader.exists(STUDIO_PATH)
 func _ready():
 	testing="--review" in OS.get_cmdline_user_args()
 	movie="--film" in OS.get_cmdline_user_args()
@@ -62,8 +74,8 @@ func _ready():
 		report=OS.get_environment("FIELD_REVIEW")
 	if not (testing or survey or check_grass or ford_film or east_shots):
 		Plots.restore()
-		p=Land.TOWN+Vector2(-6,3)
-		town_view=true
+		p=Land.TOWN
+		town_view=false
 		follow=p
 		facing=Vector2(.18,.98)
 	Plots.sync(land.mats)
@@ -84,9 +96,17 @@ func _ready():
 	cycle.bind(land,compass)
 	add_child(weather)
 	weather.bind(land)
-	weather.bind_sunlight(ui)
+	weather.bind_sunlight(land)
 	ui.add_child(stats)
 	ui.add_child(overview)
+	hall=Guild.new()
+	add_child(hall)
+	hall.install(land)
+	overview.art.guild_art=hall.ink.get_shader_parameter("exterior")
+	add_child(street)
+	add_child(shop_room)
+	street.install(land,overview.art)
+	foley.street=street
 	overview.bind(land)
 	ui.add_child(compass)
 	compass.bind(overview)
@@ -94,7 +114,7 @@ func _ready():
 	admin.enabled="--admin" in OS.get_cmdline_user_args()
 	ui.add_child(admin)
 	admin.applied.connect(admin_apply)
-	message.add_theme_font_override("font",overview.face)
+	if has_studio: admin.add_studio_entry(start_studio)
 	message.add_theme_font_size_override("font_size",16)
 	message.add_theme_stylebox_override("normal",overview.style)
 	message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -106,6 +126,7 @@ func _ready():
 	message.offset_bottom=-22
 	if not (testing or survey or check_grass or ford_film):
 		message.text="P 广场全景     M 地图     F8 管理模式"
+		if has_studio: message.text+="     F9 建筑编辑"
 		message_time=6.
 	stats.position=Vector2(22,50)
 	stats.add_theme_constant_override("outline_size",5)
@@ -113,7 +134,86 @@ func _ready():
 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 	move_camera(1.)
 
-	if "--east-stone" in OS.get_cmdline_user_args():
+	if has_studio and ("--studio" in OS.get_cmdline_user_args() or "--art-play" in OS.get_cmdline_user_args()):
+		start_studio(true)
+	if "--ruins" in OS.get_cmdline_user_args() or "--north-road" in OS.get_cmdline_user_args():
+		admin_apply(10,780,1)
+		zoom=22.
+		camera.size=zoom
+		message.text="北区石路    N 周边全景    M 地图"
+		message_time=4.
+	elif has_studio and "--water-studio" in OS.get_cmdline_user_args():
+		admin_apply(8,780,1)
+		relocate(Vector2(271,-370))
+		start_studio()
+		studio.span=40.
+		studio.view(0.)
+		studio.change_tab(studio.WATER)
+	elif "--market-street" in OS.get_cmdline_user_args():
+		get_window().title="风吹原 · 冒险小镇 · 西北商街"
+		admin_apply(0,660,1)
+		relocate(Vector2(234.5,-154.5))
+		zoom=38.
+		facing=Vector2.UP
+		move_camera(0.)
+		message.text="走到店门前按 E 进入　　P 广场全景"
+		message_time=5.
+	elif Mill.enabled():
+		get_window().title="风吹原 · 风车大厅样楼"
+		admin_apply(0,630,1)
+		mill=Mill.new()
+		add_child(mill)
+		mill.build(land)
+		relocate(Mill.site_point(Vector2(0,15.7)))
+		town_view=false
+		zoom=48.
+		move_camera(1.)
+		message_time=0.
+	elif Guild.active():
+		get_window().title="风吹原 · 冒险者公会"
+		admin_apply(0,630,1)
+		relocate(Guild.world(Vector2(0,8.1)))
+		zoom=31.
+		camera.size=zoom
+		move_camera(1.)
+		message_time=0.
+	elif "--brush-trial" in OS.get_cmdline_user_args():
+		get_window().title="风吹原 · 东部草甸 · 原风格"
+		admin_apply(0,630,1)
+		relocate(Vector2(706,-48))
+		zoom=20.
+		camera.size=zoom
+		move_camera(1.)
+		message_time=0.
+	elif "--rock-study" in OS.get_cmdline_user_args():
+		get_window().title="风吹原 · 东境岩地试作"
+		admin_apply(0,620,1)
+		relocate(Land.Study.CENTER)
+		zoom=22.
+		camera.size=zoom
+		move_camera(1.)
+		message_time=0.
+	elif "--east-cliffs" in OS.get_cmdline_user_args():
+		get_window().title="风吹原 · 望风崖与长风原"
+		admin_apply(11,635,1)
+		facing=Vector2(.86,.51)
+		landscape_view=true
+		move_camera(1.)
+		message.text="望风崖    移动或 N 返回近景    M 地图"
+		message_time=5.
+	elif "--island" in OS.get_cmdline_user_args():
+		admin_apply(9,830,1)
+		zoom=22.
+		camera.size=zoom
+		message.text="N 周边全景    M 地图    F8 切换地点"
+		if has_studio: message.text+=""
+		message_time=5.
+	elif "--north-valley" in OS.get_cmdline_user_args():
+		admin_apply(7,780,1)
+		zoom=22.
+		camera.size=zoom
+		message_time=0.
+	elif "--east-stone" in OS.get_cmdline_user_args():
 		get_window().title="风吹原 · 地图缩放与石碑透视"
 		admin_apply(3,720,1)
 		message_time=0.
@@ -123,6 +223,7 @@ func _ready():
 		zoom=22.
 		camera.size=zoom
 		message.text="O 古橡林全景     M 地图     Tab 切换角色"
+		if has_studio: message.text+="     F9 建筑编辑"
 		message_time=6.
 	if "--weather-preview" in OS.get_cmdline_user_args(): weather_preview()
 	if "--weather-check" in OS.get_cmdline_user_args(): check_weather()
@@ -137,12 +238,28 @@ func admin_apply(index:int,minutes:int,weather_index:int):
 	if index==0 and minutes<0: return
 	if minutes>=0: cycle.hour=minutes/60.+.0000001
 	if index>0:
-		relocate([p,Land.TOWN,START,Vector2(158,-13),Vector2(-28,15.4),Vector2(1,-19),Forest.GLADE][index])
+		relocate([p,Land.TOWN,START,Vector2(158,-13),Vector2(-28,15.4),Vector2(1,-19),Forest.GLADE,Land.VALLEY,Land.PLATEAU,Land.River.ISLAND,Land.GORGE,Land.CAPE,Land.PLAIN,Land.PASS][index])
 	town_view=false
 	map_open=false
 	move_camera(1.)
 
+func visit_shop(i:int):
+	market.build(i,land)
+	relocate(market.arrival)
+	town_view=false
+	map_open=false
+	zoom=39.
+	facing=Vector2.UP
+	hero.pose(p,facing,0.,false,0.)
+	market.track(hero,p,clock,land.gust)
+	move_camera(0.)
+	get_window().title="风吹原 · "+market.NAMES[i]+"  |  1–4 切换建筑"
+	message.text="1 酒馆　 2 武器铺　 3 药剂店　 4 杂货铺　 ·　滚轮缩放　 F9 编辑"
+	message_time=5.
+
 func relocate(point:Vector2):
+	if mill: mill.inside=false
+	landscape_view=false
 	forest_view=false
 	p=point
 	land.trail.fill(p)
@@ -152,15 +269,109 @@ func relocate(point:Vector2):
 	zoom=17.
 
 func map_travel(screen:Vector2):
-	var point:=overview.destination(screen)
-	if not point.is_finite() or point!=point.clamp(WALK_MIN,WALK_MAX): return
-	relocate(land.grove.slide(point).clamp(WALK_MIN,WALK_MAX))
+	var goal:=overview.destination(screen)
+	if teleport(goal):
+		for site in overview.art.ruins:
+			if goal==site[2]:
+				zoom=22.
+				camera.size=zoom
+				break
+
+func surface_hit(screen:Vector2)->Vector2:
+	var ray:=camera.project_ray_normal(screen)
+	var origin:=camera.project_ray_origin(screen)
+	# Clip the picking ray to the terrain extent, including peaks above the old baseline.
+	var start:=maxf(0.,maxf((land.surface_top-origin.y)/ray.y,(96.-origin.z)/ray.z))
+	var end:=minf((-22.-origin.y)/ray.y,(Land.River.EDGE-origin.z)/ray.z)
+	var point:=origin+ray*start
+	var stride:=ray*(-.42/ray.y)
+	for i in maxi(0,ceili((end-start)/stride.length())+1):
+		var at:=Vector2(point.x,point.z)
+		if point.y<=Land.sample_height(land.heights,at)+land.depth_at(at):
+			for j in 8:
+				stride*=.5
+				at=Vector2(point.x,point.z)
+				point+=stride if point.y>Land.sample_height(land.heights,at)+land.depth_at(at) else -stride
+			return Vector2(point.x,point.z)
+		point+=stride
+	return Vector2.INF
+
+func cliff_face(at:Vector2)->bool:
+	if at.x<400.: return false
+	var uv:=Vector2i(((at+Land.OFFSET)/Land.CELL).round())
+	var cell:=land.heights.get_pixelv(uv.clamp(Vector2i.ZERO,land.heights.get_size()-Vector2i.ONE))
+	return Vector2(cell.g,cell.b).length_squared()>1.21 or land.inside_recess(at,cell.r)
+
+func teleport(point:Vector2)->bool:
+	if not point.is_finite() or point!=point.clamp(WALK_MIN,WALK_MAX): return false
+	if cliff_face(point): return false
+	if market and not market.allowed(point,0.): return false
+	if not street.can_land(point): return false
+	for i in 5:
+		var safe:=land.grove.slide(point)
+		if hall: safe=hall.slide(safe)
+		if mill: safe=mill.slide(safe)
+		if studio: safe=studio.slide(safe)
+		if safe.is_equal_approx(point): break
+		point=safe.clamp(WALK_MIN,WALK_MAX)
+	if not land.grove.slide(point).is_equal_approx(point) or (studio and not studio.slide(point).is_equal_approx(point)): return false
+	relocate(point)
 	town_view=false
 	map_open=false
 	message_time=0.
 	move_camera(1.)
+	return true
+
+func travel_to_cursor(screen:Vector2):
+	if map_open:
+		map_travel(screen)
+		return
+	if compass.visible and screen.distance_to(compass.global_position)<85.: return
+	if not teleport(surface_hit(screen)):
+		message.text="目标超出可行走区域或被阻挡"
+		message_time=2.
+
+func start_studio(autoload_slot:=false):
+	if not has_studio: return
+	if not studio:
+		studio=load(STUDIO_PATH).new()
+		add_child(studio)
+		studio.bind(self)
+	if autoload_slot:
+		studio.recall_slot()
+		if not studio.load_slot(false):
+			admin_apply(2,840,1)
+			studio.env.lock=true
+	if studio.visible:
+		studio.preview()
+		return
+	if "--art-play" not in OS.get_cmdline_user_args() or not autoload_slot:
+		studio.toggle()
 
 func _input(e):
+	if shop_room.visible:
+		if e is InputEventKey and e.pressed and not e.echo:
+			match e.keycode:
+				KEY_E,KEY_ESCAPE: shop_room.leave(self)
+				KEY_TAB: hero.switch_character()
+				KEY_F8:
+					shop_room.leave(self)
+					_input(e)
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_E and not admin.visible and not (studio and studio.visible):
+		var index=shop_room.nearby(self)
+		if index>=0: shop_room.enter(self,index)
+		return
+	if e is InputEventMouse: cursor_position=e.position
+	if not cursor_position.is_finite(): cursor_position=get_viewport().get_mouse_position()
+	if has_studio and e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F9 and not map_open:
+		if admin.visible: admin.close()
+		start_studio()
+		get_viewport().set_input_as_handled()
+		return
+	if studio and studio.visible:
+		if studio.handle(e): get_viewport().set_input_as_handled()
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode==KEY_F8 or (admin.visible and e.keycode==KEY_ESCAPE):
 			if admin.visible: admin.close()
@@ -168,6 +379,15 @@ func _input(e):
 			get_viewport().set_input_as_handled()
 			return
 	if admin.visible: return
+	if market and e is InputEventKey and e.pressed and not e.echo and e.keycode>=KEY_1 and e.keycode<=KEY_4:
+		visit_shop(e.keycode-KEY_1)
+		return
+	if e is InputEventMouseMotion and not map_open:
+		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_T and not e.ctrl_pressed:
+		travel_to_cursor(cursor_position)
+		get_viewport().set_input_as_handled()
+		return
 	if map_open and e is InputEventMouse:
 		if overview.pointer(e): map_travel(e.position)
 		get_viewport().set_input_as_handled()
@@ -176,6 +396,7 @@ func _input(e):
 		match e.keycode:
 			KEY_ESCAPE:
 				if map_open: map_open=false
+				elif studio: studio.request_close()
 				else: get_tree().quit()
 
 			KEY_TAB:
@@ -183,11 +404,18 @@ func _input(e):
 			KEY_M:
 				map_open=not map_open
 				if map_open: foley.unfold()
+			KEY_N:
+				landscape_view=not landscape_view
+				forest_view=false
+				town_view=false
+				map_open=false
 			KEY_O:
+				landscape_view=false
 				forest_view=not forest_view
 				town_view=false
 				map_open=false
 			KEY_P:
+				landscape_view=false
 				forest_view=false
 				town_view=not town_view
 				map_open=false
@@ -206,8 +434,8 @@ func _input(e):
 			KEY_F3: show_fps=not show_fps
 			KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if e is InputEventMouseButton and e.pressed and not map_open:
-		if e.button_index==MOUSE_BUTTON_WHEEL_UP: zoom=maxf(10.,zoom-1.)
-		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: zoom=minf(22.,zoom+1.)
+		if e.button_index==MOUSE_BUTTON_WHEEL_UP: zoom=maxf(10.,zoom-(2. if mill else 1.))
+		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: zoom=minf(84. if mill else 40.,zoom+(2. if mill else 1.))
 
 func frame_valley():
 	camera.rotation_degrees.x=-61.
@@ -215,42 +443,88 @@ func frame_valley():
 	camera.position=Vector3(131.,7.,-48.)+camera.basis.z*360.
 
 func move_camera(dt:float):
-	compass.visible=not map_open and not town_view and not forest_view and hero.visible
+	if studio and studio.visible:
+		studio.view(dt)
+		return
+	compass.visible=not map_open and not town_view and not forest_view and not landscape_view and hero.visible
 	if compass.visible: compass.track(p,facing)
 	overview.present(map_open,p,facing,hero.visible)
 	stats.visible=show_fps and not map_open
 	if map_open:
 
 		return
+	if landscape_view:
+		camera.rotation_degrees.x=-Land.ANGLE
+		camera.size=178. if p.distance_to(Land.CAPE)<18. else 94.
+		var half_span:=camera.size*.5*get_viewport().get_visible_rect().size.aspect()
+		var look:=p.clamp(Vector2(-95.+half_span,-448.),Vector2(Land.EDGE_X-1.-half_span,21.))
+		var focus_at:=Land.point(look)
+		if p.x>410.:
+			focus_at.y=lerpf(focus_at.y,20.,smoothstep(410.,460.,p.x)*(1.-smoothstep(27.,54.,focus_at.y)))
+			if p.distance_to(Land.CAPE)<18.:
+				focus_at.x+=9.
+				focus_at.y=45.
+				focus_at.z+=20.
+		camera.position=focus_at+camera.basis.z*camera_distance(focus_at.y,245.)
+		return
 	if forest_view:
 		camera.rotation_degrees.x=-Land.ANGLE
-		camera.size=132.
-		camera.position=Land.point(Forest.VIEW)+camera.basis.z*185.
+		camera.size=149.
+		camera.position=Land.point(Forest.VIEW)+camera.basis.y*13.7+camera.basis.z*185.
 		return
 	if town_view:
 		camera.rotation_degrees.x=-Land.ANGLE
-		camera.size=61.
-		camera.position=Land.point(Land.TOWN)+camera.basis.z*100.
+		camera.size=117.
+		camera.position=Land.point(Land.TOWN)+Vector3(5.,0.,-31.)+camera.basis.z*155.
 		return
-	if camera.rotation_degrees.x < -50. or camera.size>40.:
-		camera.rotation_degrees.x=-Land.ANGLE
-		camera.size=zoom
-		follow=p
-	follow=follow.lerp(p,1.-exp(-dt*8.))
-	camera.size=lerpf(camera.size,zoom,1.-exp(-dt*8.))
-	var extents:=get_viewport().get_visible_rect().size
-	var half_width:=camera.size*.5*extents.x/extents.y
-	var target:=follow.clamp(Vector2(half_width-95.,-178.),Vector2(383.-half_width,69.))
-	camera.position=Vector3(target.x,Land.y_at(follow)+.65,target.y)+camera.basis.z*54.
+	# Ordinary play follows the actor directly, including the floor offset on
+	# stairs. Building reveal and distance must never change the lens.
+	follow=p
+	camera.rotation_degrees.x=-Land.ANGLE
+	camera.size=zoom
+	var feet:=hero.position
+	# A teleport can request a camera update before the next pose.
+	if not Vector2(feet.x,feet.z).is_equal_approx(p):
+		feet=Land.point(p)
+	var focus:=feet+Vector3.UP*1.47
+	camera.position=focus+camera.basis.z*camera_distance(focus.y,110.)
+
+func camera_distance(focus_y:float,base:float)->float:
+	var distance:=base+maxf(0.,land.surface_top-46.-focus_y)/sin(deg_to_rad(Land.ANGLE))
+	camera.far=maxf(4000.,distance+absf(focus_y)*2.+800.)
+	return distance
 
 func travel(origin:Vector2,move:Vector2,dt:float,run:bool)->Vector2:
-	var wading:=smoothstep(.025,.55,Land.River.immersion(origin))
+	if hall and move.x==0. and move.y!=0.:
+		var q:=Guild.metres(origin)
+		if absf(q.x)<.85 and q.y> -3.2 and q.y<(Guild.ROAD_END+Guild.OFFSET_TO_STEPS+1.)/Guild.M: move=move.rotated(Guild.ANGLE)
+	if mill and move.x==0. and move.y!=0.:
+		var entry:=Mill.local_point(origin)
+		if (absf(entry.x)<1. and entry.y>8. and entry.y<19.) or (absf(entry.x+17.)<1. and entry.y>4. and entry.y<11.): move=move.rotated(Guild.ANGLE)
+	if move.x==0. and move.y!=0. and not street.shops.is_empty():
+		var inn=street.shops[0]
+		if origin.distance_squared_to(inn.anchor)<196.:
+			var foot=inn.local_floor(inn.plan(origin))
+			if absf(foot.x)<37. and foot.y>=-75. and foot.y<=300.:
+				move=move.rotated(PI/4.)
+	var wading:=smoothstep(.025,.55,land.depth_at(origin))
 	var stride:=move*dt*(7.3 if run else 4.65)*(1.-.48*wading)
 	# Maintain travel speed along the surface, including steep grassy banks.
 	var rise:=Land.y_at(origin+stride)-Land.y_at(origin)
 	if stride.length_squared()>0.:
 		stride*=stride.length()/sqrt(stride.length_squared()+rise*rise)
-	return land.grove.slide(origin+stride).clamp(WALK_MIN,WALK_MAX)
+	if stride!=Vector2.ZERO and origin.x>=399. and cliff_face(origin+stride) and not cliff_face(origin):
+		var right:=Vector2(.25,0)
+		var down:=Vector2(0,.25)
+		var normal:=Vector2(Land.y_at(origin+right)-Land.y_at(origin-right),Land.y_at(origin+down)-Land.y_at(origin-down)).normalized()
+		stride=stride.slide(normal)
+		if cliff_face(origin+stride): return origin
+	var dest:=land.grove.slide(origin+stride).clamp(WALK_MIN,WALK_MAX)
+	if hall: dest=hall.slide(dest)
+	if mill: dest=mill.slide(dest)
+	if market: dest=market.slide(origin,dest)
+	dest=street.slide(origin,dest)
+	return studio.slide(dest) if studio else dest
 
 func _process(delta:float):
 	if admin.visible: return
@@ -262,10 +536,19 @@ func _process(delta:float):
 	if move==Vector2.ZERO:
 		move=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).normalized()
 	var run:=Input.is_key_pressed(KEY_SHIFT)
+	if shop_room.visible:
+		shop_room.update_room(self,move,run,dt)
+		return
+	if not (studio and studio.visible) and hero.visible:
+		var doorway=shop_room.nearby(self)
+		if doorway>=0:
+			message.text="E 进入"+street.shops[doorway].NAMES[doorway]
+			message_time=.65
 	if not map_open and move!=Vector2.ZERO:
+		landscape_view=false
 		forest_view=false
 		town_view=false
-	if map_open or survey or check_grass: move=Vector2.ZERO
+	if map_open or survey or check_grass or (studio and studio.visible): move=Vector2.ZERO
 	if ford_film:
 		step+=1
 		dt=1./24.
@@ -336,22 +619,31 @@ func _process(delta:float):
 			print("WIND_TEST enabled -> still -> enabled")
 			get_tree().quit()
 
-	land.gust=move_toward(land.gust,float(wind_on),dt*2.)
-	clock+=dt*land.gust
+	land.gust=move_toward(land.gust,float(wind_on)*minf(1.55,weather.wind_speed),dt*3.)
+	clock+=dt*land.gust*maxf(1.,weather.wind_speed/1.55)
 	var previous:=p
 	p=travel(p,move,dt,run)
-	if move!=Vector2.ZERO: facing=move
+	if move!=Vector2.ZERO: facing=previous.direction_to(p) if previous!=p else move
 	hero.pose(p,facing,previous.distance_to(p),run,0. if check_grass or survey else dt)
+	hero.position.y+=maxf(0.,land.depth_at(p)-.68)
+	if hall:
+		hall.ink.set_shader_parameter("clock",clock)
+		hall.ink.set_shader_parameter("wind_force",land.gust)
+		hall.update_actor(hero,p,dt)
+	if mill: mill.track(hero,p,dt,clock,land.gust)
+	if market: market.track(hero,p,clock,land.gust,dt)
+	street.track(hero,p,clock,land.gust,dt)
 	move_camera(dt)
 	cycle.rainfall=weather.state.z
 	var focus:=Forest.VIEW if forest_view else (Land.TOWN if town_view else follow)
+	if studio and studio.visible: focus=studio.center
 	cycle.advance(delta,camera,focus,not map_open and hero.visible)
 	weather.advance(delta,cycle.lighting(cycle.hour).x,focus,camera)
 
-	weather.illuminate(cycle.hour,cycle.lighting(cycle.hour))
+	weather.illuminate(cycle.hour,cycle.lighting(cycle.hour),maxf(hall.reveal if hall else 0.,mill.reveal if mill else 0.))
 	hero.apply_weather(clock,land.gust,land.mats)
 	land.update(p if hero.visible else Vector2(100.,100.),dt,clock,hero.phase,hero.rotation.y)
-	foley.immerse(Land.River.immersion(p) if hero.visible else 0.,dt)
+	foley.immerse(land.depth_at(p) if hero.visible else 0.,dt)
 	if bank_shots and step>235 and step<247:
 		camera.rotation_degrees.x=-39.
 		camera.size=51.
@@ -640,7 +932,7 @@ func verify_town():
 	message_time=0.
 	var pos=Vector2(158,-13)
 	var tested=0
-	for next in [Vector2(172,-21),Vector2(181,-38),Vector2(181,-55),Vector2(172,-79),Vector2(176,-96),Vector2(190,-113),Vector2(209,-118),Vector2(260,-120)]:
+	for next in [Vector2(172,-21),Vector2(181,-38),Vector2(181,-55),Vector2(172,-79),Vector2(176,-96),Vector2(190,-113),Vector2(203,-131),Vector2(210,-132),Land.TOWN]:
 		while pos.distance_to(next)>.15 and tested<5000:
 			pos=travel(pos,pos.direction_to(next),1./60.,true)
 			tested+=1
@@ -648,7 +940,7 @@ func verify_town():
 	print("EAST_TO_TOWN ",pos," steps=",tested," passed=",pos.distance_to(Land.TOWN)<.2)
 	var back_steps=0
 	var peak=0.
-	for goal in [Vector2(209,-118),Vector2(190,-113),Vector2(176,-96),Vector2(172,-79),Vector2(181,-55),Vector2(181,-38),Vector2(172,-21),Vector2(158,-13)]:
+	for goal in [Vector2(210,-132),Vector2(203,-131),Vector2(190,-113),Vector2(176,-96),Vector2(172,-79),Vector2(181,-55),Vector2(181,-38),Vector2(172,-21),Vector2(158,-13)]:
 		while pos.distance_to(goal)>.12 and back_steps<5000:
 			var old=pos
 			pos=travel(pos,pos.direction_to(goal),1./60.,false)
@@ -729,12 +1021,12 @@ func check_atlas():
 	map_open=true
 	while overview.progress<1.: await get_tree().process_frame
 	await atlas_pic("river")
-	atlas_click(overview.art.xy(Land.TOWN)+Vector2(0,136))
+	atlas_click(overview.art.xy(Land.TOWN)+Vector2(0,68))
 	assert(not map_open and p==Land.TOWN)
 	test_key(KEY_M)
 	while not overview.requested or overview.progress<1.: await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	atlas_click(Vector2(166,326))
+	atlas_click(overview.art.xy(START)+Vector2(-125,-111))
 	print("MAP river click ",p," open=",map_open)
 	assert(not map_open and p==START)
 	print("MAP 80% centred, edge rejection, admin, world and label travel OK")
@@ -791,7 +1083,7 @@ func check_admin():
 	for i in 4: await get_tree().process_frame
 	var old=p
 	var before=cycle.hour
-	for code in [KEY_T,KEY_R,KEY_J,KEY_G]: test_key(code)
+	for code in [KEY_R,KEY_J,KEY_G]: test_key(code)
 	assert(old==p and before==cycle.hour)
 	var saved=Plots.enabled
 	Plots.enabled=7
@@ -886,7 +1178,7 @@ func check_weather():
 		assert(weather.target==i)
 		for k in 5: await get_tree().process_frame
 		assert(weather.state.is_equal_approx(weather.SKY[i]))
-		assert(weather.beams.visible==(i==weather.BRIGHT))
+		assert(weather.beams.visible==(i in [weather.CLEAR,weather.BRIGHT]))
 		assert(weather.rain.playing==(i in [5,6,7]))
 		await atlas_pic(["","clear","cloud","mist","fog","drizzle","rain","storm","sunny"][i])
 	var timer=Time.get_ticks_msec()

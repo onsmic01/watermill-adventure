@@ -2,6 +2,9 @@ shader_type spatial;
 render_mode ambient_light_disabled,specular_disabled,cull_disabled;
 #include "res://light.gdshaderinc"
 varying vec3 world;
+varying vec2 body;
+uniform bool has_water_layer=false;
+uniform sampler2D painted_water:filter_nearest,repeat_disable;
 uniform float current;
 uniform vec4 rings[8];
 uniform vec4 currents[8];
@@ -11,17 +14,24 @@ uniform sampler2D grain:filter_linear_mipmap_anisotropic,repeat_enable;
 
 void vertex(){
  world=VERTEX;
+ body=UV2;
 }
 
 void fragment(){
  vec2 p=world.xz;
- float t=current;
+ bool painted=body.x>.5;
+ bool lake=painted?body.y>.5:p.x>120.;
+ vec4 layer=has_water_layer?textureLod(painted_water,terrain_uv(p),0.):vec4(0.);
+ float t=current*(painted?.65:(lake?.32:1.));
  vec4 bed=texture(relief,terrain_uv(p));
  float depth=max(0.,world.y-bed.x);
  float sun=light_at(p);
  float rapid=smoothstep(.22,.82,abs(dFdy(world.y))/max(.00001,abs(dFdy(world.z))));
+ if((lake || painted) && bed.a>0.) discard;
+ if(abs(layer.r-body.x)>.5) discard;
  // Transport in river coordinates so foam turns with each bend.
  vec2 stream=UV-vec2(0.,t*1.14);
+ if(painted && !lake) stream=p-layer.gb*t*1.14;
  float broad=texture(grain,stream*vec2(.064,.041)).r;
  float curl=texture(grain,stream*vec2(.15,.075)+broad*.016).r;
  vec2 refraction=vec2(broad-.5,curl-.5);
@@ -32,6 +42,7 @@ void fragment(){
  vec3 deep=mix(vec3(.108,.345,.386),vec3(.219,.542,.583),sun);
  vec3 pale=mix(vec3(.312,.555,.498),vec3(.47,.733,.645),sun);
  vec3 color=mix(deep,pale,shoal);
+ if(lake || painted) color=mix(color,mix(vec3(.085,.33,.36),vec3(.31,.74,.58),smoothstep(-9.,0.,bed.a))*(.78+.26*sun),painted?.42:.56);
  // The same paving remains visible under the ford, distorted by the current.
  vec3 floor_color=texture(gravel,(p+refraction*.078)/8.).rgb;
  float shallow=1.-smoothstep(.055,.29,depth);
@@ -48,6 +59,10 @@ void fragment(){
  float reflection=smoothstep(.55,.75,ripple.r)*smoothstep(.55,.85,broken);
  color=mix(color,vec3(.71,.858,.805),rapid*(.06+.16*streak+.2*curl));
  float crest=shore+foam*(.07+.78*rapid)+spark*(.41+.5*sun)+reflection*.28;
+ if(!painted && !lake && p.y< -192.){
+  float plunge=1.-smoothstep(.12,1.7+.55*curl,abs(p.y+324.1));
+  crest+=plunge*(.31+.48*broken+.31*foam)+rapid*(.12+.22*streak);
+ }
  vec2 r=p-feet;
  float wake=length(r*vec2(1.,.86));
  float motion=smoothstep(.1,4.9,length(velocity));
@@ -63,7 +78,7 @@ void fragment(){
  float churn=0.;
  vec2 shift=vec2(0.);
  for(int i=0;i<8;i++){
-  float age=t-rings[i].z;
+  float age=current-rings[i].z;
   if(age>1.85)continue;
   vec2 a=currents[i].xy;
   vec2 drift=currents[i].zw;

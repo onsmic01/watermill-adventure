@@ -6,18 +6,44 @@ const SKY=[Vector4.ZERO,Vector4.ZERO,Vector4(.68,.08,0,0),
 	Vector4(.91,.18,.92,0),Vector4(1.,.17,1.,1.),Vector4.ZERO]
 const CLEAR=1
 const CLEAR_CHANCE=.8
-var beams:=ColorRect.new()
+const OVERCAST=2
+var beams:=MultiMeshInstance3D.new()
 var sunlight:=ShaderMaterial.new()
 var bright_from:=0.
 var brightness:=0.
 
-func bind_sunlight(ui:CanvasLayer):
-	sunlight.shader=preload("res://sunbeams.gdshader")
-	beams.material=sunlight
-	beams.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	ui.add_child(beams)
-	beams.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+func bind_sunlight(land):
+	sunlight=land.material(preload("res://sunbeams.gdshader"))
+	sunlight.set_shader_parameter("relief",land.relief)
+	Land.Plots.sync([sunlight])
+	var batch:=MultiMesh.new()
+	batch.transform_format=MultiMesh.TRANSFORM_3D
+	batch.use_custom_data=true
+	batch.mesh=QuadMesh.new()
+	batch.mesh.material=sunlight
+	var seeds:=RandomNumberGenerator.new()
+	seeds.seed=17261
+	var feet:Array[Vector2]=[]
+	# A hand-placed break in the clouds beside the north road.
+	feet.append(Vector2(262,-155))
+	for x in range(-94,800,26):
+		for z in range(-448,65,24):
+			var foot:=Vector2(x+seeds.randf_range(2.,24.),z+seeds.randf_range(2.,22.))
+			if foot.distance_to(feet[0])>17.:
+				feet.append(foot)
+	batch.instance_count=feet.size()
+	for i in feet.size():
+		var p:=feet[i]
+		batch.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(p.x,0.,p.y)))
+		batch.set_instance_custom_data(i,Color(seeds.randf(),seeds.randf(),seeds.randf(),1. if i==0 else seeds.randf()))
+	beams.multimesh=batch
+	beams.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beams.custom_aabb=AABB(Vector3(-155,-44,-510),Vector3(1024,Land.BASE_TOP+120,650))
 	beams.hide()
+	add_child(beams)
+var wind_angle:=0.
+var wind_speed:=1.
+var sun_offset:=0.
 var mode:=0
 var target:=1
 var state:=Vector4.ZERO
@@ -46,7 +72,7 @@ func _ready():
 		lamp.light_energy=0.
 	sun.shadow_enabled=true
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance=170.
+	sun.directional_shadow_max_distance=310. # Workshop camera sits 275 m away.
 	sun.shadow_bias=.018
 	sun.shadow_normal_bias=.19
 	moon.light_color=Color("bbd6ff")
@@ -88,6 +114,7 @@ func advance(dt:float,daylight:float,focus:Vector2,cam:Camera3D):
 	var blend:=smoothstep(0.,1.,progress)
 	state=start.lerp(SKY[target],blend)
 	brightness=lerpf(bright_from,float(target==BRIGHT),blend)
+	RenderingServer.global_shader_parameter_set("original_palette",1.-brightness)
 	droplets.visible=state.z>.001
 	RenderingServer.global_shader_parameter_set("precipitation",Vector2(state.z,elapsed))
 	if state.z>.001:
@@ -103,6 +130,7 @@ func advance(dt:float,daylight:float,focus:Vector2,cam:Camera3D):
 	var cover=state.x
 	var gust=state.z*.63+state.w*.37
 	var wind=Vector2(-.09-.19*gust+.039*sin(elapsed*.63),.037*cos(elapsed*.37))
+	wind=wind.rotated(wind_angle)*wind_speed
 	drift-=wind*dt*4.2
 	wetness=clampf(wetness+dt*(state.z*.069-(1.-state.z)*(.003+.019*daylight)),0.,1.)
 	RenderingServer.global_shader_parameter_set("climate",Vector4(cover,wetness,gust,flash))
@@ -119,6 +147,38 @@ func advance(dt:float,daylight:float,focus:Vector2,cam:Camera3D):
 		layer.set_shader_parameter("focus",focus)
 		layer.set_shader_parameter("base",center)
 	cloud_bank.visible=state.y>.001
+
+# World-space patches share one material. Only the visible patches draw.
+var motes:=Node3D.new()
+func bind_motes(land):
+	add_child(motes)
+	var ink:ShaderMaterial=land.material(preload("res://motes.gdshader"))
+	ink.set_shader_parameter("relief",land.relief)
+	Land.Plots.sync([ink])
+	var quad:=QuadMesh.new()
+	quad.size=Vector2(.36,.36)
+	quad.material=ink
+	var seeds:=RandomNumberGenerator.new()
+	seeds.seed=70648
+	const PATCH=64
+	for x in range(-int(Land.OFFSET.x),Land.EDGE_X,PATCH):
+		for z in range(int(Land.River.EDGE),96,PATCH):
+			var width:=mini(PATCH,Land.EDGE_X-x)
+			var batch:=MultiMesh.new()
+			batch.transform_format=MultiMesh.TRANSFORM_3D
+			batch.use_custom_data=true
+			batch.mesh=quad
+			batch.instance_count=roundi(width*PATCH*.0746)
+			for i in batch.instance_count:
+				var pos:=Vector3(seeds.randf()*width,0,seeds.randf()*PATCH)
+				batch.set_instance_transform(i,Transform3D(Basis.IDENTITY,pos))
+				batch.set_instance_custom_data(i,Color(seeds.randf(),seeds.randf(),seeds.randf(),seeds.randf()))
+			var tile:=MultiMeshInstance3D.new()
+			tile.multimesh=batch
+			tile.position=Vector3(x,0,z)
+			tile.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			tile.custom_aabb=AABB(Vector3(-5,-24,-5),Vector3(width+10,Land.BASE_TOP+32,PATCH+10))
+			motes.add_child(tile)
 
 var cloud_bank:=Node3D.new()
 func bind(land):
@@ -139,6 +199,7 @@ func bind(land):
 	spray.set_shader_parameter("relief",land.water.get_shader_parameter("relief"))
 	Land.Plots.sync([spray])
 	spray.render_priority=12
+	bind_motes(land)
 	droplets.material_override=spray
 	add_child(cloud_bank)
 	var sheet=PlaneMesh.new()
@@ -160,22 +221,23 @@ func bind(land):
 		cloud_bank.add_child(node)
 		fog.append(mat)
 
-func illuminate(hour:float,sky:Vector4):
+func illuminate(hour:float,sky:Vector4,interior:=0.):
 	# Use game time, not latitude or calendar time. Dawn and dusk bookend the sun arc.
 	var phase=hour*7./24.
 	var orbit=clampf((phase-1.5)/4.,0.,1.)*PI
 	var altitude=.085+sin(orbit)*1.17
 	var azimuth=(orbit-PI*.5)*1.21
-	sun.rotation=Vector3(-altitude,azimuth,0.)
-	moon.rotation=Vector3(-.46-.39*cos(hour*TAU/24.),sin(hour*TAU/24.)*1.35,0.)
-	sun.light_color=Color("fff7e9").lerp(Color("ffc187"),sky.y)
+	sun.rotation=Vector3(-altitude,azimuth+sun_offset,0.)
+	moon.rotation=Vector3(-.46-.39*cos(hour*TAU/24.),sin(hour*TAU/24.)*1.35+sun_offset,0.)
+	sun.light_color=Color("fff7e9").lerp(Color("ffc187"),sky.y).lerp(Color("ffebc9").lerp(Color("ffb778"),sky.y),brightness)
 	sun.light_energy=sky.x*(.31+.049*sin(orbit))*(1.-state.x*.85)
-	var strength:=brightness*smoothstep(.3,1.,sky.x)
-	sun.light_energy*=1.+.19*strength
+	var clear:=1.-smoothstep(0.,.18,state.x)
+	var strength:=lerpf(.72,1.,brightness)*clear*smoothstep(.32,1.,sky.x)*(1.-interior)
+	sun.light_energy*=1.+.10*brightness
 	beams.visible=strength>.001
 	if beams.visible:
 		sunlight.set_shader_parameter("strength",strength)
-		sunlight.set_shader_parameter("slant",.48-.27*sky.z)
+		sunlight.set_shader_parameter("slant",sin(azimuth+sun_offset)*.77)
 		sunlight.set_shader_parameter("seconds",elapsed)
 	sun.visible=sun.light_energy>.003
 	moon.light_energy=(1.-sky.x)*.13*(1.-state.x*.7)

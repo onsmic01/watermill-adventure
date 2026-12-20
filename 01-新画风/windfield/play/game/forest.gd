@@ -1,6 +1,7 @@
 extends RefCounted
 # A grove, bda66e6. Fixed world units per art pixel, independent of character scale.
 const FIRST_EDITION_UNIT=Vector2(cos(deg_to_rad(42.)),1.)*(2.986/176.)
+const HEIGHT_FACTOR=1.5
 const ART=[
     [preload("res://forest/oak1.png"),Vector2(891,2030),Vector2(1864,2204)],
     [preload("res://forest/oak2.png"),Vector2(923,1989),Vector2(1923,2149)],
@@ -44,7 +45,14 @@ const ROOTS=[
 const VIEW=Vector2(93,-117)
 # Retain the original planting plan as the fixed reference for both maps and the scene.
 static func root_at(spot:Array)->Vector2:
-	return GLADE+(Vector2(spot[0],spot[1])-GLADE)*1.30
+	var offset:=(Vector2(spot[0],spot[1])-GLADE)*1.30
+	# Preserve the previous northern stretch before scaling the entire grove.
+	if offset.y<0.: offset.y*=1.30
+	return GLADE+offset*1.50+Vector2.UP*38.
+
+const NORTH_LIMIT=-192.
+static func active_roots()->Array:
+	return ROOTS.filter(func(spot): return root_at(spot).y>=NORTH_LIMIT)
 
 # Position, texture, projected width, collision half-axes, horizontal mirror.
 const DETAILS=[
@@ -57,7 +65,7 @@ var trunks:Array[Vector3]=[]
 
 func populate(grove):
 	var meshes:Dictionary={}
-	for spot in ROOTS:
+	for spot in active_roots():
 		var pos:=root_at(spot)
 		var id:int=spot[2]
 		var size:float=spot[3]
@@ -75,6 +83,7 @@ func populate(grove):
 			var mat:=ShaderMaterial.new()
 			mat.shader=preload("res://forest.gdshader")
 			mat.set_shader_parameter("art",art[0])
+			mat.set_shader_parameter("sprite_rect",Vector4(quad.center_offset.x,quad.center_offset.y,quad.size.x,quad.size.y))
 			mat.set_shader_parameter("windmap",preload("res://wind.png"))
 			materials.append(mat)
 			quad.material=mat
@@ -82,7 +91,7 @@ func populate(grove):
 		var tree:=MeshInstance3D.new()
 		tree.mesh=meshes[id]
 		tree.position=grove.terrain.point(pos)
-		tree.scale=Vector3.ONE*size
+		tree.scale=Vector3(size,size*HEIGHT_FACTOR,size)
 		tree.extra_cull_margin=2.
 		tree.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		grove.add_child(tree)
@@ -91,6 +100,7 @@ func populate(grove):
 		grove.stamp(pos+Vector2(offset+2.,1.),radius,radius*.83,.81)
 		grove.stamp(pos,2.15,1.65,.93)
 		var core:=.95
+		grove.tree_parts(tree,core)
 		trunks.append(Vector3(pos.x,pos.y,core*size+.34))
 
 	for detail in DETAILS:
@@ -106,6 +116,8 @@ func add_detail(grove,detail:Array):
 	var mat:=ShaderMaterial.new()
 	mat.shader=preload("res://forest.gdshader")
 	mat.set_shader_parameter("art",image)
+	mat.set_shader_parameter("sprite_rect",Vector4(0.,0.,quad.size.x,quad.size.y))
+	materials.append(mat)
 	mat.set_shader_parameter("windmap",preload("res://wind.png"))
 	quad.material=mat
 	var prop:=MeshInstance3D.new()
@@ -124,7 +136,7 @@ func animate(player:Vector3,time:float,gust:float):
 		mat.set_shader_parameter("breeze",gust)
 
 func slide(p:Vector2)->Vector2:
-	if not Rect2(20,-179,147,149).has_point(p): return p
+	if not Rect2(-12,-195,215,167).has_point(p): return p
 	for tree in trunks:
 		var delta:=p-Vector2(tree.x,tree.y)
 		if delta.length_squared()<tree.z*tree.z:

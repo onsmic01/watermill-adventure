@@ -10,7 +10,11 @@ var marks:=Control.new()
 var player:=Vector2.ZERO
 var heading:=Vector2.RIGHT
 var sites:=-1
-var radius:=32.
+const Chart=preload("res://chart.gd")
+const RADIUS=R/Chart.SCALE
+var layer:=SubViewport.new()
+var art:=Chart.new()
+var source:Node2D
 
 func bind(overview):
 	mouse_filter=MOUSE_FILTER_IGNORE
@@ -26,8 +30,19 @@ func bind(overview):
 	chart.shader=preload("res://compass.gdshader")
 	for key in overview.LAYERS:
 		chart.set_shader_parameter(key,overview.terrain.get_shader_parameter(key))
-	radius=R/2.44
-	chart.set_shader_parameter("radius",radius)
+	# Cache the unzoomed atlas artwork. Movement only changes the sampled region.
+	source=overview.art
+	layer.size=Vector2i(Chart.PAGE)
+	layer.transparent_bg=true
+	layer.disable_3d=true
+	layer.render_target_update_mode=SubViewport.UPDATE_ONCE
+	add_child(layer)
+	art.markers=false
+	layer.add_child(art)
+	chart.set_shader_parameter("overlay",layer.get_texture())
+	chart.set_shader_parameter("page_size",Chart.PAGE)
+	chart.set_shader_parameter("radius",RADIUS)
+	chart.set_shader_parameter("pixel_radius",R)
 	disc.material=chart
 	add_child(disc)
 	marks.mouse_filter=MOUSE_FILTER_IGNORE
@@ -35,13 +50,19 @@ func bind(overview):
 	marks.draw.connect(draw_marks)
 
 func track(p:Vector2,dir:Vector2):
-	if player==p and heading==dir and sites==Plots.enabled: return
-	if sites!=Plots.enabled:
+	if sites!=Plots.enabled or not is_same(art.extra_trees,source.extra_trees) or not is_same(art.ruins,source.ruins):
+		art.ruins=source.ruins
+		art.extra_trees=source.extra_trees
+		art.sites=Plots.enabled
+		art.queue_redraw()
+		layer.render_target_update_mode=SubViewport.UPDATE_ONCE
 		sites=Plots.enabled
 		Plots.sync([chart])
+	elif player==p and heading==dir: return
 	player=p
 	heading=dir.normalized()
 	chart.set_shader_parameter("center",p)
+	chart.set_shader_parameter("page_center",art.xy(p))
 	marks.queue_redraw()
 
 func _draw():
@@ -49,13 +70,6 @@ func _draw():
 	draw_circle(Vector2.ZERO,R+4.,INK,true,-1.,true)
 
 func draw_marks():
-	for i in Plots.SITES.size():
-		if not (Plots.AVAILABLE & (1<<i)): continue
-		var site=Plots.SITES[i]
-		var pt:Vector2=(Vector2(site.x,site.y)-player)*R/radius
-		if pt.length()>R-6.: continue
-		marks.draw_circle(pt,5,INK,true,-1.,true)
-		marks.draw_circle(pt,3,Color("edab4a") if sites&(1<<i) else Color("fff5d7"),true,-1.,true)
 	marks.draw_arc(Vector2.ZERO,R+1.,0,TAU,144,GOLD,1.6,true)
 	marks.draw_arc(Vector2.ZERO,R-2.,0,TAU,144,Color(1,.96,.76,.48),1.,true)
 	for i in 24:
@@ -65,13 +79,4 @@ func draw_marks():
 	var north:=Vector2(0,-R+2)
 	marks.draw_arc(north,10.,0,TAU,48,GOLD,1.,true)
 	marks.draw_polyline(PackedVector2Array([north+Vector2(-3.4,4.5),north+Vector2(-3.4,-4.5),north+Vector2(3.4,4.5),north+Vector2(3.4,-4.5)]),IVORY,1.7,true)
-	var arrow:=PackedVector2Array()
-	for v:Vector2 in [Vector2(12,0),Vector2(-7,7),Vector2(-4,0),Vector2(-7,-7),Vector2(12,0)]:
-		arrow.append(v.rotated(heading.angle()))
-	marks.draw_circle(Vector2.ZERO,13.,Color(.06,.18,.13,.32),true,-1.,true)
-	marks.draw_polyline(arrow,INK,4.,true)
-	marks.draw_colored_polygon(arrow.slice(0,4),IVORY)
-	marks.draw_colored_polygon(PackedVector2Array([arrow[0],arrow[1],arrow[2]]),GOLD)
-
-
-
+	Chart.draw_player(marks,Vector2.ZERO,heading)

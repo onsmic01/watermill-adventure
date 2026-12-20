@@ -1,6 +1,6 @@
 extends ColorRect
 signal applied(destination:int,minutes:int,weather_index:int)
-const NAMES=["保持当前位置","冒险者小镇","河湾","东岸岔路","西岸","高地","古橡林"]
+const NAMES=["保持当前位置","冒险者小镇","河湾","东岸岔路","西岸","高地","古橡林","北部河谷","东部高原","湖心洲","曲谷","望风崖","长风原","东缓坡"]
 var conditions:=OptionButton.new()
 var destination:=OptionButton.new()
 var hours:=SpinBox.new()
@@ -11,6 +11,7 @@ var enabled:=false
 var previous_mouse_mode:=Input.MOUSE_MODE_HIDDEN
 var toggle:=CheckButton.new()
 var settings:=VBoxContainer.new()
+var layout:=VBoxContainer.new()
 
 func _ready():
 	hide()
@@ -28,7 +29,6 @@ func _ready():
 	style.set_corner_radius_all(12)
 	style.set_content_margin_all(25)
 	panel.add_theme_stylebox_override("panel",style)
-	var layout:=VBoxContainer.new()
 	panel.add_child(layout)
 	layout.add_theme_constant_override("separation",14)
 	var box:=settings
@@ -80,6 +80,19 @@ func _ready():
 		b.custom_minimum_size=Vector2(116,40)
 		actions.add_child(b)
 	confirm.add_theme_color_override("font_color",Color("ffda92"))
+
+func add_studio_entry(open_editor:Callable):
+	var entry:=Button.new()
+	entry.name="StudioEntry"
+	entry.text="建筑与场景编辑器    F9"
+	entry.custom_minimum_size=Vector2(350,40)
+	entry.add_theme_color_override("font_color",Color("9fe4b6"))
+	entry.pressed.connect(func():
+		close()
+		open_editor.call()
+	)
+	layout.add_child(entry)
+	layout.move_child(entry,1)
 
 func line(box,caption)->HBoxContainer:
 	var row=HBoxContainer.new()

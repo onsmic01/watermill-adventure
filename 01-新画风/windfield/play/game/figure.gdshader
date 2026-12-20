@@ -14,12 +14,13 @@ void vertex(){
  float wave=meadow_wave(p,patch,.5,wind);
  float ripple=sin(clock*5.2+world.y*7.+p.x*2.-p.y);
  float flutter=UV2.x*(.135*wave+.036*wind*ripple);
- world+=vec3(flutter,.18*abs(flutter),-.25*flutter);
+ world.xz+=wind_turn(vec2(flutter,-.25*flutter));
+ world.y+=.18*abs(flutter);
  VERTEX=(inverse(MODEL_MATRIX)*vec4(world,1.)).xyz;
  vec2 drift=textureLod(clouds,p*.25,0.).rg-.5;
  float cover=textureLod(shade_map,(p+drift*.63+vec2(96.,192.))/vec2(480.,288.),0.).r;
  daylight=mix(vec3(.77,.84,.94),vec3(1.025,.995,.95),light_at(p));
- daylight*=mix(vec3(1.),vec3(.93,.94,.95),cover);
+ daylight*=mix(vec3(1.),vec3(.93,.94,.95),cover*smoothstep(-197.,-192.,p.y));
 }
 uniform bool portrait;
 uniform bool textured;

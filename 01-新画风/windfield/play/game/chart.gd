@@ -1,7 +1,7 @@
 extends Node2D
 const Plots=preload("res://plots.gd")
-const ORIGIN=Vector2(309,497)
-const SCALE=2.26
+const ORIGIN=Vector2(214,571)
+const SCALE=1.16
 const PAGE=Vector2(1280,720)
 var destinations:Dictionary={}
 const INK=Color("263c33")
@@ -18,7 +18,11 @@ func _ready():
 	pen.font_weight=600
 var magnification:=1.
 var pan:=Vector2.ZERO
-var ordered_trees:=Forest.ROOTS.duplicate()
+var guild_art:Texture2D
+var street
+var extra_trees:Array=[]
+var ruins:Array=[]
+var ordered_trees:=Forest.active_roots()
 
 func xy(p:Vector2)->Vector2: return (ORIGIN+p*SCALE)*magnification+pan
 func world_at(page:Vector2)->Vector2: return ((page-pan)/magnification-ORIGIN)/SCALE
@@ -48,9 +52,37 @@ func draw_grove():
 		var corner:Vector2=xy(Forest.root_at(spot))-art[1]*scale_factor
 		draw_texture_rect(art[0],Rect2(corner,art[2]*scale_factor),false)
 
+	for tree in extra_trees:
+		var scale_factor:float=unit*tree[3]
+		var corner:Vector2=xy(tree[0])-tree[2]*scale_factor
+		draw_texture_rect(tree[1],Rect2(corner,tree[1].get_size()*scale_factor),false)
+
 func _draw():
 	destinations.clear()
 	draw_grove()
+	if street:
+		var rim=PackedVector2Array()
+		for i in 9:
+			rim.append(xy(street.garden.rim(Vector2(38.6,38.6*tan(PI/8.)).rotated(i*PI/4.))))
+		draw_polyline(rim,Color("a9a79a"),6.5*SCALE*magnification,true)
+		for lane in street.LANES:
+			draw_line(xy(Vector2(lane.x,lane.y)),xy(Vector2(lane.z,lane.w)),Color("a9a79a"),4.*SCALE*magnification,true)
+		for j in street.LAWNS.size():
+			var bed=street.LAWNS[j]
+			draw_line(xy(Vector2(bed.x,bed.y)),xy(Vector2(bed.z,bed.w)),Color("77994f"),2.*street.RADII[j]*SCALE*magnification,true)
+		for lane in street.PATHS:
+			draw_line(xy(Vector2(lane.x,lane.y)),xy(Vector2(lane.z,lane.w)),Color("d5c8ab"),2.*street.HALF_WIDTH*SCALE*magnification,true)
+		for i in [1,2,3,0]:
+			var shop=street.shops[i]
+			var rect:Rect2i=shop.art_region
+			var k:float=shop.unit*SCALE*magnification
+			var corner:Vector2=xy(shop.anchor)+(Vector2(rect.position)-shop.origin)*k
+			draw_texture_rect(shop.texture_for(i),Rect2(corner,Vector2(rect.size)*k),false)
+	if guild_art:
+		var unit:=SCALE*magnification*preload("res://guild.gd").M
+		var origin:=xy(preload("res://guild.gd").CENTER)
+		var size:=Vector2.ONE*26.*unit
+		draw_texture_rect(guild_art,Rect2(origin-size*.5-Vector2(0,3.716*unit),size),false)
 	for i in Plots.SITES.size():
 		if not (Plots.AVAILABLE & (1<<i)): continue
 		var q=xy(Vector2(Plots.SITES[i].x,Plots.SITES[i].y))
@@ -60,17 +92,33 @@ func _draw():
 		draw_circle(q,5,INK)
 		draw_circle(q,3,Color("edab4a") if sites&(1<<i) else PAPER)
 		label(a+Vector2(0,14 if i==1 else -13),["西岸","草甸","高地"][i]+(" · 地基" if sites&(1<<i) else ""),16,Vector2(Plots.SITES[i].x,Plots.SITES[i].y))
-	label(xy(Vector2(260,-120))+Vector2(0,136),"冒险者小镇",21,Vector2(260,-120))
+	label(xy(Vector2(260,-120))+Vector2(0,68),"冒险者小镇",18,Vector2(260,-120))
+	label(xy(Vector2(7,-320))+Vector2(60,0),"北部河谷",18,Vector2(7,-320))
+	label(xy(Vector2(244,-370)),"东部高原",18,Vector2(244,-370))
+	label(xy(Vector2(236,-261))+Vector2(4,40),"湖心洲",17,Vector2(236,-261))
+	label(xy(Vector2(137,-351)),"曲谷",17,Vector2(137,-351))
+	label(xy(Vector2(566,-255))+Vector2(12,-17),"望风崖",18,Vector2(566,-255))
+	label(xy(Vector2(607,-196)),"长风原",18,Vector2(607,-196))
+	label(xy(Vector2(619,-290)),"东缓坡",16,Vector2(619,-290))
 	label(xy(Vector2(158,-13))+Vector2(-9,28),"东岸岔路",17,Vector2(158,-13))
-	label(xy(Vector2(-6,11))+Vector2(-129,-196),"河湾",17,Vector2(-6,11))
+	label(xy(Vector2(-6,11))+Vector2(-125,-111),"河湾",17,Vector2(-6,11))
 	label(xy(Forest.GLADE)+LABEL_OFFSET,"古橡林",18,Forest.GLADE)
+	for site in ruins:
+		var pin:=xy(site[0])
+		draw_circle(pin,6.,INK)
+		draw_circle(pin,4.,Color("ffd277"))
+		if markers:
+			destinations[Rect2(pin-Vector2.ONE*9.,Vector2.ONE*18.)]=site[2]
+			if magnification>=1.85: label(pin+Vector2(0,-17),site[1],15,site[2])
 	if markers:
-		var p=xy(player)
-		var d=heading.normalized()
-		draw_circle(p,13.,INK,true,-1.,true)
-		draw_circle(p,11.3,PAPER,true,-1.,true)
-		draw_circle(p,9.6,Color("b74629"),true,-1.,true)
-		draw_colored_polygon(PackedVector2Array([p+d*18,p-d*6+d.orthogonal()*6,p-d*2,p-d*6-d.orthogonal()*6]),PAPER)
+		draw_player(self,xy(player),heading)
+
+static func draw_player(canvas:CanvasItem,p:Vector2,dir:Vector2):
+	var d:=dir.normalized()
+	canvas.draw_circle(p,13.,INK,true,-1.,true)
+	canvas.draw_circle(p,11.3,PAPER,true,-1.,true)
+	canvas.draw_circle(p,9.6,Color("b74629"),true,-1.,true)
+	canvas.draw_colored_polygon(PackedVector2Array([p+d*18,p-d*6+d.orthogonal()*6,p-d*2,p-d*6-d.orthogonal()*6]),PAPER)
 
 # This layer stays outside the rounded map clip and never pans or scales.
 class Frame extends Node2D:

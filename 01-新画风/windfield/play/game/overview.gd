@@ -1,6 +1,6 @@
 extends TextureRect
 const Plots=preload("res://plots.gd")
-const LAYERS=["meadow","clouds","town_mask","town_art","gravel","paving","grain"]
+const LAYERS=["meadow","clouds","town_mask","town_art","gravel","paving","grain","relief","north_roads"]
 const TITLES=["西岸","草甸","高地"]
 const INK=Color("192e2c",.9)
 var face:=SystemFont.new()
@@ -79,6 +79,8 @@ func inside(page:Vector2)->bool:
 func destination(screen:Vector2)->Vector2:
 	var page:=page_at(screen)
 	if not inside(page): return Vector2.INF
+	for site in art.ruins:
+		if art.xy(site[0]).distance_to(page)<9.: return site[2]
 	for rect in art.destinations:
 		if rect.has_point(page): return art.destinations[rect]
 	return art.world_at(page)
