@@ -75,7 +75,7 @@ void fragment(){
  vec4 b=room;
  if(reveal>0.){
   float inner_z=(.5-dot(texture(inner_depth,UV).rg,vec2(256.,1.))/257.)*44.;
-  b.rgb=interior_finish(b.rgb,UV*26.*building_unit)*recess_tone(inner_depth,UV,inner_z,26.);
+  b.rgb=guild_surface_at(b.rgb,UV*26.*building_unit,.156,1.,0.)*relief_shade(interior,UV,vec2(.0009,.0016))*recess_tone(inner_depth,UV,inner_z,26.);
  }
  float pick=fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711,.005838))));
  vec4 paint=mix(a,b,reveal);

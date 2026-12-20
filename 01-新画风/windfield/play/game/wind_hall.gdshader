@@ -104,7 +104,7 @@ void fragment(){
   z=down*1.11061+2.91;
   vec2 u=vec2(min(rp.x,1536.-rp.x),rp.y);
 
-  vec3 paint=interior_finish(b.rgb,rp*vec2(.81,.72)*building_unit/34.);
+  vec3 paint=interior_finish(b.rgb,rp*vec2(.81,.72)*building_unit/34.)*relief_shade(room,rp/vec2(1536.,1024.),vec2(.0009,.0017));
   view_point.z+=z*building_unit;
   col=building_light(paint,(INV_VIEW_MATRIX*vec4(view_point,1.)).xyz,1.);
   // Warm pools fall towards the floor, away from the glass.
@@ -131,7 +131,7 @@ void fragment(){
   }
 
   if(a.a<.42) discard;
-  vec3 matte=mix(a.rgb,vec3(dot(a.rgb,vec3(.27,.61,.12))),.14)*vec3(.84,.91,.97);
+  vec3 matte=guild_finish(a.rgb,tile*building_unit/34.)*relief_shade(painting,tile/1254.,vec2(.001,.0018));
   vec2 lamp=tile-(tile.x<700.?vec2(603.,1088.):vec2(828.,1088.));
   if(tile.x<300.) lamp=tile-(tile.x<175.?vec2(124.,924.):vec2(217.,968.));
     // Infer receiver depth for the three stepped roofs and tower. Keep

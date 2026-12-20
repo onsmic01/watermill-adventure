@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode depth_prepass_alpha,ambient_light_disabled,specular_disabled,cull_disabled,fog_disabled;
 #include "res://building_light.gdshaderinc"
 uniform sampler2D painting:source_color,filter_linear_mipmap,repeat_disable;
+#include "res://guild_finish.gdshaderinc"
+uniform float width_m;
 uniform float height_m;
 uniform float seam_bias;
 uniform float object_fade;
@@ -37,11 +39,10 @@ void fragment(){
  vec3 roof_n=normalize(vec3(.1,.82,.58));
  NORMAL=mat3(VIEW_MATRIX)*normalize(mix(wall_n,roof_n,roof));
  // Neutralise the warm wash in the limestone before the guild's daylight pass.
- vec3 base=tile.rgb*vec3(.95,.97,1.);
- float value=dot(base,vec3(.27,.61,.12));
- float lime=smoothstep(.27,.76,value)*smoothstep(-.04,.09,base.r-base.b)*(1.-roof);
- base=mix(base,vec3(value),.36*lime);
- base*=1.-.125*lime-.063*smoothstep(.35,.93,value);
+ vec2 span=vec2(width_m,height_m);
+ vec3 base=guild_surface_at(tile.rgb,uv*span,0.,0.,roof);
+ base*=relief_shade(painting,uv,vec2(.021,.05)/span);
+ base*=vec3(.94,.965,.992);
  if(!laundry) base*=.84+.16*smoothstep(.0,.085,1.-UV.y);
  vec3 color=building_light(base,world,0.);
  float night=guild_night();

@@ -80,6 +80,7 @@ void fragment(){
  }
  vec4 a=texture(painting,(sample_p-sheet.xy)/sheet.zw);
  if(a.a<.54) discard;
+ a.rgb=guild_finish(a.rgb,sample_p*door.z)*relief_shade(painting,UV,vec2(1.2,2.25)/sheet.zw);
  if(course_count>0){
   vec2 d=p-flight.xy;
   float up=pitch*d.x-d.y;
@@ -91,10 +92,10 @@ void fragment(){
     vec2 tap=p-vec2(shift,shift*pitch);
     vec4 hall=texture(interior,door_view.xy+d*door_view.z);
     vec3 shade=mix(vec3(.135,.093,.068),interior_finish(hall.rgb,d*door.z)*.65,hall.a)+vec3(.11,.068,.035)*exp(-up*.024);
-    a.rgb=abs(d.x)<abs(shift)?shade:texture(painting,(tap-sheet.xy)/sheet.zw).rgb;
+    a.rgb=abs(d.x)<abs(shift)?shade:guild_finish(texture(painting,(tap-sheet.xy)/sheet.zw).rgb,tap*door.z);
    }
   }
-  vec4 step_paint=porch(p,guild_finish(a.rgb,p*door.z));
+  vec4 step_paint=porch(p,a.rgb);
   a.rgb=step_paint.rgb;
   ALPHA*=mix(1.-reveal,1.,step_paint.a);
   if(ALPHA<.005) discard;

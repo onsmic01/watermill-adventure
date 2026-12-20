@@ -108,9 +108,11 @@ func build(land,row):
 	panel.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ink=ShaderMaterial.new()
 	ink.shader=preload("res://market_study/homes.gdshader")
+	preload("res://architecture.gd").bind(ink)
 	ink.set_shader_parameter("painting",tex)
 	ink.set_shader_parameter("clouds",preload("res://wind.png"))
 	ink.set_shader_parameter("height_m",h)
+	ink.set_shader_parameter("width_m",w)
 	ink.set_shader_parameter("seam_bias",.025*float(fronts.size()%5))
 	ink.set_shader_parameter("reverse_art",row[3]<0)
 	ink.set_shader_parameter("laundry",id==7)

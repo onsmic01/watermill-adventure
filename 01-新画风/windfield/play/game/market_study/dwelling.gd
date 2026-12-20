@@ -40,6 +40,7 @@ func install(homes,land):
 		panel.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var ink=ShaderMaterial.new()
 		ink.shader=preload("res://market_study/room.gdshader")
+		preload("res://architecture.gd").bind(ink)
 		ink.set_shader_parameter("clouds",preload("res://wind.png"))
 		ink.set_shader_parameter("unit",1.)
 		ink.set_shader_parameter("bedroom",floor_id==1)

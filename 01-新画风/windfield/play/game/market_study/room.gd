@@ -110,8 +110,10 @@ func install(shop):
 	panel.position=Vector3(centre.x,rise+1.78*scale_m,centre.y)
 	panel.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ink.shader=preload("res://market_study/room.gdshader")
+	preload("res://architecture.gd").bind(ink)
 	ink.set_shader_parameter("unit",scale_m)
 	ink.set_shader_parameter("room_span",layout.span)
+	ink.set_shader_parameter("board_slope",pitch)
 	ink.set_shader_parameter("clouds",preload("res://wind.png"))
 	panel.material_override=ink
 	panel.hide()

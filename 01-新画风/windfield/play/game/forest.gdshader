@@ -1,4 +1,6 @@
 shader_type spatial;
+#include "res://guild_finish.gdshaderinc"
+uniform bool built_prop=false;
 uniform bool waystone=false;
 #define PAINTED_PROP
 #include "res://sunlight.gdshaderinc"
@@ -64,6 +66,7 @@ void fragment(){
  if(leaf.a<.42) discard;
  // The oak atlas uses green crowns and warm brown bark.
  ALPHA=1.-object_fade;
+ if(built_prop) leaf.rgb=guild_finish(leaf.rgb,UV*sprite_rect.zw);
  ALBEDO=time_light(leaf.rgb*tint);
  EMISSION=ALBEDO*indirect();
 }

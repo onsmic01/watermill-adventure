@@ -60,6 +60,7 @@ func shadow(x:float,y:float,z:float,w:float,h:float,d:float):
 	shadows.append(proxy)
 
 func bind_daylight():
+	preload("res://architecture.gd").bind(ink)
 	ink.set_shader_parameter("building_unit",building_unit)
 	ink.set_shader_parameter("clouds",preload("res://wind.png"))
 
@@ -75,7 +76,7 @@ func install(land):
 	meadow.disable_3d=true
 	meadow.render_target_update_mode=SubViewport.UPDATE_ONCE
 	add_child(meadow)
-	var art:=Image.load_from_file(ProjectSettings.globalize_path("res://guild_art/meadow/faceted.png"))
+	var art:=Image.load_from_file(ProjectSettings.globalize_path(preload("res://architecture.gd").SOURCE))
 	art.fix_alpha_edges()
 	cover.bind(art)
 	var sprite:=Sprite2D.new()

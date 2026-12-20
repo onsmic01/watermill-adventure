@@ -98,6 +98,7 @@ func build(i:int,land):
 	var shift:Vector2=Vector2(rect.get_center())-origin
 	panel.position=panel.basis*Vector3(shift.x,-shift.y,0)*unit
 	ink.shader=preload("res://market_study/shop.gdshader")
+	preload("res://architecture.gd").bind(ink)
 	ink.set_shader_parameter("painting",texture_for(i))
 	cover.bind(texture_for(i).get_image())
 	ink.set_shader_parameter("object_fade",0.)

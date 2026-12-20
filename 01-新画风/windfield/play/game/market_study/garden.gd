@@ -77,6 +77,9 @@ func place(land,kind:int,p:Vector2,w:float):
 	quad.subdivide_depth=24
 	var ink=ShaderMaterial.new()
 	ink.shader=preload("res://forest.gdshader")
+	if kind in [WELL,STEPS,SEAT,BED,POTS]:
+		preload("res://architecture.gd").bind(ink)
+		ink.set_shader_parameter("built_prop",true)
 	ink.set_shader_parameter("art",tex)
 	ink.set_shader_parameter("windmap",preload("res://wind.png"))
 	ink.set_shader_parameter("waystone",true)
